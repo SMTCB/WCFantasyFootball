@@ -1,0 +1,11 @@
+Access Token
+
+REDACTED_FORZA_ACCESS_TOKEN
+
+EPL Tournament ID
+
+426
+
+EXAMPLE
+
+https://api.forzafootball.com/v1/tournaments/426/matches?access_token=REDACTED_FORZA_ACCESS_TOKEN
