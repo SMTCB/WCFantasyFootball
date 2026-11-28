@@ -165,16 +165,16 @@ test.describe('Tennis roster submission', () => {
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1200);
 
-    const selects = page.locator('form select');
-    await expect(selects, 'roster form did not render 7 slot selects').toHaveCount(7, { timeout: 10000 });
-
-    // DOM order: tier1, tier2a, tier2b, tier3a, tier3b, tier4a, tier4b.
+    // Listed in slot order: tier1, tier2a, tier2b, tier3a, tier3b, tier4a, tier4b.
     const picks = [
       'Roster T1 Alpha', 'Roster T2 Alpha', 'Roster T2 Beta',
       'Roster T3 Alpha', 'Roster T3 Beta', 'Roster T4 Alpha', 'Roster T4 Beta',
     ];
-    for (let i = 0; i < picks.length; i++) {
-      await selects.nth(i).selectOption({ label: picks[i] });
+    for (const name of picks) {
+      const row = page.getByRole('checkbox', { name: new RegExp(name) });
+      await expect(row, `${name} pick row not found`).toBeVisible({ timeout: 10000 });
+      await row.click();
+      await expect(row).toHaveAttribute('aria-checked', 'true');
     }
 
     const submit = page.getByRole('button', { name: /Lock squad|Update squad/i });
@@ -232,9 +232,9 @@ test.describe('Tennis QF captain selection', () => {
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1200);
 
-    const captainBtn = page.getByRole('button', { name: new RegExp(QF_T1_NAME) });
-    await expect(captainBtn, 'QF captain candidate button not found').toBeVisible({ timeout: 10000 });
-    await captainBtn.click();
+    const captainOption = page.getByRole('radio', { name: new RegExp(QF_T1_NAME) });
+    await expect(captainOption, 'QF captain candidate not found').toBeVisible({ timeout: 10000 });
+    await captainOption.click();
     await page.waitForTimeout(1500);
 
     const { data: captain, error } = await supaA
@@ -261,14 +261,14 @@ test.describe('Tennis player box join by invite code', () => {
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
-    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    await page.getByRole('tab', { name: 'Join', exact: true }).click();
     await page.waitForTimeout(500);
 
     const codeInput = page.locator('input[placeholder="8-CHARACTER CODE"]');
     await expect(codeInput).toBeVisible({ timeout: 10000 });
     await codeInput.fill(INVITE_CODE.toLowerCase()); // client uppercases before RPC call
 
-    const joinBtn = page.getByRole('button', { name: /Join Player's Box/i });
+    const joinBtn = page.getByRole('button', { name: /Join league/i });
     await expect(joinBtn).toBeEnabled();
     await joinBtn.click();
 

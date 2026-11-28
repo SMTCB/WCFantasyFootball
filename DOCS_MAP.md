@@ -20,7 +20,7 @@ Finished work (shipped PRs, session logs, audits) is in [docs/archive/BACKLOG_HI
 
 | Folder | Purpose |
 |---|---|
-| `src/` | React app: screens, components (`components/f1/` holds the shared F1 parts), hooks, lib |
+| `src/` | React app: screens, components (`components/f1/` and `components/tennis/` hold the shared F1 and tennis parts, with their data helpers in `lib/f1/` and `lib/tennis/`), hooks, lib |
 | `supabase/migrations/` | SQL migrations (append-only, numbered; `ls` is the source of truth for the next number) |
 | `supabase/functions/` | Deno Edge Functions (not auto-deployed; `_shared/` is helper code) |
 | `e2e/`, `tests/` | Playwright end-to-end tests (`e2e/`), database unit tests (`tests/unit/`, `npm run test:unit`) and React component tests (`tests/components/`, Vitest, `npm run test:components`) |

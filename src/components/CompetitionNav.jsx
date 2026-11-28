@@ -41,8 +41,9 @@ function buildF1Screens(paddockId) {
 }
 
 const TENNIS_SCREENS = [
-  { key: 'ten-home', label: 'HOME',        path: '/tennis',             Icon: null },
-  { key: 'ten-lb',   label: 'LEADERBOARD', path: '/tennis/leaderboard', Icon: null },
+  { key: 'ten-cal', label: 'CALENDAR',  path: '/tennis',             Icon: null },
+  { key: 'ten-std', label: 'STANDINGS', path: '/tennis/leaderboard', Icon: null },
+  { key: 'ten-lg',  label: 'LEAGUES',   path: '/tennis/box',         Icon: null },
 ];
 
 const CHEVRON = (open) => (

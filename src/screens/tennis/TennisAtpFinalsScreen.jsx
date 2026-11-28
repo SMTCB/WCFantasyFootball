@@ -1,16 +1,15 @@
 import { LoadingRows } from '../../components/Skeleton';
-import { IconTrophy } from '../../components/UiIcons';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAtpFinalsPicks } from '../../hooks/tennis/useAtpFinalsPicks';
-import Card from '../../components/ui/Card';
+import { TenHeader, PlayerName, CheckIcon, XIcon } from '../../components/tennis/TennisKit';
 
-const TIER_TIERS = [
-  { range: [1,5],  label: 'Unforced Error',     pts: 250 },
-  { range: [6,9],  label: 'Deuce',              pts: 750 },
-  { range: [10,12],label: 'Match Point',        pts: 1800 },
-  { range: [13,14],label: 'Championship Point', pts: 3500 },
-  { range: [15,15],label: 'The Perfect Slate', pts: 7500 },
+const SCORE_TIERS = [
+  { range: [1, 5],   label: 'Unforced Error',     pts: 250 },
+  { range: [6, 9],   label: 'Deuce',              pts: 750 },
+  { range: [10, 12], label: 'Match Point',        pts: 1800 },
+  { range: [13, 14], label: 'Championship Point', pts: 3500 },
+  { range: [15, 15], label: 'The Perfect Slate',  pts: 7500 },
 ];
 
 export default function TennisAtpFinalsScreen() {
@@ -22,8 +21,16 @@ export default function TennisAtpFinalsScreen() {
   const [busy, setBusy] = useState(false);
   const [submitErr, setSubmitErr] = useState('');
 
-  if (loading) return <Loader />;
-  if (error) return <Err msg={error} onBack={() => navigate('/tennis')} />;
+  const header = (
+    <TenHeader eyebrow="ATP Finals · 2026" title="ATP Finals picks" onBack={() => navigate('/tennis')} backLabel="Back to calendar" />
+  );
+
+  if (loading) {
+    return <div className="ten-screen"><div className="sport-col ten-body">{header}<LoadingRows rows={5} /></div></div>;
+  }
+  if (error) {
+    return <div className="ten-screen"><div className="sport-col ten-body">{header}<div className="ten-note red">{error}</div></div></div>;
+  }
 
   const status = atpTournament?.status ?? 'upcoming';
   const isGroupOpen = status === 'roster_open';
@@ -33,224 +40,152 @@ export default function TennisAtpFinalsScreen() {
   const allGroupPicked = groupMatches.every(m => groupDraft[m.match_number] || myPickMap[m.match_number]);
   const allKnockoutPicked = knockoutMatches.every(m => knockoutDraft[m.match_number] || myPickMap[m.match_number]);
 
-  async function handleGroupSubmit(e) {
+  const all = [...groupMatches, ...knockoutMatches];
+  const decided = all.filter(m => m.winner_player_id);
+  const correct = decided.filter(m => myPickMap[m.match_number] === m.winner_player_id).length;
+
+  async function submit(e, matches, draft, save, clear) {
     e.preventDefault();
     setBusy(true); setSubmitErr('');
     try {
-      const picks = groupMatches.map(m => ({
+      const picks = matches.map(m => ({
         match_number: m.match_number,
-        picked_player_id: groupDraft[m.match_number] ?? myPickMap[m.match_number],
+        picked_player_id: draft[m.match_number] ?? myPickMap[m.match_number],
       })).filter(p => p.picked_player_id);
-      await submitGroupPicks(picks);
-      setGroupDraft({});
-    } catch (e) {
-      setSubmitErr(e.message);
+      await save(picks);
+      clear({});
+    } catch (e2) {
+      setSubmitErr(e2.message);
     } finally { setBusy(false); }
   }
 
-  async function handleKnockoutSubmit(e) {
-    e.preventDefault();
-    setBusy(true); setSubmitErr('');
-    try {
-      const picks = knockoutMatches.map(m => ({
-        match_number: m.match_number,
-        picked_player_id: knockoutDraft[m.match_number] ?? myPickMap[m.match_number],
-      })).filter(p => p.picked_player_id);
-      await submitKnockoutPicks(picks);
-      setKnockoutDraft({});
-    } catch (e) {
-      setSubmitErr(e.message);
-    } finally { setBusy(false); }
-  }
+  const head = status === 'upcoming' ? 'Next up'
+    : isGroupOpen ? 'Group picks open'
+    : isKnockoutOpen ? 'Knockout picks open'
+    : isCompleted ? 'Final' : 'In play';
 
   return (
-    <div style={{ background: 'var(--bg)', minHeight: '100vh', paddingBottom: 40 }}>
-      {/* Header */}
-      <div style={{ background: 'var(--card)', borderBottom: '1px solid var(--rule)', borderLeft: '4px solid var(--ten)', padding: '20px 16px' }}>
-        <div className="sport-col">
-        <button onClick={() => navigate('/tennis')} style={{ background: 'none', border: 'none', color: 'var(--mute)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', cursor: 'pointer', padding: 0, marginBottom: 10 }}>
-          ← Tennis
-        </button>
-        <div style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 4 }}>
-          🎾 ATP Finals · 2026
-        </div>
-        <h1 style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-title)', color: 'var(--text)', margin: 0 }}>
-          ATP Finals Predictions
-        </h1>
-        <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', margin: '4px 0 0' }}>
-          Pick the winner of all 15 matches across 2 login windows.
-        </p>
-        </div>
-      </div>
-
-      <div className="sport-col sport-split" style={{ padding: '16px' }}>
-
-        {/* Scoring tiers reference */}
-        <Card padded={false} className="sport-aside" style={{ padding: '14px 16px', marginBottom: 20 }}>
-          <div style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--paper)', marginBottom: 10 }}>Scoring Tiers</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {TIER_TIERS.map(t => (
-              <div key={t.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--paper)' }}>
-                  {t.range[0] === t.range[1] ? `${t.range[0]}/15` : `${t.range[0]}–${t.range[1]}/15`} correct — <em>{t.label}</em>
-                </span>
-                <span style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--accent)' }}>
-                  {t.pts.toLocaleString()} pts
-                </span>
+    <div className="ten-screen">
+      <div className="sport-col ten-body">
+        {header}
+        <div className="sport-split">
+          <div className="sport-main ten-col">
+            <section className="ten-bd ten-hero" aria-label={head}>
+              <div className="hd">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+                  <span className="ten-amb">{head}</span>
+                  <p className="ten-sub" style={{ margin: 0 }}>
+                    Pick the winner of all 15 matches: 12 in the groups, then the two semi-finals and the final.
+                  </p>
+                </div>
+                {decided.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+                    <span className="ten-num ten-big">{correct}/{decided.length}</span>
+                    <span className="ten-eb">Correct</span>
+                  </div>
+                )}
               </div>
-            ))}
+            </section>
+
+            {status === 'upcoming' && (
+              <div className="ten-card" style={{ padding: 16 }}>
+                <p className="ten-sub" style={{ margin: 0 }}>The groups are not drawn yet. Check back closer to the ATP Finals.</p>
+              </div>
+            )}
+
+            {(isGroupOpen || isKnockoutOpen || isCompleted) && groupMatches.length > 0 && (
+              <form onSubmit={e => submit(e, groupMatches, groupDraft, submitGroupPicks, setGroupDraft)} className="ten-card">
+                <div className="ten-thd">
+                  <span>Group stage · 12 matches</span>
+                  <b>{isGroupOpen ? 'Open' : 'Locked'}</b>
+                </div>
+                {groupMatches.map((m, i) => (
+                  <MatchPick key={m.match_number} match={m} first={i === 0}
+                    current={groupDraft[m.match_number] ?? myPickMap[m.match_number]}
+                    locked={!isGroupOpen}
+                    onChange={pid => setGroupDraft(prev => ({ ...prev, [m.match_number]: pid }))} />
+                ))}
+                {isGroupOpen && (
+                  <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--ten-line)' }}>
+                    {submitErr && <div className="ten-note red" role="alert">{submitErr}</div>}
+                    <button type="submit" className="ten-btn" disabled={busy || !allGroupPicked}>
+                      {busy ? 'Saving…' : 'Lock group picks'}
+                    </button>
+                  </div>
+                )}
+              </form>
+            )}
+
+            {(isKnockoutOpen || isCompleted) && knockoutMatches.length > 0 && (
+              <form onSubmit={e => submit(e, knockoutMatches, knockoutDraft, submitKnockoutPicks, setKnockoutDraft)} className="ten-card">
+                <div className="ten-thd">
+                  <span>Knockouts · 3 matches</span>
+                  <b>{isKnockoutOpen ? 'Open' : 'Locked'}</b>
+                </div>
+                {knockoutMatches.map((m, i) => (
+                  <MatchPick key={m.match_number} match={m} first={i === 0}
+                    label={i < knockoutMatches.length - 1 ? `SF${i + 1}` : 'Final'}
+                    current={knockoutDraft[m.match_number] ?? myPickMap[m.match_number]}
+                    locked={!isKnockoutOpen}
+                    onChange={pid => setKnockoutDraft(prev => ({ ...prev, [m.match_number]: pid }))} />
+                ))}
+                {isKnockoutOpen && (
+                  <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--ten-line)' }}>
+                    {submitErr && <div className="ten-note red" role="alert">{submitErr}</div>}
+                    <button type="submit" className="ten-btn" disabled={busy || !allKnockoutPicked}>
+                      {busy ? 'Saving…' : 'Lock knockout picks'}
+                    </button>
+                  </div>
+                )}
+              </form>
+            )}
           </div>
-        </Card>
 
-        <div className="sport-main">
-        {/* Upcoming */}
-        {status === 'upcoming' && (
-          <Card padded={false} style={{ padding: '24px 20px', textAlign: 'center' }}>
-            <div style={{ fontSize: 'var(--fs-title)', marginBottom: 12 }}><IconTrophy size={28} /></div>
-            <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--mute)' }}>
-              Match draw not yet seeded. Check back closer to the ATP Finals.
-            </p>
-          </Card>
-        )}
-
-        {/* Group Stage Picks */}
-        {(isGroupOpen || isKnockoutOpen || isCompleted) && groupMatches.length > 0 && (
-          <Card padded={false} style={{ padding: '16px', marginBottom: 20 }}>
-            <div style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--paper)', marginBottom: 4 }}>
-              Login 1 — Group Stage (12 matches)
+          <div className="sport-aside ten-col">
+            <div className="ten-card">
+              <div className="ten-card-head"><span className="ten-eb">Correct picks</span><span className="ten-eb">Pts</span></div>
+              {SCORE_TIERS.map((t, i) => {
+                const hit = decided.length === all.length && all.length > 0 && correct >= t.range[0] && correct <= t.range[1];
+                return (
+                  <div key={t.label} className={`ten-tr${i === 0 ? ' first' : ''}${hit ? ' me' : ''}`} style={{ gridTemplateColumns: '68px minmax(0,1fr) auto' }}>
+                    <span className="ten-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--text-2)', fontWeight: 600 }}>
+                      {t.range[0] === t.range[1] ? `${t.range[0]}` : `${t.range[0]}–${t.range[1]}`}/15
+                    </span>
+                    <span className="ten-clip" style={{ fontWeight: 700 }}>{t.label}</span>
+                    <span className="ten-num">{t.pts.toLocaleString()}</span>
+                  </div>
+                );
+              })}
             </div>
-            <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', margin: '0 0 14px' }}>
-              {isGroupOpen ? 'Pick the winner of each group match before the first ball is struck.' : 'Group stage picks locked.'}
-            </p>
-            <form onSubmit={handleGroupSubmit}>
-              <div className="sport-cards" style={{ gap: 10 }}>
-                {groupMatches.map(m => {
-                  const existing = myPickMap[m.match_number];
-                  const draft = groupDraft[m.match_number];
-                  const current = draft ?? existing;
-                  return (
-                    <MatchPickRow
-                      key={m.match_number}
-                      match={m}
-                      current={current}
-                      locked={!isGroupOpen}
-                      onChange={id => setGroupDraft(prev => ({ ...prev, [m.match_number]: id }))}
-                    />
-                  );
-                })}
-              </div>
-              {submitErr && <div style={{ marginTop: 12, fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--neg)' }}>{submitErr}</div>}
-              {isGroupOpen && (
-                <button
-                  type="submit"
-                  disabled={busy || !allGroupPicked}
-                  style={{ marginTop: 16, width: '100%', padding: '13px', background: busy || !allGroupPicked ? 'var(--mute)' : 'var(--ten)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: 600, cursor: busy || !allGroupPicked ? 'default' : 'pointer' }}
-                >
-                  {busy ? 'Saving…' : 'Lock group picks →'}
-                </button>
-              )}
-            </form>
-          </Card>
-        )}
-
-        {/* Knockout Picks */}
-        {(isKnockoutOpen || isCompleted) && knockoutMatches.length > 0 && (
-          <div style={{ background: 'var(--card)', border: `2px solid ${isKnockoutOpen ? 'var(--ten)' : 'var(--rule)'}`, borderRadius: 'var(--radius)', padding: '16px' }}>
-            <div style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--paper)', marginBottom: 4 }}>
-              Login 2 — Knockouts (3 matches)
-            </div>
-            <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', margin: '0 0 14px' }}>
-              {isKnockoutOpen ? 'Semifinalists confirmed. Pick SF1, SF2, and the Final winner.' : 'Knockout picks locked.'}
-            </p>
-            <form onSubmit={handleKnockoutSubmit}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {knockoutMatches.map((m, i) => {
-                  const existing = myPickMap[m.match_number];
-                  const draft = knockoutDraft[m.match_number];
-                  const current = draft ?? existing;
-                  return (
-                    <MatchPickRow
-                      key={m.match_number}
-                      match={m}
-                      label={i < knockoutMatches.length - 1 ? `SF${i + 1}` : 'Final'}
-                      current={current}
-                      locked={!isKnockoutOpen}
-                      onChange={id => setKnockoutDraft(prev => ({ ...prev, [m.match_number]: id }))}
-                    />
-                  );
-                })}
-              </div>
-              {submitErr && <div style={{ marginTop: 12, fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--neg)' }}>{submitErr}</div>}
-              {isKnockoutOpen && (
-                <button
-                  type="submit"
-                  disabled={busy || !allKnockoutPicked}
-                  style={{ marginTop: 16, width: '100%', padding: '13px', background: busy || !allKnockoutPicked ? 'var(--mute)' : 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: 600, cursor: busy || !allKnockoutPicked ? 'default' : 'pointer' }}
-                >
-                  {busy ? 'Saving…' : 'Lock knockout picks →'}
-                </button>
-              )}
-            </form>
           </div>
-        )}
         </div>
       </div>
     </div>
   );
 }
 
-function MatchPickRow({ match, label, current, locked, onChange }) {
-  const playerA = match.player_a_name ?? (match.player_a_id ? match.player_a_id.slice(0, 8) : '?');
-  const playerB = match.player_b_name ?? (match.player_b_id ? match.player_b_id.slice(0, 8) : '?');
-  const hasResult = !!match.winner_player_id;
-
+function MatchPick({ match, label, current, locked, onChange, first }) {
+  const sides = [
+    { id: match.player_a_id, name: match.player_a_name ?? 'To be decided' },
+    { id: match.player_b_id, name: match.player_b_name ?? 'To be decided' },
+  ];
+  const result = match.winner_player_id;
   return (
-    <div style={{ border: '1px solid var(--rule)', borderRadius: 'var(--radius)', overflow: 'hidden' }}>
-      <div style={{ padding: '6px 12px', background: 'var(--elev)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>
-        {label ?? `Match ${match.match_number}`}
-        {hasResult && <span style={{ marginLeft: 8, color: 'var(--pos)' }}>Result in</span>}
-      </div>
-      <div style={{ display: 'flex' }}>
-        {[{ id: match.player_a_id, name: playerA }, { id: match.player_b_id, name: playerB }].map(p => {
-          const isPicked = current === p.id;
-          const isWinner = match.winner_player_id === p.id;
-          const correctPick = hasResult && isPicked && isWinner;
-          const wrongPick = hasResult && isPicked && !isWinner;
-          return (
-            <button
-              key={p.id}
-              disabled={locked || !p.id}
-              onClick={() => !locked && onChange(p.id)}
-              style={{
-                flex: 1, padding: '12px 10px', border: 'none', borderRight: '1px solid var(--rule)',
-                cursor: locked ? 'default' : 'pointer',
-                background: correctPick ? 'rgba(22,101,52,0.1)' : wrongPick ? 'rgba(185,28,28,0.07)' : isPicked ? 'var(--tenbg)' : 'var(--card)',
-                fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: isPicked ? 600 : 400,
-                color: correctPick ? 'var(--pos)' : wrongPick ? 'var(--neg)' : isPicked ? 'var(--ten)' : 'var(--paper)',
-                transition: 'background 0.1s',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              }}
-            >
-              {p.name}
-              {correctPick && <span style={{ fontSize: 'var(--fs-label)' }}>✓</span>}
-              {isWinner && !isPicked && hasResult && <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>winner</span>}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function Loader() {
-  return <div style={{ background: 'var(--bg)', minHeight: '100vh', padding: '48px 20px' }}><LoadingRows rows={5} /></div>;
-}
-
-function Err({ msg, onBack }) {
-  return (
-    <div style={{ background: 'var(--bg)', minHeight: '100vh', padding: 24 }}>
-      <button onClick={onBack} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', padding: 0, marginBottom: 16 }}>← Back</button>
-      <div style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--neg)' }}>{msg}</div>
+    <div className={`ten-mp${first ? ' first' : ''}`} role="radiogroup" aria-label={label ?? `Match ${match.match_number}`}>
+      <span className="ten-eb">{label ?? `M${match.match_number}`}</span>
+      {sides.map((p, i) => {
+        const on = !!p.id && current === p.id;
+        const won = result && result === p.id;
+        const wrong = result && on && !won;
+        return (
+          <button key={p.id ?? i} type="button" role="radio" aria-checked={on}
+            className={`ten-opt opt${wrong ? ' wrong' : ''}`} disabled={locked || !p.id}
+            onClick={() => onChange(p.id)}>
+            <span className="tx"><span>{p.id ? <PlayerName name={p.name} /> : p.name}</span>{won && <span className="d">WINNER</span>}</span>
+            {on && (wrong ? <XIcon size={12} /> : <CheckIcon size={13} />)}
+          </button>
+        );
+      })}
     </div>
   );
 }

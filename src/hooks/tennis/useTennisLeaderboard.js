@@ -9,7 +9,7 @@ export function shapeTennisSeason(lbRows, sumRows) {
   const tournaments = new Map();
   for (const r of sumRows) {
     if (!tournaments.has(r.tournament_id)) {
-      tournaments.set(r.tournament_id, { tournament_id: r.tournament_id, tournament_name: r.tournament_name, sort_order: r.sort_order ?? 0 });
+      tournaments.set(r.tournament_id, { tournament_id: r.tournament_id, tournament_name: r.tournament_name, tournament_type: r.tournament_type, sort_order: r.sort_order ?? 0 });
     }
     if (!byUser.has(r.user_id)) byUser.set(r.user_id, { username: r.username, scores: new Map(), slam: 0, finals: 0 });
     const u = byUser.get(r.user_id);

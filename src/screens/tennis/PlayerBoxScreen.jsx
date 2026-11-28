@@ -2,17 +2,21 @@ import { LoadingRows } from '../../components/Skeleton';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePlayerBox } from '../../hooks/tennis/usePlayerBox';
+import { useTennisCalendar } from '../../hooks/tennis/useTennisCalendar';
 import { supabase } from '../../lib/supabase';
 import { useShowArchived } from '../../hooks/useShowArchived';
-import { ArchivedBadge } from '../../components/league/LeagueBadges';
 import CompetitionSettingsModal from '../../components/shared/CompetitionSettingsModal';
-import { Icon } from '../../components/UiIcons';
-import Card from '../../components/ui/Card';
+import {
+  TenHeader, Countdown, GearIcon, ChevronRight, CheckIcon, PlusIcon,
+} from '../../components/tennis/TennisKit';
+import { initials, tournamentCode, useNow } from '../../lib/tennis/tennis-data';
 
-
+// "Player's Box" is the code name for a tennis league. On screen it is always a league.
 export default function PlayerBoxScreen() {
   const navigate = useNavigate();
+  const now = useNow();
   const { myBoxes, loading, createPlayerBox, joinByCode, setActivePlayerBoxId, refresh: refreshBoxes } = usePlayerBox();
+  const { activeOrNext } = useTennisCalendar(2026);
 
   const [tab, setTab] = useState('my');
   const [name, setName] = useState('');
@@ -45,7 +49,7 @@ export default function PlayerBoxScreen() {
       const id = await createPlayerBox(name.trim(), selectedCircleId);
       navigate(`/tennis?box=${id}`);
     } catch (e) {
-      setErr(e.message === 'TENNIS_SPORT_NOT_FOUND' ? 'Tennis sport not configured — contact admin.' : e.message);
+      setErr(e.message === 'TENNIS_SPORT_NOT_FOUND' ? 'Tennis is not set up yet. Ask an admin.' : e.message);
     } finally { setBusy(false); }
   }
 
@@ -57,7 +61,7 @@ export default function PlayerBoxScreen() {
       const id = await joinByCode(code.trim());
       navigate(`/tennis?box=${id}`);
     } catch (e) {
-      setErr(e.message === 'PLAYER_BOX_NOT_FOUND' ? 'Invite code not found — check the code and try again.' : e.message);
+      setErr(e.message === 'PLAYER_BOX_NOT_FOUND' ? 'Invite code not found. Check the code and try again.' : e.message);
     } finally { setBusy(false); }
   }
 
@@ -72,221 +76,137 @@ export default function PlayerBoxScreen() {
     setTimeout(() => setCopied(null), 2000);
   }
 
-  const TABS = [
-    { key: 'my',     label: "My Boxes" },
+  const SEG = [
+    { key: 'my', label: 'My leagues' },
     { key: 'create', label: 'Create' },
-    { key: 'join',   label: 'Join' },
+    { key: 'join', label: 'Join' },
   ];
 
+  const locking = activeOrNext?.status === 'roster_open' && activeOrNext.roster_lock_at;
+
   return (
-    <div className="min-h-screen" style={{ background: 'var(--bg)', paddingBottom: 32 }}>
-      {/* Header */}
-      <div style={{ background: 'var(--card)', borderBottom: '1px solid var(--rule)', borderLeft: '4px solid var(--ten)', padding: '24px 20px 20px' }}>
-        <div className="sport-col">
-        <div style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>
-          🎾 Tennis · 2026
+    <div className="ten-screen">
+      <div className="sport-col ten-body">
+        <TenHeader eyebrow="Tennis · 2026 season" title="Your leagues" />
+        <div className="ten-seg" role="tablist" aria-label="Leagues" style={{ maxWidth: 480 }}>
+          {SEG.map(t => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
+              className={tab === t.key ? 'on' : ''}
+              onClick={() => { setTab(t.key); setErr(''); }}>
+              {t.label}
+            </button>
+          ))}
         </div>
-        <h1 style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-title)', color: 'var(--text)', margin: 0, lineHeight: 1.1 }}>
-          The Player's Box
-        </h1>
-        <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--mute)', margin: '6px 0 0' }}>
-          Your private prediction group — create one or join a friend's.
-        </p>
-        </div>
-      </div>
 
-      {/* Tabs */}
-      <div style={{ borderBottom: '1px solid var(--rule)', display: 'flex', background: 'var(--card)' }}>
-        <div className="sport-col" style={{ display: 'flex' }}>
-        {TABS.map(t => (
-          <button
-            key={t.key}
-            onClick={() => { setTab(t.key); setErr(''); }}
-            style={{
-              flex: 1, padding: '12px 0',
-              fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: 600,
-              cursor: 'pointer', border: 'none',
-              borderBottom: tab === t.key ? '2px solid var(--ten)' : '2px solid transparent',
-              background: 'transparent',
-              color: tab === t.key ? 'var(--ten)' : 'var(--mute)',
-              marginBottom: -1,
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-        </div>
-      </div>
-
-      <div className="sport-col" style={{ padding: '20px 16px' }}>
-
-        {/* MY BOXES */}
         {tab === 'my' && (
-          <div>
-            {loading ? (
-              <div style={{ padding: '24px 0' }}><LoadingRows rows={3} /></div>
-            ) : myBoxes.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px 0' }}>
-                <div style={{ fontSize: 'var(--fs-display)', marginBottom: 12 }}>🎾</div>
-                <p style={{ fontFamily: 'Archivo, sans-serif', color: 'var(--mute)', fontSize: 'var(--fs-body)', margin: '0 0 16px' }}>
-                  You haven't joined any Player's Boxes yet.
-                </p>
-                <button
-                  onClick={() => setTab('create')}
-                  style={{ padding: '10px 24px', background: 'var(--ten)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  Create your first box
-                </button>
+          loading ? <LoadingRows rows={3} /> : myBoxes.length === 0 ? (
+            <div className="ten-card" style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+              <h2 className="ten-h" style={{ fontSize: 'var(--fs-heading)' }}>No leagues yet</h2>
+              <p className="ten-sub" style={{ margin: 0 }}>Create a league for your friends, or join one with an invite code.</p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="ten-btn auto" onClick={() => setTab('create')}>Create a league</button>
+                <button type="button" className="ten-btn2" onClick={() => setTab('join')}>Join with a code</button>
               </div>
-            ) : (
-              <div className="sport-cards" style={{ gap: 10 }}>
+            </div>
+          ) : (
+            <>
+              <div className="ten-col ten-lgs">
                 {visibleBoxes.map(b => (
-                  <Card padded={false} key={b.player_box_id} style={{ padding: '14px 16px', opacity: b.archived ? 0.7 : 1 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                          <div style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-body-lg)', color: 'var(--paper)' }}>
-                            {b.name}
-                          </div>
-                          {b.archived && <ArchivedBadge />}
-                        </div>
-                        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                          <span style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>
-                            {b.member_count} {b.member_count === 1 ? 'member' : 'members'}
-                          </span>
-                        </div>
+                  <div key={b.player_box_id} className="ten-card ten-lg" style={b.archived ? { opacity: 0.75 } : undefined}>
+                    {activeOrNext && (
+                      <div className="strip">
+                        <span className="ten-eb">
+                          {tournamentCode(activeOrNext.name)} · {locking ? 'Squad locks in' : activeOrNext.status === 'upcoming' ? 'Next up' : 'In play'}
+                        </span>
+                        {locking && <Countdown lockAt={activeOrNext.roster_lock_at} now={now} size="sm" />}
                       </div>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        {b.is_owner && (
-                          <button
-                            onClick={() => setSettingsBox(b)}
-                            aria-label="Player's Box settings"
-                            style={{ padding: '8px 10px', background: 'var(--elev)', border: '1px solid var(--rule)', borderRadius: 'var(--radius)', cursor: 'pointer', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)' }}
-                          >
-                            <Icon name="gear" />
-                          </button>
-                        )}
-                        <button
-                          onClick={() => enterBox(b.player_box_id)}
-                          style={{ padding: '8px 16px', background: 'var(--ten)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
-                        >
-                          Enter →
+                    )}
+                    <button type="button" className="main" onClick={() => enterBox(b.player_box_id)}
+                      aria-label={`Open ${b.name}`}>
+                      <span className="ten-av" aria-hidden="true">{initials(b.name)}</span>
+                      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                        <span className="nm ten-clip">{b.name}</span>
+                        <span className="meta">{b.member_count} {b.member_count === 1 ? 'member' : 'members'}{b.is_owner ? ' · You run it' : ''}</span>
+                      </span>
+                      {b.archived && <span className="ten-pill out">Archived</span>}
+                      <ChevronRight size={14} />
+                    </button>
+                    <div className="acts">
+                      <button type="button" className="ten-pill out" style={{ minHeight: 32, border: 0, cursor: 'pointer', gap: 8 }}
+                        onClick={() => copyCode(b.invite_code)} aria-label={`Copy invite code ${b.invite_code}`}>
+                        <span style={{ color: 'var(--paper)', letterSpacing: '.16em' }}>{b.invite_code}</span>
+                        {copied === b.invite_code ? <span style={{ color: 'var(--ten)', display: 'inline-flex', gap: 4, alignItems: 'center' }}><CheckIcon size={12} /> Copied</span> : 'Copy'}
+                      </button>
+                      <span style={{ flex: 1 }} />
+                      {b.is_owner && (
+                        <button type="button" className="ten-ib" aria-label={`${b.name} settings`} onClick={() => setSettingsBox(b)}>
+                          <GearIcon />
                         </button>
-                      </div>
+                      )}
                     </div>
-                    <div role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (() => copyCode(b.invite_code))(e); } }}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, padding: '8px 10px', background: 'var(--elev)', borderRadius: 'var(--radius)', cursor: 'pointer' }}
-                      onClick={() => copyCode(b.invite_code)}
-                    >
-                      <span style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', fontWeight: 700, color: 'var(--paper)', flex: 1 }}>
-                        {b.invite_code}
-                      </span>
-                      <span style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: copied === b.invite_code ? 'var(--pos)' : 'var(--mute)' }}>
-                        {copied === b.invite_code ? 'Copied ✓' : 'Copy code'}
-                      </span>
-                    </div>
-                  </Card>
+                  </div>
                 ))}
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="ten-btn2" onClick={() => setTab('create')}><PlusIcon size={14} /> Create another league</button>
                 {archivedCount > 0 && (
-                  <button
-                    onClick={() => setShowArchived(v => !v)}
-                    style={{ padding: '10px', border: 'none', background: 'transparent', color: 'var(--mute)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', cursor: 'pointer' }}
-                  >
+                  <button type="button" className="ten-link" onClick={() => setShowArchived(v => !v)}>
                     {showArchived ? 'Hide archived' : `Show archived (${archivedCount})`}
                   </button>
                 )}
-                <button
-                  onClick={() => setTab('create')}
-                  style={{ marginTop: 4, padding: '12px', border: '1px dashed var(--rule)', borderRadius: 'var(--radius)', background: 'transparent', color: 'var(--mute)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', cursor: 'pointer' }}
-                >
-                  + Create another box
-                </button>
               </div>
-            )}
-            {settingsBox && (
-              <CompetitionSettingsModal
-                competitionType="player_box"
-                competitionId={settingsBox.player_box_id}
-                name={settingsBox.name}
-                archived={settingsBox.archived}
-                archivedAt={settingsBox.archived_at}
-                onUpdated={refreshBoxes}
-                onClose={() => setSettingsBox(null)}
-              />
-            )}
-          </div>
-        )}
-
-        {/* CREATE */}
-        {tab === 'create' && (
-          myCircles.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 0' }}>
-              <p style={{ fontFamily: 'Archivo, sans-serif', color: 'var(--mute)', fontSize: 'var(--fs-body)', margin: 0 }}>
-                You need a Clubhouse before creating a Player's Box. Create or join one from the Clubhouse tab first.
-              </p>
-            </div>
-          ) : (
-          <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 480 }}>
-            <div>
-              <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-                Clubhouse
-              </label>
-              <select
-                value={selectedCircleId ?? ''}
-                onChange={e => setSelectedCircleId(e.target.value || null)}
-                className="ffl-input"
-              >
-                {myCircles.map(c => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-                Box Name
-              </label>
-              <input
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder="e.g. The Baseline Crew"
-                maxLength={40}
-                className="ffl-input"
-              />
-            </div>
-            {err && <div style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--neg)' }}>{err}</div>}
-            <button
-              type="submit"
-              disabled={busy || !name.trim() || !selectedCircleId}
-              style={{ padding: '13px', background: busy || !name.trim() || !selectedCircleId ? 'var(--mute)' : 'var(--ten)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: 600, cursor: busy || !name.trim() || !selectedCircleId ? 'default' : 'pointer' }}
-            >
-              {busy ? 'Creating…' : 'Create Player\'s Box →'}
-            </button>
-          </form>
+            </>
           )
         )}
 
-        {/* JOIN */}
-        {tab === 'join' && (
-          <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 480 }}>
-            <div>
-              <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-                Invite Code
-              </label>
-              <input
-                value={code}
-                onChange={e => setCode(e.target.value.toUpperCase())}
-                placeholder="8-CHARACTER CODE"
-                maxLength={8}
-                className="ffl-input" style={{ fontWeight: 700 }}
-              />
+        {settingsBox && (
+          <CompetitionSettingsModal
+            competitionType="player_box"
+            competitionId={settingsBox.player_box_id}
+            name={settingsBox.name}
+            archived={settingsBox.archived}
+            archivedAt={settingsBox.archived_at}
+            onUpdated={refreshBoxes}
+            onClose={() => setSettingsBox(null)}
+          />
+        )}
+
+        {tab === 'create' && (
+          myCircles.length === 0 ? (
+            <div className="ten-note mute" style={{ maxWidth: 480 }}>
+              You need a Clubhouse before you can create a league. Create or join one from the Clubhouse tab first.
             </div>
-            {err && <div style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--neg)' }}>{err}</div>}
-            <button
-              type="submit"
-              disabled={busy || code.trim().length < 6}
-              style={{ padding: '13px', background: busy || code.trim().length < 6 ? 'var(--mute)' : 'var(--ten)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', fontWeight: 600, cursor: busy || code.trim().length < 6 ? 'default' : 'pointer' }}
-            >
-              {busy ? 'Joining…' : 'Join Player\'s Box →'}
+          ) : (
+            <form onSubmit={handleCreate} className="ten-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 480 }}>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span className="ten-eb">Clubhouse</span>
+                <select value={selectedCircleId ?? ''} onChange={e => setSelectedCircleId(e.target.value || null)} className="ten-select">
+                  {myCircles.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span className="ten-eb">League name</span>
+                <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. The Baseline Crew"
+                  maxLength={40} className="ten-input" />
+              </label>
+              {err && <div className="ten-note red">{err}</div>}
+              <button type="submit" className="ten-btn" disabled={busy || !name.trim() || !selectedCircleId}>
+                {busy ? 'Creating…' : 'Create league'}
+              </button>
+            </form>
+          )
+        )}
+
+        {tab === 'join' && (
+          <form onSubmit={handleJoin} className="ten-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 480 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span className="ten-eb">Invite code</span>
+              <input value={code} onChange={e => setCode(e.target.value.toUpperCase())}
+                placeholder="8-CHARACTER CODE" maxLength={8} className="ten-input code" autoCapitalize="characters" />
+            </label>
+            {err && <div className="ten-note red">{err}</div>}
+            <button type="submit" className="ten-btn" disabled={busy || code.trim().length < 6}>
+              {busy ? 'Joining…' : 'Join league'}
             </button>
           </form>
         )}

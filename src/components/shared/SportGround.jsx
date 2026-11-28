@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 // A small picture of the ground each sport is played on (design board). The
-// pitch and the court have a ball moving on them; it stops while off screen,
-// and stays still for people who ask their phone for less motion. F1 is a
-// still circuit line on a white tile: the lapping cars read as clutter
-// (F1 redesign, direction B).
+// pitch has a ball moving on it; it stops while off screen, and stays still
+// for people who ask their phone for less motion. F1 is a still circuit line
+// on a white tile (F1 redesign, direction B) and tennis a still scoreboard
+// (tennis redesign, direction A): moving icons read as clutter.
 const CIRCUIT = 'M10 25 L10 15 Q10 10 15 10 L29 10 Q33 10 34.5 13.5 L36.5 18 Q38 21 41 21 Q45 21 45 25 Q45 29 41 29 L14 29 Q10 29 10 25 Z';
 const BALL_PASS = 'M14 19 L26 12 L20 27 L34 25 L26 12 L40 19 L14 19';
-const BALL_RALLY = 'M14 25 Q26 1 39 13 Q26 5 14 25';
+const TEN_G = '#0E3B2A', TEN_G2 = '#1D5A41', TEN_CREAM = '#F3EFD9';
 
 function useSmilPause(ref) {
   useEffect(() => {
@@ -45,15 +45,10 @@ export function SportSwatch({ sport }) {
           </svg>
         ) : sport === 'tennis' ? (
           <>
-            <rect width="52" height="38" fill="var(--ten)" />
-            <rect x="7" y="6" width="38" height="26" fill="none" stroke={line} strokeWidth="1.5" />
-            <path d="M7 19h38M14 6v26M38 6v26" stroke={line} strokeWidth="1" />
-            <path d="M26 4v30" stroke="var(--card)" strokeWidth="1.6" />
-            <circle cx="12" cy="26" r="1.8" fill={dot} />
-            <circle cx="40" cy="12" r="1.8" fill="var(--gold)" />
-            <circle r="1.3" fill="var(--gold)" stroke="var(--paper)" strokeWidth=".35">
-              <animateMotion dur="2.6s" repeatCount="indefinite" path={BALL_RALLY} />
-            </circle>
+            <rect width="52" height="38" rx="8" fill={TEN_G} />
+            {[[7, 8, TEN_CREAM], [20.5, 8, TEN_CREAM], [34, 8, TEN_G2], [7, 20, TEN_G2], [20.5, 20, TEN_G2], [34, 20, TEN_G2]].map(([x, y, f]) => (
+              <rect key={`${x}-${y}`} x={x} y={y} width="11" height="10" rx="2" fill={f} />
+            ))}
           </>
         ) : (
           <>
@@ -79,9 +74,7 @@ export function SportSwatch({ sport }) {
 // The same grounds, wide, across the top of a league card inside a clubhouse
 // (design board). The sport's name sits in the corner as a small label.
 const WIDE_PASS = 'M146 65 L222 48 L146 90 L222 84 L222 48 L338 62 L146 65';
-const WIDE_RALLY = 'M76 78 Q180 -14 286 48 Q180 -4 76 78';
 const BRIGHT_GOLD = 'var(--on-pitch-gold)';
-const TENNIS_BALL = 'color-mix(in srgb, var(--on-pitch-gold) 45%, var(--on-pitch))';
 const SPORT_LABEL = { football: 'Football', f1: 'F1', tennis: 'Tennis' };
 const shade = (token, pct) => ({ fill: `color-mix(in srgb, var(${token}) ${pct}%, #000)` });
 
@@ -99,20 +92,16 @@ function WideGround({ sport }) {
     );
   }
   if (sport === 'tennis') {
+    const top = [TEN_CREAM, TEN_CREAM, TEN_CREAM, TEN_CREAM, 'now', TEN_G2, TEN_G2];
+    const bottom = [TEN_CREAM, TEN_CREAM, '#7A2E22', TEN_G2, TEN_G2, TEN_G2, TEN_G2];
     return (
       <>
-        <rect width="360" height="130" style={shade('--ten', 86)} />
-        <rect x="40" y="16" width="280" height="98" fill="var(--ten)" />
-        <g fill="none" stroke="var(--card)" strokeOpacity=".7" strokeWidth="1.5">
-          <rect x="40" y="16" width="280" height="98" />
-          <path d="M40 28h280M40 102h280M110 28v74M250 28v74M110 65h140" />
-        </g>
-        <path d="M180 10v110" stroke="var(--card)" strokeWidth="3" />
-        <circle cx="72" cy="82" r="6" fill="var(--bg)" />
-        <circle cx="290" cy="46" r="6" fill={BRIGHT_GOLD} />
-        <circle r="3.6" fill={TENNIS_BALL} stroke="var(--paper)" strokeWidth=".8">
-          <animateMotion dur="2.6s" repeatCount="indefinite" path={WIDE_RALLY} />
-        </circle>
+        <rect width="360" height="130" fill={TEN_G} />
+        {[[top, 38], [bottom, 70]].map(([row, y]) => row.map((f, i) => (
+          f === 'now'
+            ? <rect key={`${y}-${i}`} x={150 + i * 28} y={y} width="22" height="22" rx="4" fill="none" stroke="#E5B45C" strokeWidth="1.5" strokeDasharray="3 2" />
+            : <rect key={`${y}-${i}`} x={150 + i * 28} y={y} width="22" height="22" rx="4" fill={f} />
+        )))}
       </>
     );
   }
