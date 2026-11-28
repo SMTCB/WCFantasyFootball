@@ -19,11 +19,12 @@ export const SLOT_TIER = { tier1: 1, tier2a: 2, tier2b: 2, tier3a: 3, tier3b: 3,
 // supabase/functions/score-tennis-tournament/scoring-logic.ts.
 export const TIER_PTS = { 1: 2, 2: 3, 3: 4, 4: 6 };
 
+// The numbers mirror scoring-logic.ts in score-tennis-tournament; change both together.
 export const ACE_CARD_INFO = {
-  underdog_boost:       { icon: 'rocket', label: 'Underdog Boost',       desc: 'Double all points from your 2 Dark Horse (Tier 4) players.' },
-  safety_net:           { icon: 'shield', label: 'Safety Net',           desc: '+200 pts consolation if your Tier 1 pick exits in round 1 or 2.' },
-  surface_specialist:   { icon: 'bolt',   label: 'Surface Specialist',   desc: 'Double your entire 7-player roster total for this tournament.' },
-  dark_horse_insurance: { icon: 'target', label: 'Dark Horse Insurance', desc: '+50 pts per round your unseeded picks advance past the Round of 32.' },
+  underdog_boost:       { icon: 'rocket', label: 'Underdog Boost',       desc: '+15 pts if any of your Tier 3 or Tier 4 picks reaches the semi-final.' },
+  safety_net:           { icon: 'shield', label: 'Safety Net',           desc: '+8 pts if your Tier 1 pick goes out in round 1 or 2.' },
+  surface_specialist:   { icon: 'bolt',   label: 'Surface Specialist',   desc: '+12 pts if your captain reaches the semi-final.' },
+  dark_horse_insurance: { icon: 'target', label: 'Dark Horse Insurance', desc: 'A Tier 4 pick who wins no match still scores 6 pts.' },
 };
 export const ACE_ORDER = ['underdog_boost', 'safety_net', 'surface_specialist', 'dark_horse_insurance'];
 
