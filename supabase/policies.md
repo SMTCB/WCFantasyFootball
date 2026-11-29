@@ -1,6 +1,6 @@
 # ForzaKit — Supabase RLS Policy Reference
 **Applied:** 2026-04-21 via migration `enable_rls_all_tables`
-**Status:** Active on all 16 public tables
+**Status:** Summary of the 2026-04-21 baseline, not a complete list of today's tables. Updated 2026-11-29 for migrations 319 and 320 and the two league functions below; `supabase/migrations/` is the source of truth.
 
 ---
 
@@ -26,7 +26,7 @@
 | `player_status` | ✅ Everyone | ❌ | ❌ | ❌ |
 | `matchday_deadlines` | ✅ Everyone | ❌ | ❌ | ❌ |
 | `fantasy_points` | ✅ Everyone | ❌ (service role) | ❌ | ❌ |
-| `league_members` | ✅ Everyone | ✅ Self only | ❌ | ✅ Self only |
+| `league_members` | See migration 319 | ❌ (league functions and service role) | ❌ | ✅ Self only |
 
 ### User-Owned — Auth Required (+ demo bypass)
 
@@ -44,7 +44,8 @@
 | Table | SELECT | INSERT | UPDATE | DELETE |
 |-------|--------|--------|--------|--------|
 | `users` | ✅ Everyone (standings) | ✅ Self only | ✅ Self only | ❌ |
-| `leagues` | ✅ Everyone | ✅ Creator only | ✅ Creator only | ✅ Creator only |
+| `leagues` | ✅ Members, creator, Clubhouse members | ❌ (`create_league` and service role) | ✅ Only the columns granted in migration 319 | ✅ Creator only |
+| `bet_submissions` | ✅ League members | ❌ (`submit_bet` and service role) | ❌ (`resolve_bet`, `void_bet`, service role) | ❌ |
 | `error_logs` | ❌ (dashboard only) | ✅ Everyone | ❌ | ❌ |
 
 ---
@@ -79,46 +80,37 @@ OR (auth.role() = 'anon' AND user_id = '00000000-0000-0000-0000-000000000000'::u
 
 ## RPC Functions (Postgres Functions with SECURITY DEFINER)
 
-These functions bypass RLS and run as the DB owner. They are granted to the `anon` role so demo mode (unauthenticated) can call them.
+The two league functions below bypass RLS and run as the DB owner. Both check the signed-in caller (`auth.uid()`) themselves.
 
-### `create_league(p_name TEXT, p_format TEXT, p_user_id UUID) → JSON`
+### `create_league(p_name, p_format, p_user_id, p_tournament_id, p_h2h_enabled, p_circle_id) → JSON`
 
-**Purpose:** Atomically create a league and add the creator as commissioner in a single transaction.
+**Purpose:** Create a league and add the creator as commissioner in one transaction.
 
 **Logic:**
-1. Generates a collision-safe 6-character join code using `md5(random()::text || clock_timestamp()::text)` — up to 10 retry attempts if the code already exists in the `leagues` table.
-2. `INSERT INTO leagues (name, format, join_code, commissioner_id)` with the generated code.
-3. `INSERT INTO league_members (league_id, user_id, role)` with `role = 'commissioner'`.
-4. Returns `{ id, name, format, join_code }` as JSON on success; raises an exception on failure (transaction rolls back).
+1. Requires a signed-in caller, a Clubhouse the caller belongs to (`p_circle_id`) and an existing tournament. `p_user_id` is not used to identify the caller.
+2. Inserts the league with a 6-character join code.
+3. Adds the caller to `league_members` as `commissioner`, seeds the `league_config` defaults and links the league to the Clubhouse.
+4. Returns the league row as JSON; raises an exception on failure.
 
-**Granted to:** `anon`, `authenticated`
-
-**Called from:** `LeagueScreen.jsx` → `supabase.rpc('create_league', { p_name, p_format, p_user_id })`
+**Called from:** `LeagueScreen.jsx` and `NewCompetitionFlow.jsx`. The older three-argument form fails (backlog `LEAGUE-API-1`).
 
 ---
 
-### `join_league_by_code(p_code TEXT, p_user_id UUID) → JSON`
+### `join_league_by_code(p_code TEXT) → JSONB`
 
-**Purpose:** Atomically validate a join code and add the user to the league.
+**Purpose:** Join the signed-in caller to a league.
 
 **Logic:**
-1. Looks up `leagues` by `join_code = upper(trim(p_code))`. Raises `LEAGUE_NOT_FOUND` if not found.
-2. Checks `league_members` for an existing row (`league_id, user_id`). Raises `ALREADY_MEMBER` if present.
-3. Counts current members. Raises `LEAGUE_FULL` if count ≥ 10.
-4. `INSERT INTO league_members (league_id, user_id, role)` with `role = 'member'`.
-5. Returns `{ league_id, name }` as JSON on success.
+1. Looks up `leagues` by `join_code = upper(p_code)`.
+2. Refuses an existing member, and a league with 20 or more members (`max_members` is not read: backlog `LEAGUE-CAP-1`).
+3. Debits the coin entry fee if the league has one; if the debit fails, nobody joins.
+4. Inserts the `league_members` row with `role = 'member'` and returns `{ league_id, name, entry_fee, success }`.
 
-**Error codes raised (caught in LeagueScreen and translated to user-facing messages):**
+**Errors** are returned as `{ error }`: `UNAUTHORIZED`, `LEAGUE_NOT_FOUND`, `ALREADY_MEMBER`, `LEAGUE_FULL`, or the entry fee failure.
 
-| Exception | User message |
-|-----------|-------------|
-| `LEAGUE_NOT_FOUND` | "That code doesn't match any league. Double-check and try again." |
-| `ALREADY_MEMBER` | "You're already in that league!" |
-| `LEAGUE_FULL` | "That league is full (10 managers max)." |
+**Two-argument form:** `join_league_by_code(p_code, p_user_id)` is kept for old browser tabs. It ignores `p_user_id` and calls the one-argument form (migration 319).
 
-**Granted to:** `anon`, `authenticated`
-
-**Called from:** `LeagueScreen.jsx` → `supabase.rpc('join_league_by_code', { p_code, p_user_id })`
+**Called from:** `LeagueScreen.jsx` and `NewCompetitionFlow.jsx`.
 
 ---
 
@@ -133,3 +125,5 @@ ALTER PUBLICATION supabase_realtime ADD TABLE fantasy_points;
 ALTER PUBLICATION supabase_realtime ADD TABLE match_events;
 ALTER PUBLICATION supabase_realtime ADD TABLE fixtures;
 ```
+
+Last Updated: 2026-11-29

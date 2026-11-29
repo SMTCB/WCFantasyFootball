@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>82</strong><span>open</span></div>
+      <div class="total-pill"><strong>87</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,8 +171,8 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (38)</span>
-<span class="chip" data-filter-priority="p3">P3 — LOW (32)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (42)</span>
+<span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
     <span class="chip active" data-filter-kind="all">All closed</span>
@@ -185,14 +185,14 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">82</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">87</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">38</span></div>
-<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">32</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">42</span></div>
+<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
       <h3>Jump to category</h3>
@@ -448,7 +448,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">38</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">42</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1106,11 +1106,79 @@
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
       </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="league-cap-1 the football league size limit is fixed at 20 and ignores the league&#x27;s own setting found 2026-11-29. `join_league_by_code` refuses a join at 20 members whatever `leagues.max_members` (default 10) says, and the invite card says &quot;up to 10 managers&quot; (`src/components/leagueinvitecard.jsx`). decide the limit, then make the function, the column and the screen agree. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">The football league size limit is fixed at 20 and ignores the league's own setting</h3>
+        <p class="card-summary">Found 2026-11-29. <code>join_league_by_code</code> refuses a join at 20 members whatever <code>leagues.max_members</code> (default 10) says, and the invite card says "Up to 10 managers" (<code>src/components/LeagueInviteCard.jsx</code>). Decide the limit, then make the function, the column and the screen agree.</p>
+        <div class="card-foot"><span class="foot-id">LEAGUE-CAP-1</span><span class="foot-effort">~1 h plus a migration (approval needed), after one owner decision</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">The football league size limit is fixed at 20 and ignores the league's own setting</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The football league size limit is fixed at 20 and ignores the league's own setting</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-29. <code>join_league_by_code</code> refuses a join at 20 members whatever <code>leagues.max_members</code> (default 10) says, and the invite card says "Up to 10 managers" (<code>src/components/LeagueInviteCard.jsx</code>). Decide the limit, then make the function, the column and the screen agree.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="data-pts-1 stored league points differ from a recalculation in one pilot league found 2026-11-29. nine members of one league have stored totals 4 to 8 points below what a recalculation gives. the cause has not been looked into. show the affected rows before any write. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-other">DATA</span></div>
+        <h3 class="card-title">Stored league points differ from a recalculation in one pilot league</h3>
+        <p class="card-summary">Found 2026-11-29. Nine members of one league have stored totals 4 to 8 points below what a recalculation gives. The cause has not been looked into. Show the affected rows before any write.</p>
+        <div class="card-foot"><span class="foot-id">DATA-PTS-1</span><span class="foot-effort">~1 h to explain, then a data write (approval needed)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-other">DATA</span></div>
+      <h2 class="drawer-title">Stored league points differ from a recalculation in one pilot league</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Stored league points differ from a recalculation in one pilot league</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-29. Nine members of one league have stored totals 4 to 8 points below what a recalculation gives. The cause has not been looked into. Show the affected rows before any write.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="verify-league-1 ⚠️ verify **[tech debt] check signed-in league screens on production after migration 319 migration 319 (2026-11-29) changed who can read and change leagues. signed-in use was tested on a local stack only. check: see your own leagues, create one, join by code, open a clubhouse league, change a commissioner setting. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">⚠️ VERIFY **[TECH DEBT] Check signed-in league screens on production after migration 319</h3>
+        <p class="card-summary">Migration 319 (2026-11-29) changed who can read and change leagues. Signed-in use was tested on a local stack only. Check: see your own leagues, create one, join by code, open a Clubhouse league, change a commissioner setting.</p>
+        <div class="card-foot"><span class="foot-id">VERIFY-LEAGUE-1</span><span class="foot-effort">~30 min with a <code>TEST_</code> account (approval needed)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">⚠️ VERIFY **[TECH DEBT] Check signed-in league screens on production after migration 319</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>⚠️ VERIFY **[TECH DEBT] Check signed-in league screens on production after migration 319</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Migration 319 (2026-11-29) changed who can read and change leagues. Signed-in use was tested on a local stack only. Check: see your own leagues, create one, join by code, open a Clubhouse league, change a commissioner setting.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-e2e-2 some local end-to-end specs fail now and then seen 2026-11-29. (1) `e2e/trophy-cabinet-screen.spec.js` failed 6 of 72 repeated local runs with migration 319 and 0 of 72 without it; two of the failures traced to &quot;jwt issued at future&quot;. (2) in a full local run (312 passed, 13 skipped, 3 failed) the f1 race scoring, mock coin purchase and one player sale tests failed while the local function runtime logged calls cancelled at its cpu limit; the three spec files passed on a rerun. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">Some local end-to-end specs fail now and then</h3>
+        <p class="card-summary">Seen 2026-11-29. (1) <code>e2e/trophy-cabinet-screen.spec.js</code> failed 6 of 72 repeated local runs with migration 319 and 0 of 72 without it; two of the failures traced to "JWT issued at future". (2) In a full local run (312 passed, 13 skipped, 3 failed) the F1 race scoring, mock coin purchase and one player sale tests failed while the local function runtime logged calls cancelled at its CPU limit; the three spec files passed on a rerun.</p>
+        <div class="card-foot"><span class="foot-id">TEST-E2E-2</span><span class="foot-effort">~half day</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">Some local end-to-end specs fail now and then</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Some local end-to-end specs fail now and then</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Seen 2026-11-29. (1) <code>e2e/trophy-cabinet-screen.spec.js</code> failed 6 of 72 repeated local runs with migration 319 and 0 of 72 without it; two of the failures traced to "JWT issued at future". (2) In a full local run (312 passed, 13 skipped, 3 failed) the F1 race scoring, mock coin purchase and one player sale tests failed while the local function runtime logged calls cancelled at its CPU limit; the three spec files passed on a rerun.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
       </article></div>
     </section>
 
     <section class="item-group" id="group-p3" data-group="p3">
-      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">32</span></h2>
+      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">33</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="code-2 typescript migration **still makes sense, but not as stated — recommend rescoping or closing.** `src/` is ~100% plain jsx today, so a wholesale migration is a multi-week rewrite touching every file, with real rolldown/tdz regression risk (see claude.md&#x27;s tdz rule — three past production crashes) and near-zero user-visible benefit. **the honest cost/benefit**: the bugs this codebase actually ships are data-shape and ordering bugs at the db/rpc boundary (`bug-rb1`, the `uuid = text` drift in `dd-p2-2`, `null is not an object` in the historic error logs) — and those are precisely the ones ts *would* catch, but only if the supabase types are generated. **recommendation**: replace this item with a much smaller one — run `supabase gen types typescript` into a checked-in `database.types.ts`, type the `src/lib/` and `src/hooks/` boundary layer only (~15 files), and leave screens/components as jsx (`allowjs: true`, no `strict`). that captures most of the defect-prevention value for ~1 week. if that slice isn&#x27;t wanted, close this item rather than carrying a 4–6 week &quot;typescript migration&quot; line that will never be scheduled. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
@@ -1650,6 +1718,23 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Fallback scoring rules never apply the conceded-goals penalty (field name mismatch in <code>calculate-scores</code>)</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Football scoring. Written 2026-09-06, given an ID 2026-11-13. <code>FALLBACK_POINTS</code> uses <code>conceded_per_goal</code> but <code>scorePlayer</code> reads <code>conceded_2plus_penalty</code>, so a tournament with no scoring-rules row silently skips the penalty for goalkeepers and defenders. Detail: section "FALLBACK-1" below. <strong>Approval needed</strong> (edge function deploy).</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="league-api-1 the old three-argument `create_league` always fails found 2026-11-29. this older form inserts a league with no clubhouse, which the required `circle_id` column rejects. the app calls the newer form with a tournament and a clubhouse. remove the old form. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">The old three-argument <code>create_league</code> always fails</h3>
+        <p class="card-summary">Found 2026-11-29. This older form inserts a league with no Clubhouse, which the required <code>circle_id</code> column rejects. The app calls the newer form with a tournament and a Clubhouse. Remove the old form.</p>
+        <div class="card-foot"><span class="foot-id">LEAGUE-API-1</span><span class="foot-effort">XS plus a migration (approval needed; the drop needs its own yes)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">The old three-argument <code>create_league</code> always fails</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The old three-argument <code>create_league</code> always fails</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-29. This older form inserts a league with no Clubhouse, which the required <code>circle_id</code> column rejects. The app calls the newer form with a tournament and a Clubhouse. Remove the old form.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

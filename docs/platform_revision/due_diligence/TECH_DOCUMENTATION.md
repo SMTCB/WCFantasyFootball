@@ -199,7 +199,7 @@ A `circle` is a cross-sport social container above the league. `create_circle`/`
 
 ## 8. Edge Functions reference
 
-21 Deno/TypeScript functions in `supabase/functions/` (**19 deployable** — `_shared` is a library, `test-forza-api` has no index). All 19 entry points are SHA-256-checksummed in `.function-checksums.json` with a CI drift gate (§14).
+*Function list updated 2026-11-29; the rest of this document keeps its 2026-06-30 baseline.* 27 functions in `supabase/functions/`, plus the `_shared` library. All 27 entry points are SHA-256-checksummed in `.function-checksums.json` with a CI drift gate (§14).
 
 | Function | Role |
 |----------|------|
@@ -214,10 +214,17 @@ A `circle` is a cross-sport social container above the league. `create_circle`/`
 | `eliminate-cup-club` | Cup elimination |
 | `auto-open-transfer-window` | Scheduled transfer-window opening |
 | `generate-frontpage-edition` | AI newspaper (Groq) |
-| `purchase-coins` | Stripe coin purchase + webhook fulfilment |
+| `purchase-coins` | Coin purchase: Stripe-ready skeleton, not switched on (`PAY-1`) |
 | `score-f1-race` / `score-tennis-tournament` / `score-atp-finals` | Multi-sport scoring |
 | `sync-tennis-players` | Tennis roster sync (RapidAPI, admin-triggered) |
-| `test-forza-api` | Diagnostic (no index — not deployed) |
+| `sync-tennis-results` | Scheduled tennis result sync (RapidAPI) |
+| `sync-f1-race-results` | Scheduled F1 podium fill from OpenF1 |
+| `run-wishlist-draft` | Between-rounds wishlist draft: scheduler and runner |
+| `reconcile-scores` | Reports stored scores that disagree with a recalculation; writes error records only |
+| `check-cron-health` | Reports scheduled jobs that keep failing |
+| `award-season-trophies` | Season-winner trophies across sports |
+| `erase-account` | Account erasure: removes the person's data, then the sign-in (soft delete). Account owner, app admin or service role |
+| `lookup-tennis-tournament` | Diagnostic lookup against the tennis data provider |
 | `_shared` | Library: `auth.ts` (`requireServiceRole`, HMAC), `config.ts` (env-derived project ref), `log.ts`, `providers/` (the adapter seam — §9) |
 
 **Deployment note:** Edge Functions are **not** auto-deployed with the frontend; they are deployed manually (`npx supabase functions deploy <name>`). A CI **function-drift gate** now fails any PR that changes function code without updating its checksum (so frontend/backend can't silently skew).
