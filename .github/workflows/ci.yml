@@ -250,6 +250,23 @@ jobs:
           psql "$REHEARSAL_DATABASE_URL" -v ON_ERROR_STOP=0 < supabase/schema.sql > schema-load.log 2>&1 || true
           echo "schema.sql loaded (see schema-load.log for expected extension warnings)"
 
+      # A new migration may depend on one that production already has but the
+      # schema.sql snapshot predates. Those are listed in PENDING_MIGRATIONS in
+      # scripts/e2e-local.mjs; apply them first so the rehearsal starts from
+      # the same schema. Files changed in this PR are left to the next step.
+      - name: Apply migrations the snapshot predates
+        if: steps.changes.outputs.has_changes == 'true' && env.SKIP_REHEARSAL != 'true'
+        env:
+          CHANGED_FILES: ${{ steps.changes.outputs.changed_files }}
+        run: |
+          PENDING=$(sed -n '/^const PENDING_MIGRATIONS = \[/,/^\];/p' scripts/e2e-local.mjs | grep -oE "^ *'[^']+\.sql'" | tr -d " '")
+          for name in $PENDING; do
+            f="supabase/migrations/$name"
+            if echo "$CHANGED_FILES" | grep -qxF "$f"; then continue; fi
+            echo "=== Applying $f (snapshot predates it) ==="
+            psql "$REHEARSAL_DATABASE_URL" -v ON_ERROR_STOP=1 < "$f"
+          done
+
       - name: Apply changed migration file(s) on top
         if: steps.changes.outputs.has_changes == 'true' && env.SKIP_REHEARSAL != 'true'
         run: |
