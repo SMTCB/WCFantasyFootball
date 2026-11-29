@@ -185,7 +185,7 @@ Always create a new file — never modify existing migrations.
 | 257 | `257_fix_get_circle_meta_standings_ambiguity.sql` | Fixes ambiguous `user_id` in `get_circle_meta_standings`. |
 | 258 | `258_fix_circle_members_user_fk.sql` | Repoints `circle_members.user_id` FK from `auth.users` to `public.users`. |
 | 259 | `259_enforce_circle_required_on_create.sql` | Failsafe for the “no standalone competition” invariant on create. |
-| 260 | `260_fix_paddock_playerbox_members_rls_recursion.sql` | Fixes RLS recursion on `paddock_members` / `player_box_members`. |
+| 260 | `260_fix_paddock_playerbox_members_rls_recursion.sql` | Fixes RLS recursion on `paddock_members` / `player_box_members`. Applied to production late, on 2026-11-29 (DB-260). |
 | 261 | `261_fix_p2p_dispute_notification_check.sql` | Adds `p2p_challenge` to the `clubhouse_notifications` source_type CHECK (BUG-P2P-DISPUTE). |
 | 262 | `262_p2p_group_bets.sql` | P2P Group Bets: structured options, multi-target, start/end enforcement, Clubhouse dashboard. |
 | 263 | `263_get_my_p2p_bets.sql` | Cross-clubhouse “My Bets” read RPC. |
@@ -483,4 +483,4 @@ Always create a new file — never modify existing migrations.
 
 ---
 
-Last Updated: 2026-11-14
+Last Updated: 2026-11-29

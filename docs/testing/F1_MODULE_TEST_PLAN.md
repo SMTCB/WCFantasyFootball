@@ -11,7 +11,7 @@ Every scenario below states what the code does today, checked line by line on 20
 > [`192_f1_rpcs_and_seed.sql`](../../supabase/migrations/192_f1_rpcs_and_seed.sql) (Paddock RPCs, leaderboard),
 > [`250_f1_seasons_rls.sql`](../../supabase/migrations/250_f1_seasons_rls.sql),
 > [`251_paddock_playerbox_archive_toggle.sql`](../../supabase/migrations/251_paddock_playerbox_archive_toggle.sql),
-> [`260_fix_paddock_playerbox_members_rls_recursion.sql`](../../supabase/migrations/260_fix_paddock_playerbox_members_rls_recursion.sql) (**not applied in production**, DB-260),
+> [`260_fix_paddock_playerbox_members_rls_recursion.sql`](../../supabase/migrations/260_fix_paddock_playerbox_members_rls_recursion.sql) (applied to production 2026-11-29),
 > [`276_schedule_sync_f1_race_results.sql`](../../supabase/migrations/276_schedule_sync_f1_race_results.sql) (the 30-minute cron),
 > [`286_fix_invite_code_case_sensitivity.sql`](../../supabase/migrations/286_fix_invite_code_case_sensitivity.sql) (join by code ignores case).
 > Screens: `src/screens/f1/` (PaddockLobbyScreen, F1HomeScreen, F1RacePickForm, F1SeasonBetsScreen, F1StandingsScreen, F1ReportScreen, F1AdminScreen). Driver and team names: `src/lib/f1/f1-data.js`.
@@ -74,10 +74,10 @@ The 6 season score rows were written outside the app: no code writes `score_type
 
 **Expected:** `set_competition_archived` flips it; `get_my_paddocks()` (redefined in 251) moves it to the archived list; un-archiving brings it back. A non-admin member does not see the control.
 
-### Scenario 1.5: Member list loads for a second member ❌ until DB-260
+### Scenario 1.5: Member list loads for a second member
 1. With user B joined, open the Paddock as user B.
 
-**Expected after DB-260:** the member list and leaderboard load. **Today in production:** the `paddock_members` policy refers to itself, which can fail with an infinite-recursion error; migration 260 fixes it with `is_paddock_member()` but is not applied. Local runs apply it through `PENDING_MIGRATIONS`, so a local pass does not prove production.
+**Expected:** the member list and leaderboard load. Migration 260 (applied to production on 2026-11-29) lets members read `paddocks` and `paddock_members` directly through `is_paddock_member()`. Not yet checked there with a signed-in second member.
 
 ---
 
@@ -303,7 +303,7 @@ Not automated: scenarios 1.3 to 1.5, 2.2 to 2.6, 3.7 to 3.9, all of module 4, 5.
 | F1-SYNC-1 | Results auto-fill never worked (OpenF1 404) | Fixed and deployed 2026-11-22; rounds 14 to 22 filled by catch-up. Scored 2026-11-22; still to do: round 14 DNF, team and special answers (F1-SCORE-1), rate-limit handling (F1-SYNC-2) |
 | F1-LOCK-1 | The database does not stop a changed race pick after the deadline, or a changed season bet after the lock | Migration (approval) |
 | F1-YEAR-1 | Season bets are never scored by the app; production rows use 100/200 points per item against a promised 10 | Owner decides the points value, then code and a deploy (approval) |
-| DB-260 | `paddock_members` policy recursion; fix in migration 260 not applied | Migration (approval) |
+| DB-260 | `paddock_members` policy recursion | Fixed: migration 260 applied 2026-11-29 |
 | F1-SEASON-1 | Season 2026 hard-coded in the leaderboard RPC and 24 places in the screens | Migration (approval) and screen changes |
 
 ---
@@ -323,6 +323,6 @@ Not automated: scenarios 1.3 to 1.5, 2.2 to 2.6, 3.7 to 3.9, all of module 4, 5.
 - [TESTING_STRATEGY.md](TESTING_STRATEGY.md) — test tiers and CI jobs
 - [TENNIS_MODULE_TEST_PLAN.md](TENNIS_MODULE_TEST_PLAN.md) — the matching plan for tennis
 - [../architecture/COMPETITION_MODEL.md](../architecture/COMPETITION_MODEL.md) — how Paddocks fit the competition model
-- [../../BACKLOG.md](../../BACKLOG.md) — F1-SYNC-1, F1-LOCK-1, F1-YEAR-1, F1-SEASON-1, DB-260
+- [../../BACKLOG.md](../../BACKLOG.md) — F1-SYNC-1, F1-LOCK-1, F1-YEAR-1, F1-SEASON-1
 
-Last Updated: 2026-11-22
+Last Updated: 2026-11-29
