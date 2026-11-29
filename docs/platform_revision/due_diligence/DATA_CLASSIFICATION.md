@@ -8,20 +8,23 @@
 
 | Category | Tables | Retention | Legal basis |
 |----------|--------|-----------|-------------|
-| **Identity** | `users` | Account lifetime + 30 days post-deletion | Contract (account) |
+| **Identity** | `users` | Account lifetime; anonymised row kept after erasure | Contract (account) |
 | **Gameplay** | `squads`, `fantasy_points`, `league_members`, `transfers`, `draft_allocations` | Lifetime of the league | Legitimate interest (game history) |
 | **Communications** | `chat_messages`, `clubhouse_messages`, `direct_messages` | Delete on request | Consent |
-| **Social interactions** | `frontpage_reactions`, `frontpage_comments`, `gazette_entries` | Delete on request | Consent |
+| **Social interactions** | `frontpage_reactions`, `frontpage_comments`, `clubhouse_reactions` | Delete on request | Consent |
+| **League editions** | `gazette_entries` | Kept as league content | Legitimate interest |
 | **Predictions / submissions** | `draft_submissions`, `bet_submissions`, `knockout_keep_submissions` | Delete on request | Contract |
 | **Financial (coins)** | `coin_wallets`, `coin_transactions` | Delete on request (wallet + ledger) | Contract |
 | **Sport picks** | `f1_bets_race`, `f1_bets_year`, `tennis_rosters`, `tennis_ace_cards`, `tennis_atp_finals_picks`, `tennis_tournament_scores` | Delete on request | Contract |
-| **Competitive records** | `h2h_schedule`, `h2h_records`, `trophy_ledger`, `squad_events` | Anonymised on request | Legitimate interest |
+| **Competitive records** | `h2h_schedule`, `h2h_records`, `trophy_ledger`, `squads`, `squad_events` | Anonymised on request | Legitimate interest |
 | **Notifications** | `league_notifications`, `clubhouse_notifications`, `league_chat_read_status` | Delete on request | Legitimate interest |
-| **Diagnostics** | `client_errors`, `edge_function_errors` | 90 days (cron prune) | Legitimate interest |
+| **Diagnostics** | `client_errors`, `edge_function_errors`, `product_events` | Error logs 90 days (cron prune); user-linked rows deleted on request | Legitimate interest |
 
 ---
 
 ## Field-level PII Inventory
+
+Erasure actions describe `delete_user_data()` as of migration 321. The `users` row is kept and anonymised, so "kept" rows below point at a record with no name or picture. The sign-in record in Supabase Auth (email) is not removed by the function (BACKLOG GDPR-3).
 
 ### `users`
 
@@ -46,20 +49,20 @@
 
 | Column | PII type | Action on erasure |
 |--------|----------|-------------------|
-| `user_id` | Identity | **Row deleted** (cascades `matchday_recaps`) |
+| `user_id` | Identity | **Row deleted** (`matchday_recaps` rows deleted too) |
 | `total_points`, `rank` | Gameplay | Deleted with row |
 
 ### `squads`
 
 | Column | PII type | Action on erasure |
 |--------|----------|-------------------|
-| `user_id` | Identity | **Set NULL** |
+| `user_id` | Identity | **Kept**, points at the anonymised user (the column is required) |
 | `players`, `captain_id`, `starting_xi` | Gameplay | Kept (anonymous) |
 | `budget_remaining`, `round_transfers` | Gameplay | Kept (anonymous) |
 
 ### `fantasy_points`
 
-No direct user_id — joined via `squad_id`. Kept intact; the squad row is retained with `user_id=NULL`, so this table is effectively anonymised by the squad update.
+No direct user_id; joined via `squad_id`. Kept intact; the squad belongs to the anonymised user.
 
 ### `transfers`
 
@@ -72,7 +75,7 @@ No direct user_id — joined via `squad_id`. Kept intact; the squad row is retai
 
 | Column | PII type | Action on erasure |
 |--------|----------|-------------------|
-| `user_id` | Identity | **Row deleted** (wallet deletion cascades transactions) |
+| `user_id` | Identity | Escrow returned to its owners first, then **rows deleted** from both tables |
 | `balance`, `amount`, `type` | Financial | Deleted with row |
 
 ### `squad_events`
@@ -93,25 +96,38 @@ No direct user_id — joined via `squad_id`. Kept intact; the squad row is retai
 
 | Column | PII type | Action on erasure |
 |--------|----------|-------------------|
-| `user_id` | Identity | **Set NULL** |
+| `user_id` | Identity | **Kept**, points at the anonymised user (the column is required) |
 | Trophy type, count | Gameplay | Kept (anonymous) |
 
 ### `p2p_challenges`
 
 | Column | PII type | Action on erasure |
 |--------|----------|-------------------|
-| `challenger_id`, `opponent_id` | Identity | Pending challenges **deleted**; settled → **set NULL** |
-| `stake_coins`, `status` | Financial/game | Kept (anonymous) for settled |
+| `challenger_id`, `opponent_id` | Identity | Pending, declined and expired **deleted**; accepted or disputed **cancelled** with both stakes returned; finished ones kept |
+| `message` | Free text | **Nulled** where the person wrote it |
+| `stake_coins`, `status` | Financial/game | Kept (anonymous) |
+
+### Group bets (`p2p_bets`, `p2p_bet_participants`, `p2p_bet_targets`)
+
+A live bet the person created is **cancelled** and every stake returned. On another person's live bet, their stake is returned and their rows are **deleted**. Finished bets are kept; their typed answer is **nulled**.
+
+### Auctions and trades
+
+Their own live auctions and trade listings are **cancelled**, their live bids **deleted** (an auction they led falls back to the next bid) and pending trade proposals **deleted**. Completed history is kept.
 
 ### Sport picks (F1, Tennis)
 
 All user_id columns: **row deleted** on erasure. These are pure user submissions with no league-history dependency.
 
-### `draft_submissions` / `knockout_keep_submissions` / `bet_submissions`
+### Submissions and picks
 
-**Rows deleted** — these are user preferences/choices, not league-structural data.
+`draft_submissions`, `wishlist_draft_submissions`, `knockout_keep_submissions`, `bet_submissions`, `top_scorer_predictions`, `projection_snapshots`, `daily_jokers`, `chips_used`, `player_availability_flags`: **rows deleted**. These are user choices, not league-structural data.
 
-### `frontpage_reactions` / `frontpage_comments`
+### Memberships and roles
+
+`league_members`, `circle_members`, `paddock_members`, `player_box_members`, `competition_admins`: **rows deleted**. Leagues and Clubhouses the person created stay as they are.
+
+### `frontpage_reactions` / `frontpage_comments` / `clubhouse_reactions`
 
 **Rows deleted** — user-generated social content.
 
@@ -130,7 +146,7 @@ No user_id by default (server-side logs). Contains no direct PII. Retained for 9
 | Event | Action |
 |-------|--------|
 | User calls `delete_user_data()` | Immediate deletion/anonymisation per table above |
-| Account closure (auth.users deletion) | FK `ON DELETE CASCADE` on `league_members`, `chat_messages`, `coin_wallets`, etc. trigger DB-level delete |
+| Sign-in removal (`auth.users`) | Not part of `delete_user_data()`. Several tables refer to the record without cascade, so it needs its own step (BACKLOG GDPR-3) |
 | `client_errors` > 90 days | Pruned by `prune-error-logs` cron |
 | `edge_function_errors` > 90 days | Pruned by `prune-error-logs` cron |
 | League deleted | Cascades to `league_members`, `squads`, `chat_messages`, `gazette_entries`, etc. |
@@ -154,11 +170,11 @@ No user_id by default (server-side logs). Contains no direct PII. Retained for 9
 | Right | Mechanism |
 |-------|-----------|
 | **Access** | `GET /api/me` (future) — export all rows keyed by `user_id` |
-| **Erasure** | `delete_user_data(user_id)` RPC — migration 219 |
+| **Erasure** | `delete_user_data(user_id)` RPC (migration 321); database data only, see BACKLOG GDPR-3 |
 | **Rectification** | `UPDATE users SET username=... WHERE id=auth.uid()` (SettingsScreen) |
 | **Portability** | Not yet implemented — BACKLOG item |
 | **Objection** | Contact commissioner or admin — no automated flow yet |
 
 ---
 
-Last Updated: **2026-07-01**
+Last Updated: **2026-11-29**

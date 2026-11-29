@@ -70,6 +70,8 @@ const PENDING_MIGRATIONS = [
   '281_clubhouse_archive.sql', // adds circles.archived/archived_at — schema.sql predates this (regenerated 2026-08-31, migration merged 2026-09-04); needed by useClubhouse.js/LeagueScreen.jsx circle joins
   '318_player_boxes_member_read.sql', // player_boxes read limited to members/creator — in prod since 2026-11-29, schema.sql predates it; needs 260 above
   '319_football_league_access.sql', // football league access rules — in prod since 2026-11-29, schema.sql predates it
+  '312_room_people_reactions_notices.sql', // adds clubhouse_reactions — schema.sql predates it; delete_user_data (321) deletes from it
+  '321_fix_delete_user_data.sql', // account erasure rewrite (GDPR-3) — schema.sql predates it
 ];
 
 async function applyPendingMigrations(client) {

@@ -241,6 +241,7 @@ Always create a new file — never modify existing migrations.
 | 312 | `312_room_people_reactions_notices.sql` | S15 (C-09, C-10, C-12): `member_activity` message kind, triggers for join, bet taken and new edition, table `clubhouse_reactions` (RLS, realtime), friend notices. Applied 2026-11-19 after a backup. Next migration: 313. |
 | 318 | `318_player_boxes_member_read.sql` | TEN-ACCESS-1: `player_boxes` read rule limited to members and the creator (needs `is_player_box_member()` from 260). Applied to production 2026-11-29. |
 | 319 | `319_football_league_access.sql` | SEC-LEAGUE-1: `leagues` readable by members, the creator and Clubhouse members only; memberships created only by the RPCs and the service role; clients may update six `leagues` columns; two-argument `join_league_by_code` forwards to the current one; `link_competition_to_clubhouse` is service-role only. Applied to production 2026-11-29. |
+| 321 | `321_fix_delete_user_data.sql` | GDPR-3: rewrites `delete_user_data`, which failed on every call. Returns escrow, cancels live bets, challenges and listings, deletes content and memberships, anonymises the `users` row (kept, with squads and trophies); does not touch `auth.users`. Same signature and grants. Applied to production 2026-11-29 after a schema backup. |
 
 **Next migration**: `320_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 

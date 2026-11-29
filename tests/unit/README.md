@@ -41,7 +41,8 @@ tests/unit/
 ├── bet.test.js        ← resolve_bet — commissioner override, auto-resolve, re-aggregation
 ├── lineup.test.js     ← set_lineup — lock, fixture-status, point recompute
 ├── auction.test.js    ← place_bid / confirm_auction_win — escrow, budget at confirmation
-└── coins.test.js      ← credit_coins / debit_coins_to_escrow / release_escrow — no cash-out path
+├── coins.test.js      ← credit_coins / debit_coins_to_escrow / release_escrow — no cash-out path
+└── delete-user-data.test.js ← delete_user_data — account erasure: refunds, what is removed, what is kept
 ```
 
 ---
