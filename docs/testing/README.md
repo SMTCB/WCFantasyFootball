@@ -40,6 +40,7 @@ Archived on 2026-11-22, kept as history: the June 2026 manual playbook and its s
 | `draft-allocation-e2e.spec.js` | Draft league from creation to allocation |
 | `draft-and-scoring.spec.js` | Draft player list and scoring views |
 | `draft-mode-complete.spec.js` | Draft lottery run as a commissioner |
+| `erase-account.spec.js` | Account erasure against local Supabase Auth, `TEST_` users only |
 | `f1-screens.spec.js` | F1 screens, race pick, Paddock join, `score-f1-race` |
 | `features.spec.js` | Joker chip and other match-day features |
 | `multi-league-and-bets.spec.js` | Switching leagues, bets per league |
@@ -75,4 +76,4 @@ CI runs all of these plus the unit tests, the schema rehearsal and the local ful
 - [../../CLAUDE.md](../../CLAUDE.md) — test-before-push steps, DB approval rules
 - [../../BACKLOG.md](../../BACKLOG.md) — open test gaps (CODE-4, TEST-P2P-1, DB-260)
 
-Last Updated: 2026-11-22
+Last Updated: 2026-11-29

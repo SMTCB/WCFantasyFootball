@@ -47,6 +47,7 @@ export default defineConfig({
         '**/auth-screen.spec.js',
         '**/bet-lifecycle.spec.js',
         '**/p2p-challenge-lifecycle.spec.js',
+        '**/erase-account.spec.js',
       ]
     : [],
   fullyParallel: false,

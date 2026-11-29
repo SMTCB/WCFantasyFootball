@@ -183,3 +183,7 @@ verify_jwt = false
 [functions.reconcile-scores]
 entrypoint = "./functions/reconcile-scores/index.ts"
 verify_jwt = false
+
+# Checks the caller itself, so a new-format service role key (not a JWT) can reach it
+[functions.erase-account]
+verify_jwt = false

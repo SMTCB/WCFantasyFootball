@@ -24,7 +24,7 @@
 
 ## Field-level PII Inventory
 
-Erasure actions describe `delete_user_data()` as of migration 321. The `users` row is kept and anonymised, so "kept" rows below point at a record with no name or picture. The sign-in record in Supabase Auth (email) is not removed by the function (BACKLOG GDPR-3).
+Erasure actions describe `delete_user_data()` as of migration 321. The `users` row is kept and anonymised, so "kept" rows below point at a record with no name or picture. The sign-in record in Supabase Auth is handled by the `erase-account` Edge Function, which runs `delete_user_data()` and then soft deletes that record. The function is deployed; no screen calls it yet (BACKLOG GDPR-3).
 
 ### `users`
 
@@ -146,7 +146,7 @@ No user_id by default (server-side logs). Contains no direct PII. Retained for 9
 | Event | Action |
 |-------|--------|
 | User calls `delete_user_data()` | Immediate deletion/anonymisation per table above |
-| Sign-in removal (`auth.users`) | Not part of `delete_user_data()`. Several tables refer to the record without cascade, so it needs its own step (BACKLOG GDPR-3) |
+| `erase-account` Edge Function | Runs `delete_user_data()`, then a Supabase Auth soft delete: the `auth.users` record stays because other tables refer to it; email replaced by a hash; password, metadata, linked identity details and sessions removed |
 | `client_errors` > 90 days | Pruned by `prune-error-logs` cron |
 | `edge_function_errors` > 90 days | Pruned by `prune-error-logs` cron |
 | League deleted | Cascades to `league_members`, `squads`, `chat_messages`, `gazette_entries`, etc. |
@@ -170,7 +170,7 @@ No user_id by default (server-side logs). Contains no direct PII. Retained for 9
 | Right | Mechanism |
 |-------|-----------|
 | **Access** | `GET /api/me` (future) — export all rows keyed by `user_id` |
-| **Erasure** | `delete_user_data(user_id)` RPC (migration 321); database data only, see BACKLOG GDPR-3 |
+| **Erasure** | `erase-account` Edge Function: `delete_user_data(user_id)` RPC (migration 321), then sign-in soft delete. No in-app button yet, see BACKLOG GDPR-3 |
 | **Rectification** | `UPDATE users SET username=... WHERE id=auth.uid()` (SettingsScreen) |
 | **Portability** | Not yet implemented — BACKLOG item |
 | **Objection** | Contact commissioner or admin — no automated flow yet |

@@ -42,7 +42,8 @@ tests/unit/
 ├── lineup.test.js     ← set_lineup — lock, fixture-status, point recompute
 ├── auction.test.js    ← place_bid / confirm_auction_win — escrow, budget at confirmation
 ├── coins.test.js      ← credit_coins / debit_coins_to_escrow / release_escrow — no cash-out path
-└── delete-user-data.test.js ← delete_user_data — account erasure: refunds, what is removed, what is kept
+├── delete-user-data.test.js ← delete_user_data — account erasure: refunds, what is removed, what is kept
+└── erase-account.test.js    ← erase-account function — step order and failures (no database)
 ```
 
 ---
