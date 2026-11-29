@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
+import { signInAsMember } from './member-session.js';
 
 // ── Real Supabase Client ─────────────────────────────────────────────────────
 
@@ -189,6 +190,7 @@ test.describe('Draft System - Player List', () => {
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(`/league/${DRAFT_LEAGUE_ID}/draft`);
     await waitForContent(page);
@@ -218,6 +220,7 @@ test.describe('Draft System - Player List', () => {
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(`/league/${DRAFT_LEAGUE_ID}/draft`);
     await page.waitForSelector('text=Build Your List', { timeout: 10000 });

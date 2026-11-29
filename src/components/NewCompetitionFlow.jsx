@@ -185,7 +185,7 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
     try {
       if (joinSport === 'football') {
         const { data, error: err } = await supabase.rpc('join_league_by_code', {
-          p_invite_code: joinCode.trim().toUpperCase(),
+          p_code: joinCode.trim().toUpperCase(),
         });
         if (err) throw err;
         if (data?.error) throw new Error(data.error);

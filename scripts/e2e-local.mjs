@@ -69,6 +69,7 @@ const PENDING_MIGRATIONS = [
   '260_fix_paddock_playerbox_members_rls_recursion.sql', // 42P17 recursion fix — in prod since 2026-11-29, but schema.sql predates it; needed by F1/tennis paddock/player-box join specs
   '281_clubhouse_archive.sql', // adds circles.archived/archived_at — schema.sql predates this (regenerated 2026-08-31, migration merged 2026-09-04); needed by useClubhouse.js/LeagueScreen.jsx circle joins
   '318_player_boxes_member_read.sql', // player_boxes read limited to members/creator — in prod since 2026-11-29, schema.sql predates it; needs 260 above
+  '319_football_league_access.sql', // football league access rules — in prod since 2026-11-29, schema.sql predates it
 ];
 
 async function applyPendingMigrations(client) {

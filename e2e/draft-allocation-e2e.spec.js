@@ -15,6 +15,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY as SUPABASE_ANON } from './supabase-target.js';
+import { signInAsMember } from './member-session.js';
 
 // Deliberately not named SUPABASE_SERVICE_ROLE_KEY — scripts/e2e-local.mjs
 // sets E2E_LOCAL_SERVICE_ROLE_KEY unconditionally (the ephemeral local
@@ -145,6 +146,7 @@ test.describe('Draft Mode — Full E2E Flow', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(DRAFT_URL);
     await page.waitForSelector('text=Build Your List', { timeout: 10000 });
@@ -171,6 +173,7 @@ test.describe('Draft Mode — Full E2E Flow', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(DRAFT_URL);
     await page.waitForSelector('text=Build Your List', { timeout: 10000 });
@@ -224,6 +227,7 @@ test.describe('Draft Mode — Full E2E Flow', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(DRAFT_URL);
     await page.waitForSelector('text=Build Your List', { timeout: 10000 });
@@ -322,6 +326,7 @@ test.describe('Draft Mode — Full E2E Flow', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(`/league/${DRAFT_LEAGUE_ID}`);
     await waitFor(page, 1500);
@@ -605,6 +610,7 @@ test.describe('Post-Allocation — constraints enforced', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(`/league/${DRAFT_LEAGUE_ID}/draft`);
     await page.waitForTimeout(3000); // wait for submission status to load
@@ -689,6 +695,7 @@ test.describe('Classic Mode — 15-slot auto-fill with constraints', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(`/squad?leagueId=${CLASSIC_LEAGUE_ID}`);
     await waitFor(page, 1200);
@@ -702,6 +709,7 @@ test.describe('Classic Mode — 15-slot auto-fill with constraints', () => {
   });
 
   test('classic draft screen is NOT available (no /draft route used for classic leagues)', async ({ page }) => {
+    await signInAsMember(page);
     await skipOnboarding(page);
     // Classic leagues can still use /draft route — it just shows the draft list builder
     // The test is that the squad-building flow uses process-transfer (15 players)
@@ -717,6 +725,7 @@ test.describe('Classic Mode — 15-slot auto-fill with constraints', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
     await page.goto(`/market?leagueId=${CLASSIC_LEAGUE_ID}`);
     await waitFor(page, 1200);

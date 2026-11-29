@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
+import { signInAsMember } from './member-session.js';
 
 // ── Real Supabase Client ─────────────────────────────────────────────────────
 
@@ -148,6 +149,7 @@ test.describe('Draft Mode - Complete Flow', () => {
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
 
+    await signInAsMember(page);
     await skipOnboarding(page);
 
     // Navigate directly to the seeded draft league's URL (demo mode doesn't render

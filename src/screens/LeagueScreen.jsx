@@ -262,6 +262,8 @@ export default function LeagueScreen() {
   // out at the transfer step (process-transfer's own membership check).
   const [needsJoin,      setNeedsJoin]      = useState(false);
   const [joinGateLeague, setJoinGateLeague] = useState(null);
+  // Set when the league row can't be read (removed, or not visible to this viewer).
+  const [leagueUnavailable, setLeagueUnavailable] = useState(false);
   const { notifications, unreadCount: notificationCount, markAsRead: markNotificationAsRead, clearAll: clearAllNotifications, clearByType: clearNotificationsByType } = useNotifications(activeLeague?.league_id);
   const {
     incoming: incomingTrades,
@@ -611,12 +613,14 @@ export default function LeagueScreen() {
     if (!id || !user?.id) return;
     try {
       setMembersLoading(true);
+      setLeagueUnavailable(false);
       setView(v => v === 'list' ? 'team' : v);
       const uid = await resolveUserId(user?.id);
       const { data: lData } = await supabase.from('leagues').select('*').eq('id', id).single();
       if (!lData) {
-        // League doesn't exist or RLS denied — redirect to list view.
-        setView('list');
+        // The URL still carries the league id, so the detail view would otherwise
+        // sit on "Syncing..." forever.
+        setLeagueUnavailable(true);
         setMembersLoading(false);
         return;
       }
@@ -867,15 +871,14 @@ export default function LeagueScreen() {
     try {
       setJoinLoading(true);
       setJoinError('');
-      const { data, error } = await supabase.rpc('join_league_by_code', {
-        p_code:    code,
-        p_user_id: user?.id,
-      });
-      if (error) {
-        const msg = error.message || '';
+      const { data, error } = await supabase.rpc('join_league_by_code', { p_code: code });
+      // The RPC reports refusals in data.error, not as a transport error.
+      const msg = error ? (error.message || 'UNKNOWN') : data?.error;
+      if (msg) {
         if (msg.includes('LEAGUE_NOT_FOUND'))  setJoinError('No league found with that code — check the spelling.');
         else if (msg.includes('ALREADY_MEMBER')) setJoinError('You\'re already in this league.');
         else if (msg.includes('LEAGUE_FULL'))    setJoinError('This league is full.');
+        else if (msg.includes('INSUFFICIENT_BALANCE')) setJoinError('Not enough coins for this league\'s entry fee.');
         else setJoinError('Something went wrong — please try again.');
         return;
       }
@@ -902,15 +905,13 @@ export default function LeagueScreen() {
     try {
       setJoinLoading(true);
       setJoinError('');
-      const { error } = await supabase.rpc('join_league_by_code', {
-        p_code:    code,
-        p_user_id: user?.id,
-      });
-      if (error) {
-        const msg = error.message || '';
+      const { data, error } = await supabase.rpc('join_league_by_code', { p_code: code });
+      const msg = error ? (error.message || 'UNKNOWN') : data?.error;
+      if (msg) {
         if (msg.includes('LEAGUE_NOT_FOUND'))    setJoinError('No league found with that code — check the spelling.');
         else if (msg.includes('ALREADY_MEMBER')) setJoinError('You\'re already in this league.');
         else if (msg.includes('LEAGUE_FULL'))    setJoinError('This league is full.');
+        else if (msg.includes('INSUFFICIENT_BALANCE')) setJoinError('Not enough coins for this league\'s entry fee.');
         else setJoinError('Something went wrong — please try again.');
         return;
       }
@@ -1268,6 +1269,25 @@ export default function LeagueScreen() {
         {joinError && (
           <div style={{ marginTop: 12, fontSize: 'var(--fs-label)', color: 'var(--danger)', fontFamily: MONO }}>{joinError}</div>
         )}
+        <button
+          onClick={() => navigate('/league')}
+          style={{ marginTop: 28, background: 'none', border: 'none', color: 'var(--mute)', fontFamily: MONO, fontSize: 'var(--fs-micro)', cursor: 'pointer' }}
+        >
+          ← Back to My Leagues
+        </button>
+      </div>
+    );
+  }
+
+  if (leagueId && leagueUnavailable) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--bg)', color: 'var(--paper)', padding: 24, textAlign: 'center' }}>
+        <div style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 'var(--fs-title)', letterSpacing: '-0.02em', marginBottom: 10, maxWidth: 480 }}>
+          This league isn't available
+        </div>
+        <div style={{ fontSize: 'var(--fs-body)', color: 'var(--mute)', maxWidth: 420 }}>
+          It may have been removed, or you're not a member. If you have an invite code, join from My Leagues.
+        </div>
         <button
           onClick={() => navigate('/league')}
           style={{ marginTop: 28, background: 'none', border: 'none', color: 'var(--mute)', fontFamily: MONO, fontSize: 'var(--fs-micro)', cursor: 'pointer' }}
