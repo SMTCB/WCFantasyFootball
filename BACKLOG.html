@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>80</strong><span>open</span></div>
+      <div class="total-pill"><strong>83</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,8 +171,8 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (13)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (34)</span>
-<span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (38)</span>
+<span class="chip" data-filter-priority="p3">P3 — LOW (32)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
     <span class="chip active" data-filter-kind="all">All closed</span>
@@ -185,14 +185,14 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">80</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">83</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">13</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">34</span></div>
-<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">38</span></div>
+<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">32</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
       <h3>Jump to category</h3>
@@ -465,7 +465,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">34</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">38</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1055,11 +1055,79 @@
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
       </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-drop-1 tennis standings describe a different drop rule from the one that sets the totals found 2026-11-28 (docs-ten-1). `get_player_box_leaderboard` (migration 228) subtracts only the single lowest slam or masters score once 5 have completed, so a manager with just one such score drops to 0. the standings and home screens say best 4 masters and strike through the rest (`droppedmasters` in `tennis-data.js`). decide which rule is meant. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">Tennis standings describe a different drop rule from the one that sets the totals</h3>
+        <p class="card-summary">Found 2026-11-28 (DOCS-TEN-1). <code>get_player_box_leaderboard</code> (migration 228) subtracts only the single lowest Slam or Masters score once 5 have completed, so a manager with just one such score drops to 0. The standings and home screens say best 4 Masters and strike through the rest (<code>droppedMasters</code> in <code>tennis-data.js</code>). Decide which rule is meant.</p>
+        <div class="card-foot"><span class="foot-id">TEN-DROP-1</span><span class="foot-effort">~2 h once the rule is chosen (a migration if the server changes, approval needed)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">Tennis standings describe a different drop rule from the one that sets the totals</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Tennis standings describe a different drop rule from the one that sets the totals</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). <code>get_player_box_leaderboard</code> (migration 228) subtracts only the single lowest Slam or Masters score once 5 have completed, so a manager with just one such score drops to 0. The standings and home screens say best 4 Masters and strike through the rest (<code>droppedMasters</code> in <code>tennis-data.js</code>). Decide which rule is meant.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-finals-1 the atp finals screen shows a points table that does not exist found 2026-11-28 (docs-ten-1). `tennisatpfinalsscreen.jsx` lists tiers from 250 to 7,500 points. `score-atp-finals` gives 3 per correct group pick, 5 per semi-final and 8 for the final, 54 at most. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">The ATP Finals screen shows a points table that does not exist</h3>
+        <p class="card-summary">Found 2026-11-28 (DOCS-TEN-1). <code>TennisAtpFinalsScreen.jsx</code> lists tiers from 250 to 7,500 points. <code>score-atp-finals</code> gives 3 per correct group pick, 5 per semi-final and 8 for the final, 54 at most.</p>
+        <div class="card-foot"><span class="foot-id">TEN-FINALS-1</span><span class="foot-effort">~15 min, app only</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">The ATP Finals screen shows a points table that does not exist</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The ATP Finals screen shows a points table that does not exist</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). <code>TennisAtpFinalsScreen.jsx</code> lists tiers from 250 to 7,500 points. <code>score-atp-finals</code> gives 3 per correct group pick, 5 per semi-final and 8 for the final, 54 at most.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-finals-2 atp finals knockout picks need the final&#x27;s players before the semi-finals are played found 2026-11-28 (docs-ten-1). `submit_atp_finals_knockout_picks` wants all 3 picks at once and each must be one of that match&#x27;s two players, so the final cannot be picked until the admin sets its players. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">ATP Finals knockout picks need the final's players before the semi-finals are played</h3>
+        <p class="card-summary">Found 2026-11-28 (DOCS-TEN-1). <code>submit_atp_finals_knockout_picks</code> wants all 3 picks at once and each must be one of that match's two players, so the final cannot be picked until the admin sets its players.</p>
+        <div class="card-foot"><span class="foot-id">TEN-FINALS-2</span><span class="foot-effort">~3 h plus a migration (approval needed)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">ATP Finals knockout picks need the final's players before the semi-finals are played</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>ATP Finals knockout picks need the final's players before the semi-finals are played</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). <code>submit_atp_finals_knockout_picks</code> wants all 3 picks at once and each must be one of that match's two players, so the final cannot be picked until the admin sets its players.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-lock-1 tennis squads stay editable after the countdown ends found 2026-11-28 (docs-ten-1). screens count down to `roster_lock_at`, but `submit_tennis_roster` only checks that the status is `roster_open`, so squads can change until an admin presses start. same kind of gap as f1-lock-1. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">Tennis squads stay editable after the countdown ends</h3>
+        <p class="card-summary">Found 2026-11-28 (DOCS-TEN-1). Screens count down to <code>roster_lock_at</code>, but <code>submit_tennis_roster</code> only checks that the status is <code>roster_open</code>, so squads can change until an admin presses start. Same kind of gap as F1-LOCK-1.</p>
+        <div class="card-foot"><span class="foot-id">TEN-LOCK-1</span><span class="foot-effort">~1 h plus a migration (approval needed)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">Tennis squads stay editable after the countdown ends</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Tennis squads stay editable after the countdown ends</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). Screens count down to <code>roster_lock_at</code>, but <code>submit_tennis_roster</code> only checks that the status is <code>roster_open</code>, so squads can change until an admin presses start. Same kind of gap as F1-LOCK-1.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
       </article></div>
     </section>
 
     <section class="item-group" id="group-p3" data-group="p3">
-      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">33</span></h2>
+      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">32</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="code-2 typescript migration **still makes sense, but not as stated — recommend rescoping or closing.** `src/` is ~100% plain jsx today, so a wholesale migration is a multi-week rewrite touching every file, with real rolldown/tdz regression risk (see claude.md&#x27;s tdz rule — three past production crashes) and near-zero user-visible benefit. **the honest cost/benefit**: the bugs this codebase actually ships are data-shape and ordering bugs at the db/rpc boundary (`bug-rb1`, the `uuid = text` drift in `dd-p2-2`, `null is not an object` in the historic error logs) — and those are precisely the ones ts *would* catch, but only if the supabase types are generated. **recommendation**: replace this item with a much smaller one — run `supabase gen types typescript` into a checked-in `database.types.ts`, type the `src/lib/` and `src/hooks/` boundary layer only (~15 files), and leave screens/components as jsx (`allowjs: true`, no `strict`). that captures most of the defect-prevention value for ~1 week. if that slice isn&#x27;t wanted, close this item rather than carrying a 4–6 week &quot;typescript migration&quot; line that will never be scheduled. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
@@ -1140,23 +1208,6 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Supply-chain hardening</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p><strong>Still valid; partly overtaken by <code>B-14</code>, so the remaining scope is narrower than the title suggests.</strong> Already in place as of 2026-07-30: <code>better-npm-audit --production</code> gates every PR with exactly one documented exclusion (<code>GHSA-qwww-vcr4-c8h2</code>, react-router, confirmed inapplicable — zero RSC APIs in <code>src/</code> — with no patched version published), <code>package-lock.json</code> is committed, and <code>npm run check:drift</code> verifies deployed Edge Function checksums. Re-confirmed clean 2026-08-01. <strong>What's genuinely still open</strong>: no automated dependency-update flow (Dependabot/Renovate), so the exclusion above is only revisited when someone remembers to look — the moment react-router publishes a patch, nothing tells us; no lockfile-integrity/provenance check; no pinning policy for Deno imports in <code>supabase/functions/</code> (Edge Functions import by URL, which is the least-guarded supply-chain surface in the repo and isn't covered by <code>npm audit</code> at all — that last point is the most valuable part of this item).</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="docs-ten-1 the functional document describes tennis scoring that does not exist found 2026-11-28 while closing ace-copy-1. the tennis slides in `docs/platform_revision/functional_documentation.html` show the old ace card effects (double points, +200, +50), points per round in the hundreds and thousands, and a captain who doubles the whole tournament total. the scoring is in `score-tennis-tournament/scoring-logic.ts`: 2/3/4/6 points per round won by tier, the captain&#x27;s own points doubled, ace cards +15/+8/+12 or a 6-point floor. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-docs">DOCS</span></div>
-        <h3 class="card-title">The functional document describes tennis scoring that does not exist</h3>
-        <p class="card-summary">Found 2026-11-28 while closing ACE-COPY-1. The tennis slides in <code>docs/platform_revision/FUNCTIONAL_DOCUMENTATION.html</code> show the old Ace Card effects (double points, +200, +50), points per round in the hundreds and thousands, and a captain who doubles the whole tournament total. The scoring is in <code>score-tennis-tournament/scoring-logic.ts</code>: 2/3/4/6 points per round won by tier, the captain's own points doubled, Ace Cards +15/+8/+12 or a 6-point floor.</p>
-        <div class="card-foot"><span class="foot-id">DOCS-TEN-1</span><span class="foot-effort">~30 min</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-docs">DOCS</span></div>
-      <h2 class="drawer-title">The functional document describes tennis scoring that does not exist</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>The functional document describes tennis scoring that does not exist</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 while closing ACE-COPY-1. The tennis slides in <code>docs/platform_revision/FUNCTIONAL_DOCUMENTATION.html</code> show the old Ace Card effects (double points, +200, +50), points per round in the hundreds and thousands, and a captain who doubles the whole tournament total. The scoring is in <code>score-tennis-tournament/scoring-logic.ts</code>: 2/3/4/6 points per round won by tier, the captain's own points doubled, Ace Cards +15/+8/+12 or a 6-point floor.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

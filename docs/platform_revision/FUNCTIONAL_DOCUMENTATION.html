@@ -751,7 +751,7 @@ ul.flist li b{color:var(--text);font-weight:600}
   </div>
   <div class="s-body">
     <div class="sport-band f1 anim">
-      <p class="sport-band-ey">Module Status · v2 Branch</p>
+      <p class="sport-band-ey">Module Status · Built</p>
       <p class="sport-band-h">F1 Paddocks — <em>Screens, logic &amp; DB complete</em></p>
       <p class="sport-band-sub">24-race 2026 calendar seeded. Data via OpenF1 (free, no API key required).</p>
       <div class="sport-band-meta">
@@ -816,16 +816,16 @@ ul.flist li b{color:var(--text);font-weight:600}
   <div class="s-head">
     <span class="s-head-ey">04 · Tennis</span>
     <span class="s-head-title">Player's Box — Seasonal Roster Game</span>
-    <span class="s-head-badge">14 ATP events · once per tournament</span>
+    <span class="s-head-badge">14 ATP events · squad, then captain</span>
   </div>
   <div class="s-body">
     <div class="sport-band tennis anim">
-      <p class="sport-band-ey">Module Status · v2 Branch</p>
+      <p class="sport-band-ey">Module Status · Built</p>
       <p class="sport-band-h">Tennis Player's Box — <em>DB, RPCs, scoring &amp; admin complete</em></p>
       <p class="sport-band-sub">14 ATP events seeded for 2026. RapidAPI ATP/WTA/ITF (50 req/day free tier).</p>
       <div class="sport-band-meta">
         <div><span class="sbm-l">Events</span><br><span class="sbm-v">4 Slams + 9 Masters + Finals</span></div>
-        <div><span class="sbm-l">Interaction</span><br><span class="sbm-v">Once per tournament</span></div>
+        <div><span class="sbm-l">Interaction</span><br><span class="sbm-v">Squad, then captain</span></div>
         <div><span class="sbm-l">Scoring Fn</span><br><span class="sbm-v">score-tennis-tournament</span></div>
       </div>
     </div>
@@ -836,40 +836,40 @@ ul.flist li b{color:var(--text);font-weight:600}
         <table class="data-tbl" style="margin-bottom:14px">
           <thead><tr><th>Tier</th><th>Seeds</th><th>Required</th></tr></thead>
           <tbody>
-            <tr><td><b>Tier 1</b> — Elites</td><td>Seeds 1–4</td><td>1 player</td></tr>
-            <tr><td><b>Tier 2</b> — Contenders</td><td>Seeds 5–16</td><td>2 players</td></tr>
-            <tr><td><b>Tier 3</b> — Dark Horses</td><td>Seeds 17–32</td><td>2 players</td></tr>
-            <tr><td><b>Tier 4</b> — Unseeded</td><td>Unseeded</td><td>2 players</td></tr>
+            <tr><td><b>Tier 1</b></td><td>Seeds 1–4</td><td>1 player</td></tr>
+            <tr><td><b>Tier 2</b></td><td>Seeds 5–16</td><td>2 players</td></tr>
+            <tr><td><b>Tier 3</b></td><td>Seeds 17–32</td><td>2 players</td></tr>
+            <tr><td><b>Tier 4</b> — Dark Horses</td><td>Unseeded</td><td>2 players</td></tr>
           </tbody>
         </table>
 
-        <p class="label">Points per Round Reached</p>
+        <p class="label">Points per Match Won</p>
         <table class="data-tbl">
-          <thead><tr><th>Round</th><th>Masters 1000</th><th>Grand Slam</th></tr></thead>
+          <thead><tr><th>Player's tier</th><th>Per match won</th><th>After 4 wins</th></tr></thead>
           <tbody>
-            <tr><td><b>Champion</b></td><td><span class="pos-pts">1,000</span></td><td><span class="pos-pts">2,000</span></td></tr>
-            <tr><td><b>Runner-Up</b></td><td><span class="pos-pts">600</span></td><td><span class="pos-pts">1,200</span></td></tr>
-            <tr><td><b>Semifinals</b></td><td><span class="pos-pts">360</span></td><td><span class="pos-pts">720</span></td></tr>
-            <tr><td><b>Quarterfinals</b></td><td><span class="pos-pts">180</span></td><td><span class="pos-pts">360</span></td></tr>
-            <tr><td><b>R16</b></td><td><span class="pos-pts">90</span></td><td><span class="pos-pts">180</span></td></tr>
+            <tr><td><b>Tier 1</b></td><td><span class="pos-pts">2</span></td><td>8</td></tr>
+            <tr><td><b>Tier 2</b></td><td><span class="pos-pts">3</span></td><td>12</td></tr>
+            <tr><td><b>Tier 3</b></td><td><span class="pos-pts">4</span></td><td>16</td></tr>
+            <tr><td><b>Tier 4</b></td><td><span class="pos-pts">6</span></td><td>24</td></tr>
           </tbody>
         </table>
+        <p class="feat-p" style="margin-top:6px">Same values at Grand Slams and Masters 1000.</p>
       </div>
 
       <div class="anim d2">
         <div class="kit-card-gold" style="margin-bottom:12px">
-          <p class="feat-h" style="color:var(--gold)">⚡ QF Captain ×2 Multiplier</p>
-          <p class="feat-p">After QF draw is set, admin opens a 48h window. Pick one surviving roster player as captain. Reaches QF or beyond → total tournament score ×2. Eliminated before QF = no bonus. Mid-season decision point that revives interest in every tournament.</p>
+          <p class="feat-h" style="color:var(--gold)">⚡ Captain — Points ×2</p>
+          <p class="feat-p">Late in the tournament the admin opens a 48h captain window. Pick one squad player who is still in the draw. Every point that player earns in the tournament counts twice. Only the captain is doubled, and with no pick there is no bonus.</p>
         </div>
 
         <div class="kit-card-acc" style="margin-bottom:12px">
-          <p class="feat-h" style="color:var(--accent)">Masters Drop Rule — Built-in Forgiveness</p>
-          <p class="feat-p">Season total = all 4 Grand Slams + <b>best 4 of 9</b> Masters + ATP Finals. Once ≥5 Masters complete, the 5 lowest scores auto-drop. Computed in <code>get_player_box_leaderboard</code> RPC. No user action needed. Creates late-season competitiveness.</p>
+          <p class="feat-h" style="color:var(--accent)">Drop Rule — One Score Forgiven</p>
+          <p class="feat-p">Season total = all tournament scores. Once 5 Grand Slams and Masters (counted together) have completed, each manager's single lowest Slam or Masters score is subtracted. The ATP Finals is never dropped. Computed in <code>get_player_box_leaderboard</code>. The app's standings screen words this differently (backlog TEN-DROP-1).</p>
         </div>
 
         <div class="kit-card">
-          <p class="feat-h">One Login Per Tournament</p>
-          <p class="feat-p">Set roster once before draw — earns points passively as players advance. Lowest-friction fantasy format for casual players. App re-engagement driven by Clubhouse + notifications, not daily decisions.</p>
+          <p class="feat-h">Two Short Visits Per Tournament</p>
+          <p class="feat-p">Set the squad while entries are open, then name a captain in the captain window. Points build up as players win. A squad can be changed until the admin starts the tournament.</p>
         </div>
       </div>
     </div>
@@ -886,56 +886,55 @@ ul.flist li b{color:var(--text);font-weight:600}
     <span class="s-head-badge">Power-ups + season finale prediction</span>
   </div>
   <div class="s-body">
-    <p class="label anim">Ace Cards — 4 per user per season, one per tournament (not available at ATP Finals)</p>
+    <p class="label anim">Ace Cards — one of each per season, at most one per tournament, none at the ATP Finals</p>
     <div class="g2 anim d1" style="margin-bottom:18px">
       <div class="ace-card underdog">
         <p class="ace-card-ey">Ace Card · Risk Play</p>
         <p class="ace-card-h">Underdog Boost</p>
-        <p class="ace-card-p">Doubles all points earned by your 2 Tier 4 (unseeded) picks for the entire tournament. High-risk upside for backing unknowns.</p>
-        <p class="ace-card-pts">↑ Tier 4 pts ×2 · tournament-wide</p>
+        <p class="ace-card-p">+15 if any Tier 3 or Tier 4 pick reaches the semi-final. Paid once, however many of them get there.</p>
+        <p class="ace-card-pts">↑ +15 once</p>
       </div>
       <div class="ace-card safety">
         <p class="ace-card-ey">Ace Card · Insurance</p>
         <p class="ace-card-h">Safety Net</p>
-        <p class="ace-card-p">Earns +200 flat bonus if your Tier 1 pick is eliminated in the 1st or 2nd main-draw match. Turns early upsets into silver linings.</p>
-        <p class="ace-card-pts">↑ +200 pts if Tier 1 exits early</p>
+        <p class="ace-card-p">+8 if the Tier 1 pick goes out in round 1 or 2.</p>
+        <p class="ace-card-pts">↑ +8 if Tier 1 exits early</p>
       </div>
       <div class="ace-card surface">
         <p class="ace-card-ey">Ace Card · Power Play</p>
         <p class="ace-card-h">Surface Specialist</p>
-        <p class="ace-card-p">Doubles total points earned by ALL 7 players in your roster for the entire tournament. The highest-value card — use wisely.</p>
-        <p class="ace-card-pts">↑ ALL 7 players ×2 · tournament-wide</p>
+        <p class="ace-card-p">+12 if the captain reaches the semi-final. Needs a captain. The tournament's surface does not change it.</p>
+        <p class="ace-card-pts">↑ +12 if captain reaches the semi-final</p>
       </div>
       <div class="ace-card dark">
-        <p class="ace-card-ey">Ace Card · Accumulator</p>
+        <p class="ace-card-ey">Ace Card · Floor</p>
         <p class="ace-card-h">Dark Horse Insurance</p>
-        <p class="ace-card-p">+50 bonus for every round your Tier 4 players advance past the Round of 32. Rewards deep unseeded runs.</p>
-        <p class="ace-card-pts">↑ +50 per Tier 4 per round past R32</p>
+        <p class="ace-card-p">A Tier 4 pick who wins no match scores 6 points instead of 0. Applies to each Tier 4 pick.</p>
+        <p class="ace-card-pts">↑ 6-point floor per Tier 4 pick</p>
       </div>
     </div>
 
     <div class="g2 anim d2">
       <div>
         <p class="label">ATP Finals — Two-Phase Prediction Slate</p>
-        <div class="flow-step"><div class="flow-num">1</div><div><p class="flow-body-h">Before Group Stage</p><p class="flow-body-p">Predict winners of all 12 group-stage matches. Locks at first ball served.</p></div></div>
-        <div class="flow-step"><div class="flow-num">2</div><div><p class="flow-body-h">After Groups — Before Semis</p><p class="flow-body-p">Predict 2 semifinal winners + champion. Locks before first semifinal. No roster, no Ace Cards — pure prediction.</p></div></div>
+        <div class="flow-step"><div class="flow-num">1</div><div><p class="flow-body-h">Before Group Stage</p><p class="flow-body-p">Pick the winner of all 12 group matches, submitted together. Editable while the admin keeps group picks open.</p></div></div>
+        <div class="flow-step"><div class="flow-num">2</div><div><p class="flow-body-h">After Groups — Knockouts</p><p class="flow-body-p">Opens once all 12 group results are in. Pick both semi-finals and the final, submitted together. Each match needs its two players set first (backlog TEN-FINALS-2). No squad, captain or Ace Cards.</p></div></div>
       </div>
 
       <div>
-        <p class="label">ATP Finals Scoring Tiers (15 matches)</p>
+        <p class="label">ATP Finals Scoring (15 matches)</p>
         <table class="data-tbl">
-          <thead><tr><th>Correct of 15</th><th>Tier</th><th>Points</th></tr></thead>
+          <thead><tr><th>Stage</th><th>Matches</th><th>Per correct pick</th><th>Maximum</th></tr></thead>
           <tbody>
-            <tr><td>1–5</td><td>Unforced Error</td><td><span class="pos-pts">250</span></td></tr>
-            <tr><td>6–9</td><td>Deuce</td><td><span class="pos-pts">750</span></td></tr>
-            <tr><td>10–12</td><td>Match Point</td><td><span class="pos-pts">1,800</span></td></tr>
-            <tr><td>13–14</td><td>Championship Point</td><td><span class="pos-pts">3,500</span></td></tr>
-            <tr><td><b>15 / 15</b></td><td><b>🏆 The Perfect Slate</b></td><td><span class="pos-pts" style="font-size:18px">7,500</span></td></tr>
+            <tr><td><b>Group stage</b></td><td>12</td><td><span class="pos-pts">3</span></td><td>36</td></tr>
+            <tr><td><b>Semi-finals</b></td><td>2</td><td><span class="pos-pts">5</span></td><td>10</td></tr>
+            <tr><td><b>Final</b></td><td>1</td><td><span class="pos-pts">8</span></td><td>8</td></tr>
+            <tr><td><b>Total</b></td><td><b>15</b></td><td></td><td><span class="pos-pts" style="font-size:18px">54</span></td></tr>
           </tbody>
         </table>
         <div class="callout pos">
           <p class="callout-h">Season Formula</p>
-          <p class="callout-p">4 Grand Slams + best 4 of 9 Masters (drop rule applied) + ATP Finals. Leaderboard updates after each event completes.</p>
+          <p class="callout-p">All tournament scores, minus the lowest Slam or Masters score once five have completed. The ATP Finals always counts. The table updates after each event is scored.</p>
         </div>
       </div>
     </div>
@@ -953,7 +952,7 @@ ul.flist li b{color:var(--text);font-weight:600}
   </div>
   <div class="s-body">
     <div class="sport-band clubhouse anim">
-      <p class="sport-band-ey">Module Status · v2 Branch — Complete</p>
+      <p class="sport-band-ey">Module Status · Built</p>
       <p class="sport-band-h">Clubhouse — <em>Gazette · AI Newspaper · Chat · Reactions</em></p>
       <p class="sport-band-sub">Daily AI edition generated by Groq llama-3.1-8b-instant. Realtime chat via Supabase WebSocket.</p>
     </div>
@@ -1018,7 +1017,7 @@ ul.flist li b{color:var(--text);font-weight:600}
   </div>
   <div class="s-body">
     <div class="sport-band p2p anim">
-      <p class="sport-band-ey">Module Status · v2 Branch — Stripe-ready</p>
+      <p class="sport-band-ey">Module Status · Stripe-ready</p>
       <p class="sport-band-h">P2P Coin Betting — <em>Pending first production deploy</em></p>
       <p class="sport-band-sub">Buyer connects their own Stripe account. Coin ledger, challenge logic, and auto-resolution cron are complete.</p>
       <div class="sport-band-meta">
