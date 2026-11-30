@@ -24,6 +24,15 @@ export function mapStatus(forzaStatus: string): CanonicalMatchStatus {
   return 'scheduled';
 }
 
+// Fetch errors can quote the full request address, so every error that leaves this
+// module is rebuilt without the access token (message and stack alike).
+function cleanError(err: unknown, token: string | undefined): Error {
+  let message = String((err as Error)?.message ?? err)
+    .replace(/access_token=[^&\s"'()]*/gi, 'access_token=REDACTED');
+  if (token) message = message.split(token).join('REDACTED');
+  return new Error(message);
+}
+
 // Shared HTTP primitive — retry with exponential backoff on 429/5xx.
 // Exported so sync functions can replace their inline copies with a single import.
 export async function forzaFetch(path: string, retries = 3): Promise<unknown> {
@@ -40,9 +49,9 @@ export async function forzaFetch(path: string, retries = 3): Promise<unknown> {
         continue;
       }
       if (!res.ok) throw new Error(`Forza ${path} → HTTP ${res.status}`);
-      return res.json();
+      return res.json().catch((err) => { throw cleanError(err, token); });
     } catch (err) {
-      lastErr = err as Error;
+      lastErr = cleanError(err, token);
       if (attempt < retries) await new Promise(r => setTimeout(r, attempt * 1_000));
     }
   }
