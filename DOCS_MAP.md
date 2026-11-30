@@ -14,6 +14,8 @@
 
 Finished work (shipped PRs, session logs, audits) is in [docs/archive/BACKLOG_HISTORY_2026-11-12.md](docs/archive/BACKLOG_HISTORY_2026-11-12.md).
 
+The GitHub project was recreated on 2026-11-29. Pull request numbers and change IDs written before that date belong to the previous project and do not open in this one; numbering starts again at 1.
+
 ---
 
 ## Code and infrastructure
@@ -68,4 +70,4 @@ Finished work (shipped PRs, session logs, audits) is in [docs/archive/BACKLOG_HI
 4. Superseded docs move to `docs/archive/`, they are not left in place.
 5. Link with relative paths.
 
-Last Updated: **2026-11-28**
+Last Updated: **2026-11-29**
