@@ -1,6 +1,6 @@
 {
   "_note": "SHA-256 of each supabase/functions/*/index.{ts,js} + combined _shared/*.ts at last deploy. Run 'npm run update:checksums' after every function deploy, then commit this file. CI fails if checksums drift.",
-  "_shared_hash": "0cc0bd8f3f08b03167df0a4e007f7cb93700315c9a4c7b2a69e6958c2b50d66a",
+  "_shared_hash": "296eb4482bc0fdf9e569948b3f2d182a39ecc15e4572fb864f88ef87f983f017",
   "auto-open-transfer-window": "e3e31945d0f1355578c18fb2a3d60711bc7c8c50d2e9b37e6363cc833af6bcb0",
   "award-season-trophies": "073769d4a77a5dee431f669561d933c5496446eedb34f0ed343772715026a931",
   "calculate-relaxation": "ccd36232def1a9482ec9ed3fafe0766b60923992f80b444993200b90b2d6f0b5",
@@ -24,7 +24,7 @@
   "score-tennis-tournament": "4c5084e889565966ba4b5f67ffb0dc13b929976ad951437af2f6cac8f3a007f3",
   "sync-f1-race-results": "45860c47d4c6517d256fdedb8ef6d43e676e9962212f8b11b7cf7bb6c59548bb",
   "sync-fixtures": "040d12927defbcaa32f55e2667093a29d5499a85d7ca6df694c7504fb8ebd957",
-  "sync-player-status": "98864e7e73c74b99b908d0f548b3fb5c783bb8657c568669ca5c540c55439468",
+  "sync-player-status": "6af95088a78cfabfe59b234b710219d3863f71a9eeafd6e9003ab8376600d82b",
   "sync-players": "bf4398074fbc413b25fba3bccf31fc0f63fe33e15d6190bdd1850b1c3a178ad4",
   "sync-tennis-players": "9b006d08dc811541314e6dda3ffbf5e1d65f42e88f974829c24b79fa233a2037",
   "sync-tennis-results": "0baeb4805f1b54c5616ffec73cf3ed7bc1b7d83706ad09392b465ef610c9035a"
