@@ -46,7 +46,7 @@ jobs:
       # than the inapplicable vuln. Revisit/remove this exclusion once 8.3.0+
       # ships.
       - name: npm audit
-        run: npx better-npm-audit audit --level high --production --exclude 1124282
+        run: npx better-npm-audit audit --level high --production
 
       # Detect Rolldown TDZ trap — circular imports that cause production crashes (CODE-1)
       - name: Circular dependency check

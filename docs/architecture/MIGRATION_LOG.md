@@ -248,6 +248,7 @@ Always create a new file — never modify existing migrations.
 | 319 | `319_football_league_access.sql` | SEC-LEAGUE-1: `leagues` readable by members, the creator and Clubhouse members only; memberships created only by the RPCs and the service role; clients may update six `leagues` columns; two-argument `join_league_by_code` forwards to the current one; `link_competition_to_clubhouse` is service-role only. Applied to production 2026-11-29. |
 | 320 | `320_football_bet_scoring_access.sql` | SEC-BET-1: `bet_submissions` is read-only for clients (picks go through `submit_bet`); visitors can neither call `aggregate_league_member_points` successfully nor resolve a bet; one pick per manager per bet, with a squad from the bet's league (`WRONG_LEAGUE`). The access checks are inside the functions. Applied to production 2026-11-29. |
 | 321 | `321_fix_delete_user_data.sql` | GDPR-3: rewrites `delete_user_data`, which failed on every call. Returns escrow, cancels live bets, challenges and listings, deletes content and memberships, anonymises the `users` row (kept, with squads and trophies); does not touch `auth.users`. Same signature and grants. Applied to production 2026-11-29 after a schema backup. |
+| 324 | `324_score_detector_joker_double.sql` | `get_score_discrepancies()` scores an outside-the-XI Joker at double (matches `scoreSquadTotal`), removing false positives. Read-only. |
 
 **Next migration**: `322_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 
@@ -492,4 +493,4 @@ Always create a new file — never modify existing migrations.
 
 ---
 
-Last Updated: 2026-11-29
+Last Updated: 2026-12-06
