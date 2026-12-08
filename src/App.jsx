@@ -126,7 +126,20 @@ function AppRoutes() {
   const { pathname } = useLocation();
   const [showHelpModal, setShowHelpModal] = useState(false);
   useKeyboardShortcuts(() => setShowHelpModal(true));
-  useEffect(() => { if (user) trackAppOpenOncePerDay(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Also on return to the app: a tab or installed app left in memory never remounts.
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const record = () => {
+      if (document.visibilityState === 'visible') trackAppOpenOncePerDay(user.id);
+    };
+    record();
+    document.addEventListener('visibilitychange', record);
+    window.addEventListener('focus', record);
+    return () => {
+      document.removeEventListener('visibilitychange', record);
+      window.removeEventListener('focus', record);
+    };
+  }, [user?.id]);
 
   return (
     <>

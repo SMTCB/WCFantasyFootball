@@ -6927,4 +6927,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **Close-out of the 2026-11-29 sessions (owner request):** open items added to `BACKLOG.md` (LEAGUE-CAP-1, DATA-PTS-1, VERIFY-LEAGUE-1, TEST-E2E-2, LEAGUE-API-1); migration log rows 313 to 317 added and the next number set to 322; the Edge Function list and the league section of the policy reference brought up to date. Documentation only.
 - **Session sweep (2026-11-29, owner request):** the 2026-11-29 sessions were checked again against `main` and production (read-only). Added BET-VOID-1 and BET-DEADLINE-1 to `BACKLOG.md`, widened VERIFY-LEAGUE-1 to cover bet and tennis screens, and stopped tracking the Supabase CLI cache folder `supabase/.temp/`, which was already in `.gitignore`.
 
-Last Updated: 2026-11-29
+- **ENG-1, engagement measurement (2026-12-08, owner request):** `app_open` was recorded only when the app was first loaded, so a tab or installed app left in memory was missed. It is now also recorded on return to the app, once per person per device per UTC day, and a failed save is retried. New read-only report `npm run report:engagement` (`scripts/engagement-report.mjs`): weekly people opening, and team changes by round and by league. Visit figures before this date are undercounts.
+
+Last Updated: 2026-12-08

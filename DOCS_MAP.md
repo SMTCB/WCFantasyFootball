@@ -27,7 +27,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 | `supabase/functions/` | Deno Edge Functions (not auto-deployed; `_shared/` is helper code) |
 | `e2e/`, `tests/` | Playwright end-to-end tests (`e2e/`), database unit tests (`tests/unit/`, `npm run test:unit`) and React component tests (`tests/components/`, Vitest, `npm run test:components`) |
 | `ios/`, `android/` | Capacitor native projects |
-| `scripts/` | Developer utilities (backlog HTML generator, function-drift check, simulators) |
+| `scripts/` | Developer utilities (backlog HTML generator, function-drift check, simulators, engagement report: `npm run report:engagement`) |
 | `infra/` | nginx config |
 
 ---
