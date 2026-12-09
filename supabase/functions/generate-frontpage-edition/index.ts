@@ -426,12 +426,20 @@ async function collectCircleData(sb: ReturnType<typeof createClient>, circleId: 
   const next48h = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
 
   const [{ data: clRows }, { data: cpRows }] = await Promise.all([
-    sb.from('circle_leagues').select('league_id, leagues(id, name, tournament_id)').eq('circle_id', circleId),
+    sb.from('circle_leagues').select('league_id, leagues(id, name, tournament_id, archived)').eq('circle_id', circleId),
     sb.from('circle_paddocks').select('paddock_id, paddocks(id, name)').eq('circle_id', circleId),
   ]);
 
-  const leagues = ((clRows ?? []) as { leagues: { id: string; name: string; tournament_id: string } }[])
+  const allLeagues = ((clRows ?? []) as { leagues: { id: string; name: string; tournament_id: string; archived?: boolean } }[])
     .map(r => r.leagues).filter(Boolean);
+  // A finished tournament (or archived league) is history: keep it out of the edition so the
+  // paper stops talking about, say, a World Cup that ended months ago.
+  const tIds = [...new Set(allLeagues.map(l => l.tournament_id).filter(Boolean))];
+  const { data: tRows } = tIds.length > 0
+    ? await sb.from('tournaments').select('id, status').in('id', tIds)
+    : { data: [] };
+  const doneTournaments = new Set((tRows ?? []).filter((t: { status: string }) => t.status === 'completed').map((t: { id: string }) => t.id));
+  const leagues = allLeagues.filter(l => !l.archived && !doneTournaments.has(l.tournament_id));
   const paddocks = ((cpRows ?? []) as { paddocks: { id: string; name: string } }[])
     .map(r => r.paddocks).filter(Boolean);
 
