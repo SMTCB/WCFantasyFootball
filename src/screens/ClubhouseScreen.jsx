@@ -587,6 +587,9 @@ export default function ClubhouseScreen() {
     const t = searchParams.get('tab');
     return LEGACY_TABS[t] ?? t ?? 'leagues';
   });
+  // Where the Paper was opened from, so the back button returns there.
+  const [paperFrom, setPaperFrom] = useState(() => searchParams.get('from') === 'room' ? 'room' : 'leagues');
+  const openPaper = useCallback((from) => { setPaperFrom(from); setTab('frontrow'); }, []);
   const [betRecords, setBetRecords] = useState(new Map());
   // A notice about a friend opens the Room on that exact message.
   const [focusMsg, setFocusMsg] = useState(() => searchParams.get('msg'));
@@ -838,7 +841,7 @@ export default function ClubhouseScreen() {
           {/* Full-width tabs — rendered outside the max-width container */}
           {(tab === 'frontrow' || (tab === 'settings' && isOwner)) && (
             <div style={{ padding: '10px 16px 0' }}>
-              <button onClick={() => setTab('leagues')} style={{ minHeight: 'var(--tap)', background: 'transparent', border: 'none', color: 'var(--accent)', ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer' }}>← Back to Leagues</button>
+              <button onClick={() => setTab(tab === 'frontrow' && paperFrom === 'room' ? 'room' : 'leagues')} style={{ minHeight: 'var(--tap)', background: 'transparent', border: 'none', color: 'var(--accent)', ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer' }}>{tab === 'frontrow' && paperFrom === 'room' ? '← Back to The Room' : '← Back to Leagues'}</button>
             </div>
           )}
           {tab === 'frontrow' && (
@@ -858,6 +861,7 @@ export default function ClubhouseScreen() {
               activeCircle={activeCircle}
               feed={feed}
               onEnterLeague={enterLeague}
+              onOpenPaper={() => openPaper('room')}
               layout="full"
               anchorRef={tabsRef}
               focusMessageId={focusMsg}
@@ -938,7 +942,7 @@ export default function ClubhouseScreen() {
 
                 {/* FrontRow teaser */}
                 <button
-                  onClick={() => setTab('frontrow')}
+                  onClick={() => openPaper('leagues')}
                   style={{
                     textAlign: 'left', cursor: 'pointer', border: '1px solid var(--rule)', borderLeft: '4px solid var(--gold)', borderRadius: 'var(--radius)',
                     background: 'var(--card)', minHeight: 'var(--tap)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4,
@@ -967,6 +971,7 @@ export default function ClubhouseScreen() {
                     activeCircle={activeCircle}
                     feed={feed}
                     onEnterLeague={enterLeague}
+                    onOpenPaper={() => openPaper('leagues')}
                     layout="rail"
                     onExpand={() => setTab('room')}
                   />

@@ -400,8 +400,10 @@ export default function HomeDashboardScreen() {
             compact={isMobile}
             onEnter={() => enterClubhouse(circle)}
             onEnterCompetition={enterCompetition}
-            onOpenRoom={msgId => {
+            onOpenRoom={(msgId, line) => {
               setActiveCircleId(circle.id);
+              // A new-edition line opens the Paper itself; its back button returns to The Room.
+              if (line?.betRef?.event === 'edition') { navigate(`/clubhouse/${circle.id}?tab=frontrow&from=room`); return; }
               navigate(`/clubhouse/${circle.id}?tab=room${msgId ? `&msg=${msgId}` : ''}`);
             }}
           />
