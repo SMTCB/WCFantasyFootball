@@ -22,6 +22,7 @@ async function withNames(rows) {
     username: nameCache.get(r.user_id) ?? 'Member',
     content: r.bet_ref?.question ?? r.content,
     kind: r.kind,
+    betRef: r.bet_ref ?? null,
     createdAt: r.created_at,
     circleId: r.clubhouse_channels?.circle_id ?? null,
   }));

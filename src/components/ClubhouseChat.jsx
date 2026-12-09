@@ -100,10 +100,17 @@ function ReactionBar({ reactions = [], open, onToggleOpen, onReact }) {
 }
 
 // A person-event in the Room: someone joined, a new edition is out.
-function MemberActivityRow({ msg }) {
+function MemberActivityRow({ msg, onOpenPaper }) {
   const edition = msg.betRef?.event === 'edition';
+  const clickable = edition && !!onOpenPaper;
   return (
-    <div style={{ margin: '6px 0', padding: '8px 12px', borderLeft: '3px solid var(--rule)', background: 'var(--card)', borderRadius: 'var(--radius)' }}>
+    <div
+      role={clickable ? 'button' : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onClick={clickable ? onOpenPaper : undefined}
+      onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenPaper(); } } : undefined}
+      style={{ margin: '6px 0', padding: '8px 12px', borderLeft: '3px solid var(--rule)', background: 'var(--card)', borderRadius: 'var(--radius)', cursor: clickable ? 'pointer' : 'default' }}
+    >
       <div style={{ display: 'flex', gap: 8, ...BODY, fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>
         <span style={{ fontWeight: 700, color: 'var(--accent)' }}>{edition ? 'The paper' : 'New face'}</span>
         <span style={{ marginLeft: 'auto' }}>{timeAgo(msg.createdAt)}</span>
@@ -111,6 +118,7 @@ function MemberActivityRow({ msg }) {
       <div style={{ ...BODY, fontSize: 'var(--fs-body)', color: 'var(--paper)', lineHeight: 1.4, marginTop: 2 }}>
         {edition ? msg.content : `${msg.username} ${msg.content}`}
       </div>
+      {clickable && <div style={{ ...BODY, fontSize: 'var(--fs-micro)', fontWeight: 700, color: 'var(--accent)', marginTop: 4 }}>Read the Paper →</div>}
     </div>
   );
 }
@@ -147,12 +155,12 @@ function ActivityRow({ entry, onEnter }) {
 
 // Message bubble. Tap a message you can delete to reveal a Delete button
 // (works on touch; the old hover-only delete did not).
-function MessageBubble({ msg, prevMsg, canDelete, selected, onSelect, onDelete, deleting, betAction, onOpenBet, reactions, pickerOpen, onTogglePicker, onReact }) {
+function MessageBubble({ msg, prevMsg, canDelete, selected, onSelect, onDelete, deleting, betAction, onOpenBet, reactions, pickerOpen, onTogglePicker, onReact, onOpenPaper }) {
   const showMeta = !prevMsg || prevMsg.kind === 'activity' || prevMsg.userId !== msg.userId;
 
   const bar = <ReactionBar reactions={reactions} open={pickerOpen} onToggleOpen={onTogglePicker} onReact={onReact} />;
   if (msg.kind === 'bet_activity') return <><BetActivityCard msg={msg} onOpen={onOpenBet} {...(betAction ?? {})} />{bar}</>;
-  if (msg.kind === 'member_activity') return <><MemberActivityRow msg={msg} />{bar}</>;
+  if (msg.kind === 'member_activity') return <><MemberActivityRow msg={msg} onOpenPaper={onOpenPaper} />{bar}</>;
 
   return (
     <div style={{ padding: showMeta ? '8px 0 2px' : '1px 0' }}>
@@ -199,7 +207,7 @@ function MessageBubble({ msg, prevMsg, canDelete, selected, onSelect, onDelete, 
 
 // The Room: one stream of chat, bets and activity.
 // layout 'rail' = desktop side panel on Home; 'full' = the whole Room view.
-export default function ClubhouseChat({ circleId, members, activeCircle, feed = [], onEnterLeague, layout = 'full', anchorRef = null, onExpand, focusMessageId = null, onFocusDone }) {
+export default function ClubhouseChat({ circleId, members, activeCircle, feed = [], onEnterLeague, onOpenPaper, layout = 'full', anchorRef = null, onExpand, focusMessageId = null, onFocusDone }) {
   const [channelId, setChannelId] = useState(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -312,15 +320,23 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
 
   const nameById = useMemo(() => new Map((members ?? []).map(m => [m.user_id, m.username])), [members]);
 
-  // Chat messages and activity entries in one list, oldest first.
-  const stream = useMemo(() => {
+  // Newspaper editions and activity results (GW result, news...) are pinned at the top,
+  // newest first (owner 2026-12-09); the chat below stays oldest first.
+  const PINNED_MAX = 4;
+  const { pinned, stream } = useMemo(() => {
     const chat = messages.map(m => ({
       ...m,
       username: nameById.get(m.userId) ?? (m.username && m.username !== '?' ? m.username : 'Member'),
     }));
     const act = (feed ?? []).map(e => ({ ...e, kind: 'activity', createdAt: e.created_at }));
-    return [...chat, ...act].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    const isNews = (i) => i.kind === 'activity' || (i.kind === 'member_activity' && i.betRef?.event === 'edition');
+    const news = [...chat.filter(isNews), ...act].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const top = news.slice(0, PINNED_MAX);
+    const topIds = new Set(top.map(i => i.id));
+    const rest = [...chat, ...act].filter(i => !topIds.has(i.id)).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    return { pinned: top, stream: rest };
   }, [messages, feed, nameById]);
+  const allItems = useMemo(() => [...pinned, ...stream], [pinned, stream]);
 
   // The hook only scrolls on new chat; also scroll when activity items arrive.
   useEffect(() => {
@@ -331,13 +347,13 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
   // A notice opens the Room on the exact item: scroll to it and light it up briefly.
   useEffect(() => {
     if (!focusMessageId || loading || !channelId) return;
-    const found = stream.some(i => i.id === focusMessageId);
+    const found = allItems.some(i => i.id === focusMessageId);
     if (found) {
       scrollInside(document.getElementById(`msg-${focusMessageId}`), { block: 'center' });
       setFlashId(focusMessageId);
     }
     onFocusDone?.();
-  }, [focusMessageId, loading, channelId, stream, onFocusDone]);
+  }, [focusMessageId, loading, channelId, allItems, onFocusDone]);
 
   useEffect(() => {
     if (!flashId) return;
@@ -376,7 +392,7 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
   }
 
   const isRail = layout === 'rail';
-  const empty = !loading && stream.length === 0;
+  const empty = !loading && allItems.length === 0;
 
   return (
     <div
@@ -401,13 +417,13 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
             Nothing here yet. Say hello to start the Room.
           </div>
         )}
-        {stream.map((item, i) => item.kind === 'activity' ? (
+        {[...pinned.map(item => ({ item, prev: null })), ...stream.map((item, i) => ({ item, prev: stream[i - 1] ?? null }))].map(({ item, prev }) => item.kind === 'activity' ? (
           <ActivityRow key={`a-${item.id}`} entry={item} onEnter={onEnterLeague} />
         ) : (
           <div key={item.id} id={`msg-${item.id}`} style={{ borderRadius: 8, background: flashId === item.id ? 'var(--accent-soft)' : 'transparent', transition: 'background 0.6s' }}>
           <MessageBubble
             msg={item}
-            prevMsg={stream[i - 1] ?? null}
+            prevMsg={prev}
             canDelete={item.kind !== 'bet_activity' && (isOwner || item.isOwn)}
             selected={selectedId === item.id}
             onSelect={() => setSelectedId(selectedId === item.id ? null : item.id)}
@@ -419,6 +435,7 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
             pickerOpen={pickerId === item.id}
             onTogglePicker={() => setPickerId(pickerId === item.id ? null : item.id)}
             onReact={(emoji) => react(item.id, emoji)}
+            onOpenPaper={onOpenPaper}
           />
           </div>
         ))}

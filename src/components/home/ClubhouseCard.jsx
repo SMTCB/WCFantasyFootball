@@ -149,7 +149,7 @@ export default function ClubhouseCard({
 
   const last = latest && (
     <button
-      onClick={() => onOpenRoom(latest.id)}
+      onClick={() => onOpenRoom(latest.id, latest)}
       style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 9, minHeight: 42, padding: '8px 10px', marginTop: compact ? 0 : 12,
         background: 'var(--bg)', border: 'none', borderRadius: 10, cursor: 'pointer', textAlign: 'left', ...BODY, fontSize: 'var(--fs-label)', color: 'var(--text-2)',
