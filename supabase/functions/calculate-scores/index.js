@@ -34,7 +34,7 @@ import { requireServiceRole } from '../_shared/auth.ts';
 import {
   calcBPS, assignBonus, scorePlayer, buildBreakdown,
   isValidFormation, applyAutoSubs, pickValidStarters,
-  resolveEffectiveCaptain, scoreSquadTotal,
+  resolveEffectiveCaptain, scoreSquadTotal, roundReadyToFreeze,
 } from './scoring-logic.js';
 
 const supabase = createClient(
@@ -415,14 +415,16 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
   // invocation's writes.
   const { data: allRoundFixtures } = await supabase
     .from('fixtures')
-    .select('id, status')
+    .select('id, status, kickoff_at, forza_match_id')
     .eq('round_number', fix.round_number)
     .eq('tournament_id', tournament_id);
 
   const allRoundFixtureIds = (allRoundFixtures ?? []).map(f => f.id);
   const roundFixtureIds = allRoundFixtureIds.filter(id => id !== fixture_id);
-  const roundComplete = allRoundFixtureIds.length > 0
-    && allRoundFixtures.every(f => f.status === 'finished');
+  // Every fixture finished AND the stats feed has stopped revising them — see roundReadyToFreeze.
+  // Until then passes stay live passes; the freeze-sweep cron (migration 326) triggers the
+  // final pass once the window closes.
+  const roundComplete = roundReadyToFreeze(allRoundFixtures);
 
   // v31 INTEGRITY GUARD — "written in stone" rule.
   // Once the roundComplete pass has run and written effective_xi into points_breakdown,

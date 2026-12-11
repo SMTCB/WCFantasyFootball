@@ -223,3 +223,23 @@ export function scoreSquadTotal({ pitchPlayers, roundPoints, effectiveCaptainId,
   }
   return { total, nanPlayers };
 }
+
+// A round may only freeze once the stats feed has stopped revising its numbers.
+// ingest-match-events-live keeps re-pulling a fixture for 3 hours after kick-off and the
+// provider corrects stats (and late minutes) during that time; freezing at the final
+// whistle locked in pre-correction values (UCL round 4: 4 totals off by 0.25-1 point).
+// The margin covers the last */5 cron pass (kick-off + 2h55) finishing its write.
+export const STATS_FEED_WINDOW_MS = (3 * 60 + 5) * 60 * 1000;
+
+// `fixtures`: the round's fixtures as { status, kickoff_at, forza_match_id }.
+// Fixtures without a forza_match_id (manual/mock data) are never re-pulled by the feed,
+// so they do not hold the freeze back. A missing kickoff_at cannot be timed, so it does
+// not hold it back either.
+export function roundReadyToFreeze(fixtures, now = Date.now()) {
+  if (!fixtures?.length) return false;
+  if (!fixtures.every(f => f.status === 'finished')) return false;
+  return fixtures.every(f => {
+    if (!f.forza_match_id || !f.kickoff_at) return true;
+    return now - new Date(f.kickoff_at).getTime() >= STATS_FEED_WINDOW_MS;
+  });
+}
