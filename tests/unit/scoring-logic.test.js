@@ -13,6 +13,7 @@ import {
   calcBPS, assignBonus, scorePlayer, buildBreakdown,
   isValidFormation, applyAutoSubs,
   topScorer, resolveEffectiveCaptain, scoreSquadTotal,
+  roundReadyToFreeze, STATS_FEED_WINDOW_MS,
 } from '../../supabase/functions/calculate-scores/scoring-logic.js';
 
 const POINTS = {
@@ -347,5 +348,33 @@ describe('chip maths', () => {
       const got = scoreSquadTotal({ pitchPlayers: pitch, roundPoints: round, effectiveCaptainId, isTripleCaptain: triple }).total;
       assert.equal(got, legacy({ captainId, pitch, round, triple }), `mismatch at iteration ${i}`);
     }
+  });
+});
+
+describe('roundReadyToFreeze — freeze waits for the stats feed window', () => {
+  const kickoff = Date.parse('2026-11-04T20:00:00Z');
+  const fx = (over = {}) => ({ status: 'finished', kickoff_at: new Date(kickoff).toISOString(), forza_match_id: 'm1', ...over });
+
+  it('is false at the final whistle, while the feed is still revising stats', () => {
+    assert.equal(roundReadyToFreeze([fx()], kickoff + 2 * 3600e3), false);
+    assert.equal(roundReadyToFreeze([fx()], kickoff + 2 * 3600e3 + 55 * 60e3), false); // last ingest pass
+  });
+  it('is true once kick-off + 3h05 has passed', () => {
+    assert.equal(roundReadyToFreeze([fx()], kickoff + STATS_FEED_WINDOW_MS), true);
+    assert.equal(roundReadyToFreeze([fx()], kickoff + STATS_FEED_WINDOW_MS - 1), false);
+  });
+  it('waits for the latest kick-off of the round', () => {
+    const early = fx({ kickoff_at: new Date(kickoff - 86400e3).toISOString() });
+    assert.equal(roundReadyToFreeze([early, fx()], kickoff + 3 * 3600e3), false);
+    assert.equal(roundReadyToFreeze([early, fx()], kickoff + STATS_FEED_WINDOW_MS), true);
+  });
+  it('is false while any fixture is unfinished, or the round has no fixtures', () => {
+    assert.equal(roundReadyToFreeze([fx(), fx({ status: 'live' })], kickoff + 9 * 3600e3), false);
+    assert.equal(roundReadyToFreeze([], kickoff + 9 * 3600e3), false);
+    assert.equal(roundReadyToFreeze(undefined, kickoff), false);
+  });
+  it('does not hold back fixtures the feed never re-pulls (no forza_match_id) or untimed ones', () => {
+    assert.equal(roundReadyToFreeze([fx({ forza_match_id: null })], kickoff), true);
+    assert.equal(roundReadyToFreeze([fx({ kickoff_at: null })], kickoff), true);
   });
 });
