@@ -4,11 +4,11 @@ import { Icon } from '../UiIcons';
 function timeAgoFT(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 2)  return 'just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 2)  return 'agora mesmo';
+  if (mins < 60) return `há ${mins} min`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24)  return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+  if (hrs < 24)  return `há ${hrs} h`;
+  return `há ${Math.floor(hrs / 24)} d`;
 }
 
 // ── Emoji reaction strip ───────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ export function ReactionStrip({
           <button className="hit-44"
             key={emoji}
             onClick={() => toggleReaction(sectionKey, emoji)}
-            title={mine ? `Remove ${emoji}` : `React ${emoji}`}
+            title={mine ? `Retirar ${emoji}` : `Reagir ${emoji}`}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 3,
               padding: '2px 8px',
@@ -90,8 +90,8 @@ export function LettersPanel({
         <span><Icon name="mail" /></span>
         <span>
           {letters.length > 0
-            ? `${letters.length} LETTER${letters.length !== 1 ? 'S' : ''}`
-            : 'WRITE A LETTER'}
+            ? `${letters.length} CARTA${letters.length !== 1 ? 'S' : ''}`
+            : 'ESCREVER UMA CARTA'}
         </span>
         <span style={{ fontSize: 'var(--fs-micro)' }}>{open ? '▲' : '▼'}</span>
       </button>
@@ -115,7 +115,7 @@ export function LettersPanel({
                   {(l.user_id === currentUserId || isCommissioner) && (
                     <button
                       onClick={() => deleteComment(l.id)}
-                      title="Delete"
+                      title="Apagar"
                       style={{
                         marginLeft: 6, background: 'none', border: 'none',
                         cursor: 'pointer', color: ftMute, fontSize: 'var(--fs-micro)', padding: 0,
@@ -132,7 +132,7 @@ export function LettersPanel({
           <div style={{ display: 'flex', gap: 6 }}>
             <input
               type="text"
-              placeholder="Your letter to the editor… (140 chars)"
+              placeholder="A tua carta ao diretor… (140 caracteres)"
               value={draft}
               onChange={e => setDraft(e.target.value.slice(0, 140))}
               maxLength={140}
@@ -157,11 +157,11 @@ export function LettersPanel({
                 cursor: !draft.trim() ? 'not-allowed' : 'pointer',
               }}
             >
-              {sending ? '…' : 'SEND →'}
+              {sending ? '…' : 'ENVIAR →'}
             </button>
           </div>
           <div style={{ fontFamily: ftMono, fontSize: 'var(--fs-micro)', color: ftMute, marginTop: 3 }}>
-            {140 - draft.length} chars remaining
+            {140 - draft.length} caracteres restantes
           </div>
         </div>
       )}
