@@ -949,12 +949,12 @@ export default function ClubhouseScreen() {
                   }}
                 >
                   <div className="num" style={{ fontSize: 'var(--fs-label)', color: 'var(--gold-text)' }}>
-                    The Paper{frontpage.edition ? ` · Edition #${frontpage.edition.edition_number}` : ''}
+                    O Jornal{frontpage.edition ? ` · Edição n.º ${frontpage.edition.edition_number}` : ''}
                   </div>
                   <div style={{ fontFamily: 'Georgia, serif', fontSize: 'var(--fs-body)', color: 'var(--paper)', fontStyle: frontpage.edition ? 'normal' : 'italic' }}>
-                    {frontpage.edition?.headline ?? 'No edition published yet today.'}
+                    {frontpage.edition?.headline ?? 'Ainda não há edição publicada hoje.'}
                   </div>
-                  <div style={{ fontSize: 'var(--fs-label)', fontWeight: 700, color: 'var(--accent)', marginTop: 2 }}>Read the Paper →</div>
+                  <div style={{ fontSize: 'var(--fs-label)', fontWeight: 700, color: 'var(--accent)', marginTop: 2 }}>Ler O Jornal →</div>
                 </button>
                 <button
                   onClick={() => navigate('/recap')}
