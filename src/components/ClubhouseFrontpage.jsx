@@ -45,16 +45,9 @@ function useRegenCooldown(generatedAt) {
   return label;
 }
 
-function FtSection({ label, content, sectionKey, ft }) {
-  if (!content) return null;
+function SectionSocial({ sectionKey, ft }) {
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ fontFamily: FT_BODY, fontSize: 'var(--fs-label)', color: FT_MUTE, marginBottom: 6 }}>
-        {label}
-      </div>
-      <p style={{ fontFamily: FT_BODY, fontSize: 'var(--fs-body)', color: FT_SECTION_TEXT, lineHeight: 1.65, margin: '0 0 8px' }}>
-        {content}
-      </p>
+    <>
       <ReactionStrip
         sectionKey={sectionKey}
         toggleReaction={ft.toggleReaction}
@@ -73,6 +66,21 @@ function FtSection({ label, content, sectionKey, ft }) {
         isCommissioner={false}
         ftInk={FT_INK} ftRule={FT_RULE} ftMute={FT_MUTE} ftMono={FT_MONO} ftSerif={FT_SERIF}
       />
+    </>
+  );
+}
+
+function FtSection({ label, content, sectionKey, ft }) {
+  if (!content) return null;
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ fontFamily: FT_BODY, fontSize: 'var(--fs-label)', color: FT_MUTE, marginBottom: 6 }}>
+        {label}
+      </div>
+      <p style={{ fontFamily: FT_BODY, fontSize: 'var(--fs-body)', color: FT_SECTION_TEXT, lineHeight: 1.65, margin: '0 0 8px' }}>
+        {content}
+      </p>
+      <SectionSocial sectionKey={sectionKey} ft={ft} />
     </div>
   );
 }
@@ -169,7 +177,7 @@ function ClassificationSection({ leagues }) {
   );
 }
 
-function RecapSection({ ai }) {
+function RecapSection({ ai, ft }) {
   if (!ai?.round_recap && !(ai?.movers?.length > 0)) return null;
   return (
     <div style={{ marginBottom: 20, borderTop: `1px solid ${FT_RULE}`, paddingTop: 18 }}>
@@ -188,6 +196,9 @@ function RecapSection({ ai }) {
           ))}
         </div>
       )}
+      <div style={{ marginTop: 10 }}>
+        <SectionSocial sectionKey="recap" ft={ft} />
+      </div>
     </div>
   );
 }
@@ -207,7 +218,7 @@ function StatList({ title, rows, render }) {
   );
 }
 
-function BetsSection({ leagues, ai }) {
+function BetsSection({ leagues, ai, ft }) {
   const withBets = (leagues ?? []).filter(l => l?.bets && (l.bets.last || l.bets.open?.length));
   if (withBets.length === 0) return null;
   return (
@@ -257,6 +268,7 @@ function BetsSection({ leagues, ai }) {
           </div>
         );
       })}
+      <SectionSocial sectionKey="bets" ft={ft} />
     </div>
   );
 }
@@ -333,31 +345,14 @@ function EditionView({ edition, ft, circleName, isOwner, onGenerate, generating,
           <div style={{ fontFamily: FT_BODY, fontSize: 'var(--fs-label)', color: FT_MUTE, marginTop: 10 }}>
             Redação d'O Jornal
           </div>
-          <ReactionStrip
-            sectionKey="lead"
-            toggleReaction={ft.toggleReaction}
-            getReactionCounts={ft.getReactionCounts}
-            isMyReaction={ft.isMyReaction}
-            EMOJIS={FT_EMOJIS}
-            ftInk={FT_INK} ftRule={FT_RULE} ftMute={FT_MUTE} ftMono={FT_MONO}
-          />
-          <LettersPanel
-            sectionKey="lead"
-            addComment={ft.addComment}
-            getComments={ft.getComments}
-            deleteComment={ft.deleteComment}
-            members={[]}
-            currentUserId={null}
-            isCommissioner={false}
-            ftInk={FT_INK} ftRule={FT_RULE} ftMute={FT_MUTE} ftMono={FT_MONO} ftSerif={FT_SERIF}
-          />
+          <SectionSocial sectionKey="lead" ft={ft} />
         </div>
       )}
 
       {/* Round recap, classification with movement + round scores, then bets */}
-      <RecapSection ai={edition.raw_input?.ai} />
+      <RecapSection ai={edition.raw_input?.ai} ft={ft} />
       <ClassificationSection leagues={edition.raw_input?.leagues} />
-      <BetsSection leagues={edition.raw_input?.leagues} ai={edition.raw_input?.ai} />
+      <BetsSection leagues={edition.raw_input?.leagues} ai={edition.raw_input?.ai} ft={ft} />
 
       {/* Hot Take / Wooden Spoon / Transfer Desk — 3-column grid on wide, stacked on narrow */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20, borderTop: `1px solid ${FT_RULE}`, paddingTop: 18 }}>
