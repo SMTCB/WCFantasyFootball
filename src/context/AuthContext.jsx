@@ -2,15 +2,14 @@
  * AuthContext — single source of truth for authentication state.
  *
  * Feature flag: VITE_AUTH_ENABLED
- *   'false' (default) → demo mode; always returns DEMO_USER, no Supabase Auth calls.
- *   'true'            → real Supabase Auth; full sign-in/sign-up/reset flow active.
+ *   'false'            → demo mode; always returns DEMO_USER, no Supabase Auth calls.
+ *   anything else/unset → real Supabase Auth; full sign-in/sign-up/reset flow active.
  *
- * Fail-closed: a PRODUCTION build always requires real auth regardless of the flag.
- * The flag only enables demo mode in dev. A missing/misspelled prod env var can no
- * longer silently collapse every user onto the shared DEMO_USER identity.
+ * Fail-closed: demo mode has to be asked for by name. A missing or misspelled
+ * variable gives the real login, never the shared DEMO_USER identity. Vercel
+ * preview sites do not set the variable, so they get the real login too.
  *
- * To activate auth: set VITE_AUTH_ENABLED=true in .env.local (local) or
- * Vercel environment variables (production). No code changes required.
+ * CI and Playwright builds set it to 'false' explicitly.
  */
 
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -28,14 +27,10 @@ const DEMO_USER = {
   user_metadata: { username: 'Demo Manager' },
 };
 
-// Auth is enabled only when VITE_AUTH_ENABLED is explicitly 'true'.
-// The previous `|| import.meta.env.PROD` forced auth on in all production builds,
-// which broke CI E2E tests that build with VITE_AUTH_ENABLED=false.
-// Vercel production has VITE_AUTH_ENABLED=true set as an env var, so prod is protected.
-const AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED === 'true';
+const AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED !== 'false';
 
 if (import.meta.env.PROD && !AUTH_ENABLED) {
-  console.warn('[AuthContext] Running a production build with auth disabled (VITE_AUTH_ENABLED != true). Ensure this is intentional.');
+  console.warn('[AuthContext] Running a production build with auth disabled (VITE_AUTH_ENABLED=false). Ensure this is intentional.');
 }
 
 // ── Context ───────────────────────────────────────────────────────────────────
