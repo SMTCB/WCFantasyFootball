@@ -169,6 +169,26 @@ What actually landed:
 
 ---
 
+## Testing on the live site
+
+Use this to try something as real people would: sign in, share a clubhouse, make teams, place bets.
+
+**Where**: the live app, or the preview site Vercel builds for a branch. Both have the real login and both use the **live database**, so everything made there must be `TEST_`-prefixed. Until 2026-12-25 previews opened as a fake "Demo Manager" with no login (`VITE_AUTH_ENABLED` was only set for production), which made them useless for this.
+
+**What with**: `scripts/test-league.mjs` makes three accounts (TEST_Ana, TEST_Ben, TEST_Cleo) with one password, a `TEST_Clubhouse` and a `TEST_League` in it. It creates the accounts already confirmed, so no inbox is needed, and prints an invite link so you can join with your own account.
+
+```bash
+npm run test:league -- status                              # what exists, and which tournaments are open
+npm run test:league -- setup --tournament <id> [--draft]   # says what it would make; add --yes to make it
+npm run test:league -- remove                              # says what it would delete; add --yes to delete it
+```
+
+It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, and has no default target. On production, `--yes` is a database write: it needs the owner's explicit approval each time (CLAUDE.md).
+
+**How**: sign in as Ana in a normal window and Ben in a private window. Run `remove` when finished. It deletes only accounts with those three addresses and a `TEST_Clubhouse` made by one of them. Other people who joined lose that clubhouse and keep everything else.
+
+---
+
 ## What Runs Where — CI Job Map
 
 **File**: `.github/workflows/ci.yml`
@@ -253,4 +273,4 @@ Carried forward unchanged from the previous version of this doc — these apply 
 
 ---
 
-Last Updated: **2026-11-29**
+Last Updated: **2026-12-25**

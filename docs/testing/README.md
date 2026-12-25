@@ -25,6 +25,7 @@ Archived on 2026-11-22, kept as history: the June 2026 manual playbook and its s
 | `e2e/platform.spec.js` | Playwright | `npx playwright test e2e/platform.spec.js` | Every route renders in demo mode, desktop (1440×900) and phone (375×812). 59 tests × 2 = 118 |
 | `e2e/*.spec.js` (the rest) | Playwright against a local Supabase | `npm run test:e2e:local` | Sign-in, RLS, multi-user and Edge Function flows on seeded data |
 | `scripts/rehearse-schema.sh` | psql | `bash scripts/rehearse-schema.sh <migration.sql>` | Does a new migration apply on top of production's schema |
+| `scripts/test-league.mjs` | node | `npm run test:league -- status` | Makes or removes a `TEST_` clubhouse, league and three accounts for trying the app by hand. See [Testing on the live site](TESTING_STRATEGY.md#testing-on-the-live-site) |
 | `scripts/TEST_pilot_gate.js` | node | `node scripts/TEST_pilot_gate.js` | Six read-only health checks against production. Never in CI |
 
 ### The local full-stack specs (`npm run test:e2e:local`)
@@ -76,4 +77,4 @@ CI runs all of these plus the unit tests, the schema rehearsal and the local ful
 - [../../CLAUDE.md](../../CLAUDE.md) — test-before-push steps, DB approval rules
 - [../../BACKLOG.md](../../BACKLOG.md) — open test gaps (CODE-4, TEST-P2P-1, DB-260)
 
-Last Updated: 2026-11-29
+Last Updated: 2026-12-25

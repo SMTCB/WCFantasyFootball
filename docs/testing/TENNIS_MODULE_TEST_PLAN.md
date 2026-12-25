@@ -53,7 +53,7 @@ rules (Module 1) needed correcting — those already matched `submit_tennis_rost
 | `score-atp-finals` Edge Function | ✅ Deployed | Confirmed reachable; full 15-match cycle verified against an isolated TEST fixture 2026-07-27 (not yet against a real in-season ATP Finals — season hasn't reached it) |
 | `RAPIDAPI_TENNIS_KEY` secret | ✅ Confirmed set | Real RapidAPI call succeeded 2026-06-28 (Wimbledon draw synced) |
 | `ADMIN_TRIGGER_KEY` secret | ✅ Confirmed set | Required to call any of the 4 admin-only tennis/F1 functions from outside Supabase's own infra |
-| `VITE_AUTH_ENABLED` | ✅ Production | Repo is single-branch (`main`) since the 2026-07-24 cutover — no separate Preview/branch auth config needed anymore |
+| `VITE_AUTH_ENABLED` | ✅ Production | Since 2026-12-25 the login is on unless this is `false`, so preview sites have it too. Before that, previews ran in demo mode |
 
 ### ⚠️ Auth fix required before functions were callable (2026-06-28, historical)
 
