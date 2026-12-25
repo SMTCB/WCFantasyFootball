@@ -27,7 +27,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 | `supabase/functions/` | Deno Edge Functions (not auto-deployed; `_shared/` is helper code) |
 | `e2e/`, `tests/` | Playwright end-to-end tests (`e2e/`), database unit tests (`tests/unit/`, `npm run test:unit`) and React component tests (`tests/components/`, Vitest, `npm run test:components`) |
 | `ios/`, `android/` | Capacitor native projects |
-| `scripts/` | Developer utilities (backlog HTML generator, function-drift check, simulators, engagement report: `npm run report:engagement`) |
+| `scripts/` | Developer utilities (backlog HTML generator, function-drift check, simulators, engagement report: `npm run report:engagement`, code map: `npm run map`, test league: `npm run test:league`) |
 | `infra/` | nginx config |
 
 ---
@@ -36,7 +36,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 
 | Folder | What is in it |
 |---|---|
-| [docs/architecture/](docs/architecture/) | How the football game works: scoring, draft, transfers, auctions, chips, competition model. [MIGRATION_LOG.md](docs/architecture/MIGRATION_LOG.md) is the migration history |
+| [docs/architecture/](docs/architecture/) | How the football game works: scoring, draft, transfers, auctions, chips, competition model. [MIGRATION_LOG.md](docs/architecture/MIGRATION_LOG.md) is the migration history. [CODE_MAP.md](docs/architecture/CODE_MAP.md) lists each screen with its tables, functions and tests, and which screens each table affects (generated: `npm run map`) |
 | [docs/api/](docs/api/) | Forza Football API: endpoints, gaps, integration reference |
 | [docs/deployment/](docs/deployment/) | Runbooks: data pipeline, adding a tournament / F1 season / tennis tournament, key rotation, observability, local Docker |
 | [docs/reference/](docs/reference/) | Developer setup, conventions, mobile development |
@@ -70,4 +70,4 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 4. Superseded docs move to `docs/archive/`, they are not left in place.
 5. Link with relative paths.
 
-Last Updated: **2026-11-29**
+Last Updated: **2026-12-25**
