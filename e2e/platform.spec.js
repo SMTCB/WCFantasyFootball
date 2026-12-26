@@ -853,7 +853,7 @@ test.describe('Market — finding, signing and selling', () => {
     await button(market, 'HAALAND', 'SELLING').click();
     await button(market, 'SAKA', 'SELL').click();
     await expect(button(market, 'WATKINS', 'BUY')).toBeDisabled();
-    await expect(button(market, 'ODEGAARD', 'BUY')).toBeEnabled();
+    await expect(button(market, 'WHARTON', 'BUY')).toBeEnabled();
     await button(market, 'SAKA', 'SELLING').click();
     await button(market, 'SOLANKE', 'BUYING').click();
     await expect(market.getByText('14/15')).toBeVisible();
