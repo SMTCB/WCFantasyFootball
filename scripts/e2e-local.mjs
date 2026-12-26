@@ -89,6 +89,7 @@ const PENDING_MIGRATIONS = [
   '337_cancelled_league_bets.sql',
   '338_tennis_picks_lock_on_time.sql',
   '339_screens_update_by_themselves.sql',
+  '340_league_size_limit.sql',
 ];
 
 async function applyPendingMigrations(client) {

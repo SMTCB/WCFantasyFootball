@@ -206,7 +206,7 @@ export default function LeagueInviteCard({ league, onDone }) {
               {league.format === 'noduplicate' ? 'Draft' : 'Classic'} format
             </div>
             <div style={{ fontSize: 'var(--fs-label)', color: 'rgba(240,242,245,0.25)', fontFamily: 'Archivo Black, sans-serif' }}>
-              · Up to 10 managers
+              · Up to {league.max_members ?? 20} managers
             </div>
           </div>
         </div>

@@ -317,7 +317,7 @@
       "db": ["create_league", "join_league_by_code", "is_league_member", "aggregate_league_member_points", "recompute_league_ranks", "tg_recompute_ranks", "trigger_update_league_member_points", "get_league_stats", "get_live_league_table", "sync_league_mode", "_debit_entry_fee"],
       "tables": ["leagues", "league_members", "league_config"],
       "jobs": [],
-      "tests": ["newCompetition", "season", "platform: shows League heading"],
+      "tests": ["league-size", "leagueInviteCard", "newCompetition", "season", "platform: shows League heading"],
       "promises": [
         {"text": "I can create a league and invite people.", "tests": ["newcomer: on a slow connection", "season: Ana makes a league"]},
         {"text": "A friend can find the league and join it.", "tests": ["season: Ben finds the league"]},
@@ -326,7 +326,7 @@
         {"text": "Leagues can only be made for tournaments still being played.", "tests": ["newCompetition: waits for the tournaments"]},
         {"text": "Only the league admin can change its settings.", "tests": ["round: only the league admin"]},
         {"text": "Changing a league setting has the effect it says.", "tests": ["round: an extra transfer shows"]},
-        {"text": "The number of members follows the league's own limit.", "tests": [], "issue": "LEAGUE-CAP-1"},
+        {"text": "A league takes 20 people, or as many as its own limit says.", "tests": ["league-size: a new league takes 20", "league-size: a league with its own limit", "leagueInviteCard: shows how many"]},
         {"text": "The table updates by itself when points change.", "tests": ["updates: the table changes when a league bet settles"]}
       ],
       "rules": [

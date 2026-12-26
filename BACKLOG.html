@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>94</strong><span>open</span></div>
+      <div class="total-pill"><strong>93</strong><span>open</span></div>
       <div class="total-pill"><strong>4</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (48)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (47)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (35)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">94</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">93</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">4</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">48</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">47</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">35</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -431,7 +431,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">48</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">47</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1006,34 +1006,34 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="f1-year-1 f1 season bets are never scored by the app found 2026-11-22 (docs-3). no code writes `f1_scores` rows with `score_type = &#x27;year&#x27;`. the season-bets screen says &quot;10 pts per correct prediction&quot; and the report shows &quot;✓ +10&quot;, but the 6 season score rows in production were inserted by hand with 100 or 200 points per item, so the season column on the standings does not match what players were told. **owner decision:** how many points per correct season bet (10 as promised, or the 100/200 already given). **fix:** a scoring step (in `score-f1-race` or a new function) that compares `f1_bets_year` with `f1_year_results` when it is marked final, plus unit tests like `tests/unit/f1-scoring-logic.test.js`. correcting the 6 existing rows is a production write (approval). open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="f1-year-1 f1 season bets are never scored by the app found 2026-11-22 (docs-3). no code writes `f1_scores` rows with `score_type = &#x27;year&#x27;`. the season-bets screen says &quot;10 pts per correct prediction&quot; and the report shows &quot;✓ +10&quot;, but the 6 season score rows in production were inserted by hand with 100 or 200 points per item, so the season column on the standings does not match what players were told. **owner decision:** how many points per correct season bet (10 as promised, or the 100/200 already given). **fix:** a scoring step (in `score-f1-race` or a new function) that compares `f1_bets_year` with `f1_year_results` when it is marked final, plus unit tests like `tests/unit/f1-scoring-logic.test.js`. correcting the 6 existing rows is a production write (approval). **also (2026-12-26):** a result can be a tie, stored as &quot;lance stroll,valtteri bottas&quot;. the points given count either name as right, but the season-bets screen and the report compare the whole text, so they show &quot;wrong&quot; to someone who was right. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
         <h3 class="card-title">F1 season bets are never scored by the app</h3>
-        <p class="card-summary">Found 2026-11-22 (DOCS-3). No code writes <code>f1_scores</code> rows with <code>score_type = 'year'</code>. The season-bets screen says "10 pts per correct prediction" and the report shows "✓ +10", but the 6 season score rows in production were inserted by hand with 100 or 200 points per item, so the season column on the standings does not match what players were told. <strong>Owner decision:</strong> how many points per correct season bet (10 as promised, or the 100/200 already given). <strong>Fix:</strong> a scoring step (in <code>score-f1-race</code> or a new function) that compares <code>f1_bets_year</code> with <code>f1_year_results</code> when it is marked final, plus unit tests like <code>tests/unit/f1-scoring-logic.test.js</code>. Correcting the 6 existing rows is a production write (approval).</p>
+        <p class="card-summary">Found 2026-11-22 (DOCS-3). No code writes <code>f1_scores</code> rows with <code>score_type = 'year'</code>. The season-bets screen says "10 pts per correct prediction" and the report shows "✓ +10", but the 6 season score rows in production were inserted by hand with 100 or 200 points per item, so the season column on the standings does not match what players were told. <strong>Owner decision:</strong> how many points per correct season bet (10 as promised, or the 100/200 already given). <strong>Fix:</strong> a scoring step (in <code>score-f1-race</code> or a new function) that compares <code>f1_bets_year</code> with <code>f1_year_results</code> when it is marked final, plus unit tests like <code>tests/unit/f1-scoring-logic.test.js</code>. Correcting the 6 existing rows is a production write (approval). <strong>Also (2026-12-26):</strong> a result can be a tie, stored as "Lance Stroll,Valtteri Bottas". The points given count either name as right, but the season-bets screen and the report compare the whole text, so they show "Wrong" to someone who was right.</p>
         <div class="card-foot"><span class="foot-id">F1-YEAR-1</span><span class="foot-effort">~3 h plus a function deploy (approval needed), after one owner decision</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
       <h2 class="drawer-title">F1 season bets are never scored by the app</h2>
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>F1 season bets are never scored by the app</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-22 (DOCS-3). No code writes <code>f1_scores</code> rows with <code>score_type = 'year'</code>. The season-bets screen says "10 pts per correct prediction" and the report shows "✓ +10", but the 6 season score rows in production were inserted by hand with 100 or 200 points per item, so the season column on the standings does not match what players were told. <strong>Owner decision:</strong> how many points per correct season bet (10 as promised, or the 100/200 already given). <strong>Fix:</strong> a scoring step (in <code>score-f1-race</code> or a new function) that compares <code>f1_bets_year</code> with <code>f1_year_results</code> when it is marked final, plus unit tests like <code>tests/unit/f1-scoring-logic.test.js</code>. Correcting the 6 existing rows is a production write (approval).</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-22 (DOCS-3). No code writes <code>f1_scores</code> rows with <code>score_type = 'year'</code>. The season-bets screen says "10 pts per correct prediction" and the report shows "✓ +10", but the 6 season score rows in production were inserted by hand with 100 or 200 points per item, so the season column on the standings does not match what players were told. <strong>Owner decision:</strong> how many points per correct season bet (10 as promised, or the 100/200 already given). <strong>Fix:</strong> a scoring step (in <code>score-f1-race</code> or a new function) that compares <code>f1_bets_year</code> with <code>f1_year_results</code> when it is marked final, plus unit tests like <code>tests/unit/f1-scoring-logic.test.js</code>. Correcting the 6 existing rows is a production write (approval). <strong>Also (2026-12-26):</strong> a result can be a tie, stored as "Lance Stroll,Valtteri Bottas". The points given count either name as right, but the season-bets screen and the report compare the whole text, so they show "Wrong" to someone who was right.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-drop-1 tennis standings describe a different drop rule from the one that sets the totals found 2026-11-28 (docs-ten-1). `get_player_box_leaderboard` (migration 228) subtracts only the single lowest slam or masters score once 5 have completed, so a manager with just one such score drops to 0. the standings and home screens say best 4 masters and strike through the rest (`droppedmasters` in `tennis-data.js`). decide which rule is meant. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-drop-1 tennis standings describe a different drop rule from the one that sets the totals found 2026-11-28 (docs-ten-1). `get_player_box_leaderboard` (migration 228) subtracts only the single lowest slam or masters score once 5 have completed, so a manager with just one such score drops to 0. the standings and home screens say best 4 masters and strike through the rest (`droppedmasters` in `tennis-data.js`). decide which rule is meant. live effect: the only tennis score so far (49) shows as 0. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
         <h3 class="card-title">Tennis standings describe a different drop rule from the one that sets the totals</h3>
-        <p class="card-summary">Found 2026-11-28 (DOCS-TEN-1). <code>get_player_box_leaderboard</code> (migration 228) subtracts only the single lowest Slam or Masters score once 5 have completed, so a manager with just one such score drops to 0. The standings and home screens say best 4 Masters and strike through the rest (<code>droppedMasters</code> in <code>tennis-data.js</code>). Decide which rule is meant.</p>
+        <p class="card-summary">Found 2026-11-28 (DOCS-TEN-1). <code>get_player_box_leaderboard</code> (migration 228) subtracts only the single lowest Slam or Masters score once 5 have completed, so a manager with just one such score drops to 0. The standings and home screens say best 4 Masters and strike through the rest (<code>droppedMasters</code> in <code>tennis-data.js</code>). Decide which rule is meant. Live effect: the only tennis score so far (49) shows as 0.</p>
         <div class="card-foot"><span class="foot-id">TEN-DROP-1</span><span class="foot-effort">~2 h once the rule is chosen (a migration if the server changes, approval needed)</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
       <h2 class="drawer-title">Tennis standings describe a different drop rule from the one that sets the totals</h2>
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Tennis standings describe a different drop rule from the one that sets the totals</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). <code>get_player_box_leaderboard</code> (migration 228) subtracts only the single lowest Slam or Masters score once 5 have completed, so a manager with just one such score drops to 0. The standings and home screens say best 4 Masters and strike through the rest (<code>droppedMasters</code> in <code>tennis-data.js</code>). Decide which rule is meant.</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). <code>get_player_box_leaderboard</code> (migration 228) subtracts only the single lowest Slam or Masters score once 5 have completed, so a manager with just one such score drops to 0. The standings and home screens say best 4 Masters and strike through the rest (<code>droppedMasters</code> in <code>tennis-data.js</code>). Decide which rule is meant. Live effect: the only tennis score so far (49) shows as 0.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
@@ -1051,23 +1051,6 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>ATP Finals knockout picks need the final's players before the semi-finals are played</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). <code>submit_atp_finals_knockout_picks</code> wants all 3 picks at once and each must be one of that match's two players, so the final cannot be picked until the admin sets its players.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="league-cap-1 the football league size limit is fixed at 20 and ignores the league&#x27;s own setting found 2026-11-29. `join_league_by_code` refuses a join at 20 members whatever `leagues.max_members` (default 10) says, and the invite card says &quot;up to 10 managers&quot; (`src/components/leagueinvitecard.jsx`). decide the limit, then make the function, the column and the screen agree. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-        <h3 class="card-title">The football league size limit is fixed at 20 and ignores the league's own setting</h3>
-        <p class="card-summary">Found 2026-11-29. <code>join_league_by_code</code> refuses a join at 20 members whatever <code>leagues.max_members</code> (default 10) says, and the invite card says "Up to 10 managers" (<code>src/components/LeagueInviteCard.jsx</code>). Decide the limit, then make the function, the column and the screen agree.</p>
-        <div class="card-foot"><span class="foot-id">LEAGUE-CAP-1</span><span class="foot-effort">~1 h plus a migration (approval needed), after one owner decision</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-      <h2 class="drawer-title">The football league size limit is fixed at 20 and ignores the league's own setting</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>The football league size limit is fixed at 20 and ignores the league's own setting</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-29. <code>join_league_by_code</code> refuses a join at 20 members whatever <code>leagues.max_members</code> (default 10) says, and the invite card says "Up to 10 managers" (<code>src/components/LeagueInviteCard.jsx</code>). Decide the limit, then make the function, the column and the screen agree.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
