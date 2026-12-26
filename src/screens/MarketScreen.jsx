@@ -664,7 +664,7 @@ export default function MarketScreen({ leagueId: leagueIdProp = null, initialPos
         {...transferWindow}
         isDraftLeague={isDraftLeague}
         noPenaltyReason={
-          mySquad?.initial_build_complete === false ? 'Unlimited transfers · squad still building'
+          (mySquad && !mySquad.initial_build_complete) ? 'Unlimited transfers · squad still building'
           : preCompetition                          ? 'Unlimited transfers · before kickoff'
           : freeTransfers                            ? 'Unlimited transfers · enabled by commissioner'
           : null
@@ -745,7 +745,7 @@ export default function MarketScreen({ leagueId: leagueIdProp = null, initialPos
               // Unlimited when: draft league (always), initial build not yet complete,
               // free-window active, or competition not started.
               const isUnlimited = isDraftLeague
-                || mySquad?.initial_build_complete === false
+                || (mySquad && !mySquad.initial_build_complete) // also true before the first squad row exists
                 || transferWindow?.windowType === 'unlimited'
                 || preCompetition
                 || freeTransfers;
@@ -1252,7 +1252,7 @@ export default function MarketScreen({ leagueId: leagueIdProp = null, initialPos
             const isExpanded = expandedPlayerId === p.id;
 
             return (
-              <div key={p.id}>
+              <div data-testid="market-row" key={p.id}>
               <div
                 className="flex items-center px-4 py-2.5 gap-3 transition-all duration-150"
                 style={{
@@ -1277,7 +1277,7 @@ export default function MarketScreen({ leagueId: leagueIdProp = null, initialPos
                       className="flex items-center flex-wrap gap-1.5 cursor-pointer"
                       onClick={() => togglePanel(p.id)}
                     >
-                      <span
+                      <span data-testid="market-row-name"
                         className="fk-display truncate"
                         style={{ fontSize: 'var(--fs-body)', color: isExpanded ? 'var(--accent)' : 'var(--paper)', letterSpacing: '-0.01em' }}
                       >

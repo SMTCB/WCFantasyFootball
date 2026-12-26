@@ -831,6 +831,74 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
   const budgetLeft = Number(budget.current.toFixed(1));
   const budgetLow  = budgetLeft < 5;
 
+  // Pending transfers and the market sheet are shared with the empty-squad screen below:
+  // a manager with no players has to be able to sign and confirm the first ones.
+  const moneyLeft    = basket.reduce((m, i) => (i.type === 'sell' ? m + Number(i.player.price) : m - Number(i.player.price)), Number(budget.current));
+  const removeFromBasket = (ids) => setBasket(prev => prev.filter(i => !ids.includes(i.player.id)));
+  // Sells, then buys, one at a time through useTransfer. Stops at the first failure and
+  // leaves the rest pending. An incoming starter takes the outgoing starter's slot, and a
+  // replaced captain hands the armband to their replacement when the match allows it.
+  const confirmBasket = async () => {
+    if (confirmingBasket || basket.length === 0) return;
+    setConfirmingBasket(true);
+    try {
+      const pairs     = pairBasket(basket);
+      const xiBefore  = players.map(p => p.id);
+      const capBefore = captainId;
+      const { done, failed } = await runBasket(basket, { buy, sell });
+      const doneIds = new Set(done.map(i => i.player.id));
+      setBasket(prev => prev.filter(i => !doneIds.has(i.player.id)));
+
+      const xi = [...xiBefore];
+      let newCaptain = null;
+      for (const pr of pairs) {
+        if (!pr.out || !pr.in || !doneIds.has(pr.out.id) || !doneIds.has(pr.in.id)) continue;
+        const at = xi.indexOf(pr.out.id);
+        if (at >= 0) xi[at] = pr.in.id;
+        if (pr.out.id === capBefore) newCaptain = pr.in;
+      }
+      if (xi.some((id, k) => id !== xiBefore[k])) {
+        const { error } = await supabase.from('squads').update({ starting_xi: xi }).eq('id', squadData.squadId);
+        if (error) console.error('S31: starting XI update failed', error);
+      }
+      if (newCaptain) {
+        const { data: res, error } = await supabase.rpc('set_captain', { p_squad_id: squadData.squadId, p_player_id: newCaptain.id });
+        if (error || !res?.ok) showToast(`Your captain was replaced. Pick a new captain${res?.code === 'FIXTURE_STARTED' ? ` (${newCaptain.name}'s match has started)` : ''}.`, 'warning');
+      }
+      await fetchSquad();
+
+      if (failed) {
+        const left = basket.length - done.length;
+        showToast(`Stopped at ${failed.item.type === 'sell' ? 'selling' : 'buying'} ${failed.item.player.name}: ${failed.error}. ${left} change${left === 1 ? '' : 's'} still pending.`, 'error');
+      } else {
+        showToast(`Transfers confirmed: ${pairs.length} change${pairs.length === 1 ? '' : 's'}.`, 'success');
+      }
+    } finally {
+      setConfirmingBasket(false);
+    }
+  };
+  const marketSheet = marketOpen && (
+    <MarketPanel
+      leagueId={activeLeague}
+      initialPos={marketOpen.pos}
+      pendingCount={pairBasket(basket).length}
+      isMobile={isMobile}
+      onClose={closeMarket}
+      footer={(
+        <TransferBasket
+          variant="footer"
+          defaultOpen
+          basket={basket}
+          moneyLeft={moneyLeft}
+          busy={confirmingBasket}
+          onConfirm={confirmBasket}
+          onRemove={removeFromBasket}
+          onClear={() => setBasket([])}
+        />
+      )}
+    />
+  );
+
   // Empty squad — no players signed yet.
   // Render the header + tab strip so the UI chrome is always visible (fixes E2E
   // tests that assert on "My Squad" heading / Budget / CHIPS tab in demo mode).
@@ -928,6 +996,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
             )}
           </div>
         </div>
+        {marketSheet}
       </>
     );
   }
@@ -943,7 +1012,6 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
   const draftLocked  = cfg.format === 'noduplicate' && Boolean(transferWindow.windowType?.startsWith('wishlist'));
   const canReplace   = (transferWindow.status === 'open' || transferWindow.status === 'no_window') && !draftLocked;
   const pendingPairs = pairBasket(basket);
-  const moneyLeft    = basket.reduce((m, i) => (i.type === 'sell' ? m + Number(i.player.price) : m - Number(i.player.price)), Number(budget.current));
   const swapIn       = {};
   const pendingIn    = {};
   for (const pr of pendingPairs) {
@@ -957,7 +1025,6 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
   const pitchCaptainId = swapIn[captainId]?.id ?? captainId;
   const pendingMarks   = basket.length ? pendingIn : undefined;
 
-  const removeFromBasket = (ids) => setBasket(prev => prev.filter(i => !ids.includes(i.player.id)));
 
 
   // Tapping an incoming player offers to undo that change; everyone else opens the usual sheet.
@@ -1008,48 +1075,6 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
     setMarketOpen({ pos: out.position });
   };
 
-  // Sells, then buys, one at a time through useTransfer. Stops at the first failure and
-  // leaves the rest pending. An incoming starter takes the outgoing starter's slot, and a
-  // replaced captain hands the armband to their replacement when the match allows it.
-  const confirmBasket = async () => {
-    if (confirmingBasket || basket.length === 0) return;
-    setConfirmingBasket(true);
-    try {
-      const pairs     = pairBasket(basket);
-      const xiBefore  = players.map(p => p.id);
-      const capBefore = captainId;
-      const { done, failed } = await runBasket(basket, { buy, sell });
-      const doneIds = new Set(done.map(i => i.player.id));
-      setBasket(prev => prev.filter(i => !doneIds.has(i.player.id)));
-
-      const xi = [...xiBefore];
-      let newCaptain = null;
-      for (const pr of pairs) {
-        if (!pr.out || !pr.in || !doneIds.has(pr.out.id) || !doneIds.has(pr.in.id)) continue;
-        const at = xi.indexOf(pr.out.id);
-        if (at >= 0) xi[at] = pr.in.id;
-        if (pr.out.id === capBefore) newCaptain = pr.in;
-      }
-      if (xi.some((id, k) => id !== xiBefore[k])) {
-        const { error } = await supabase.from('squads').update({ starting_xi: xi }).eq('id', squadData.squadId);
-        if (error) console.error('S31: starting XI update failed', error);
-      }
-      if (newCaptain) {
-        const { data: res, error } = await supabase.rpc('set_captain', { p_squad_id: squadData.squadId, p_player_id: newCaptain.id });
-        if (error || !res?.ok) showToast(`Your captain was replaced. Pick a new captain${res?.code === 'FIXTURE_STARTED' ? ` (${newCaptain.name}'s match has started)` : ''}.`, 'warning');
-      }
-      await fetchSquad();
-
-      if (failed) {
-        const left = basket.length - done.length;
-        showToast(`Stopped at ${failed.item.type === 'sell' ? 'selling' : 'buying'} ${failed.item.player.name}: ${failed.error}. ${left} change${left === 1 ? '' : 's'} still pending.`, 'error');
-      } else {
-        showToast(`Transfers confirmed: ${pairs.length} change${pairs.length === 1 ? '' : 's'}.`, 'success');
-      }
-    } finally {
-      setConfirmingBasket(false);
-    }
-  };
   // The pending-transfers card on My team: one per layout (the phone and desktop trees are
   // both in the DOM), hidden while the market sheet shows the same basket in its footer.
   const pendingCard = (!marketOpen && !swapMode) ? (
@@ -2185,27 +2210,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
         />
       )}
 
-      {marketOpen && (
-        <MarketPanel
-          leagueId={activeLeague}
-          initialPos={marketOpen.pos}
-          pendingCount={pendingPairs.length}
-          isMobile={isMobile}
-          onClose={closeMarket}
-          footer={(
-            <TransferBasket
-              variant="footer"
-              defaultOpen
-              basket={basket}
-              moneyLeft={moneyLeft}
-              busy={confirmingBasket}
-              onConfirm={confirmBasket}
-              onRemove={removeFromBasket}
-              onClear={() => setBasket([])}
-            />
-          )}
-        />
-      )}
+      {marketSheet}
 
       {/* â•â• SWAP MODE BANNER â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {swapMode && (

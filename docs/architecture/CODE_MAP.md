@@ -500,4 +500,4 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `run-wishlist-draft` | League, WishlistDraft |
 | `score-f1-race` | F1Admin |
 
-Last Updated: 2026-12-25
+Last Updated: 2026-12-26
