@@ -39,9 +39,18 @@ Deno.serve(async (req) => {
     );
     if (authErr || !user) return json({ ok: false, error: 'Unauthorised' }, 401, corsHeaders);
 
-    const { action, player_id, league_id } = await req.json();
+    // { action: 'basket', sells: [ids], buys: [ids] } saves everything or nothing. The app sent one
+    // call per player before ({ action: 'buy' | 'sell', player_id }); that is a basket of one.
+    const { action, player_id, league_id, ...basket } = await req.json();
+    if (!['buy', 'sell', 'basket'].includes(action)) return json({ ok: false, error: 'Unknown action' }, 400, corsHeaders);
+    const ids   = list => [...new Set(Array.isArray(list) ? list.filter(id => id && typeof id === 'string') : [])];
+    const sells = ids(action === 'basket' ? basket.sells : action === 'sell' ? [player_id] : []);
+    const buys  = ids(action === 'basket' ? basket.buys  : action === 'buy'  ? [player_id] : []);
+    const wanted = [...sells, ...buys];
+    // Says no, and to which player, so the app can name them.
+    const refuse = (id, status, error, more = {}) => json({ ok: false, error, player_id: id, ...more }, status, corsHeaders);
 
-    if (!action || !player_id || !league_id) {
+    if (!league_id || wanted.length === 0 || wanted.length > 2 * SQUAD_MAX) {
       return json({ ok: false, error: 'Missing required fields' }, 400, corsHeaders);
     }
 
@@ -61,41 +70,26 @@ Deno.serve(async (req) => {
     const leagueMode  = membership?.leagues?.league_mode ?? null;
 
     // Read price from DB — never trust the client-supplied value (SEC-3).
-    // Also fetches tournament_id for isolation check below.
-    const { data: playerData, error: playerErr } = await supabase
+    const { data: playerRows } = await supabase
       .from('players')
-      .select('price, position, tournament_id')
-      .eq('id', player_id)
-      .maybeSingle();
+      .select('id, price, position, tournament_id, club, forza_team_id')
+      .in('id', wanted);
+    const player = Object.fromEntries((playerRows ?? []).map(p => [p.id, p]));
 
-    if (playerErr || !playerData) {
-      return json({ ok: false, error: 'Player not found' }, 400, corsHeaders);
+    for (const id of wanted) {
+      const p = player[id];
+      if (!p) return refuse(id, 400, 'Player not found');
+      // Tournament isolation: every league is tied to exactly one competition.
+      // A player from a different tournament can never enter this league's squads.
+      if (tournamentId && p.tournament_id && p.tournament_id !== tournamentId) {
+        return refuse(id, 400, 'This player is not part of this competition', { code: 'WRONG_TOURNAMENT' });
+      }
+      // An unpriced player (price NULL) must never be buyable: `?? 0` used to make
+      // them free. New arrivals synced from Forza arrive unpriced until reviewed.
+      if (p.price == null || !(Number(p.price) > 0)) {
+        return refuse(id, 422, 'This player is not available yet', { code: 'PRICE_UNAVAILABLE' });
+      }
     }
-
-    // Tournament isolation: every league is tied to exactly one competition.
-    // A player from a different tournament can never enter this league's squads.
-    if (
-      tournamentId &&
-      playerData.tournament_id &&
-      playerData.tournament_id !== tournamentId
-    ) {
-      return json({
-        ok:    false,
-        code:  'WRONG_TOURNAMENT',
-        error: 'This player is not part of this competition',
-      }, 400, corsHeaders);
-    }
-
-    // An unpriced player (price NULL) must never be buyable: `?? 0` used to make
-    // them free. New arrivals synced from Forza arrive unpriced until reviewed.
-    if (playerData.price == null || !(Number(playerData.price) > 0)) {
-      return json({
-        ok:    false,
-        code:  'PRICE_UNAVAILABLE',
-        error: 'This player is not available yet',
-      }, 422, corsHeaders);
-    }
-    const price = Number(playerData.price);
 
     // ── Free window check (commissioner override) ────────────────────────────
     // A commissioner can open an unlimited, time-bounded transfer window at any
@@ -169,7 +163,6 @@ Deno.serve(async (req) => {
     }
 
     const currentPlayers = squad.players ?? [];
-    const budget         = Number(squad.budget_remaining ?? 100);
 
     // ── Transfer window enforcement ───────────────────────────────────────────
     // A squad that has never reached full size (initial_build_complete=false — e.g.
@@ -212,35 +205,26 @@ Deno.serve(async (req) => {
 
     // (#105) Reject if the specific player's team fixture is currently live.
     // Cost-lock at kickoff: price is frozen once a team's match starts.
-    // Only applies to BUY actions — selling is always allowed. Applies even to
+    // Only applies to buys — selling is always allowed. Applies even to
     // squads exempt from the window lock above (price integrity, not a
     // "build your squad" restriction).
     // Guards: tournament_id isolation + matchday_id IS NOT NULL (no ghost fixtures).
-    if (!inFreeWindow && action === 'buy') {
+    if (!inFreeWindow && buys.some(id => player[id].forza_team_id)) {
       const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-      const { data: playerRow } = await supabase
-        .from('players')
-        .select('forza_team_id')
-        .eq('id', player_id)
-        .maybeSingle();
+      let liveQuery = supabase
+        .from('fixtures')
+        .select('home_team, away_team, home_team_forza_id, away_team_forza_id')
+        .eq('status', 'live')
+        .gte('kickoff_at', threeHoursAgo)
+        .not('matchday_id', 'is', null);
+      if (tournamentId) liveQuery = liveQuery.eq('tournament_id', tournamentId);
+      const { data: live } = await liveQuery;
 
-      if (playerRow?.forza_team_id) {
-        let playerFixQ = supabase
-          .from('fixtures')
-          .select('id, home_team, away_team, kickoff_at, status')
-          .or(`home_team_forza_id.eq.${playerRow.forza_team_id},away_team_forza_id.eq.${playerRow.forza_team_id}`)
-          .eq('status', 'live')
-          .gte('kickoff_at', threeHoursAgo)
-          .not('matchday_id', 'is', null);
-        if (tournamentId) playerFixQ = playerFixQ.eq('tournament_id', tournamentId);
-        const { data: playerFixture } = await playerFixQ.limit(1).maybeSingle();
-
-        if (playerFixture) {
-          return json({
-            ok:    false,
-            code:  'TRANSFER_LOCKED',
-            error: `Transfer cost locked — ${playerFixture.home_team} vs ${playerFixture.away_team} has started (cost locked at kickoff)`,
-          }, 403, corsHeaders);
+      for (const id of buys) {
+        const team = player[id].forza_team_id;
+        const match = team && (live ?? []).find(f => String(f.home_team_forza_id) === String(team) || String(f.away_team_forza_id) === String(team));
+        if (match) {
+          return refuse(id, 403, `Transfer cost locked — ${match.home_team} vs ${match.away_team} has started (cost locked at kickoff)`, { code: 'TRANSFER_LOCKED' });
         }
       }
     }
@@ -337,222 +321,101 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── SELL ─────────────────────────────────────────────────────────────────
-    if (action === 'sell') {
-      if (!currentPlayers.includes(player_id)) {
-        return json({ ok: false, error: 'Player not in your squad' }, 400, corsHeaders);
-      }
+    const notMine = sells.find(id => !currentPlayers.includes(id));
+    if (notMine) return refuse(notMine, 400, 'Player not in your squad');
+    const alreadyMine = buys.find(id => currentPlayers.includes(id) && !sells.includes(id));
+    if (alreadyMine) return refuse(alreadyMine, 400, 'You already own this player');
 
-      // TDD-01: atomic RPC acquires SELECT FOR UPDATE lock on squad row,
-      // re-validates ownership inside the lock, then applies the mutation.
-      // p_league_id + p_matchday_id enable transfer-limit enforcement (migration 106).
-      const { data: xferResult, error: updateErr } = await supabase
-        .rpc('execute_transfer_atomic', {
-          p_squad_id:    squad.id,
-          p_action:      'sell',
-          p_player_id:   player_id,
-          p_price:       price,
-          p_league_id:   league_id,
-          p_matchday_id: limitMatchdayId,
-        });
+    // Classic leagues allow unlimited shared ownership (null). In a draft league the cap is 0 other
+    // owners, and grows as clubs are knocked out (L6.1).
+    let maxOtherOwners = null;
+    let clubMax = CLUB_MAX_DEFAULT;
 
-      if (updateErr || !xferResult?.ok) {
-        const msg = xferResult?.error ?? updateErr?.message ?? 'Transfer failed';
-        await logError(FN, 'error', 'Sell atomic failed', { user_id: user.id, league_id, player_id, error: msg });
-        return json({ ok: false, error: msg }, 500, corsHeaders);
-      }
-
-      // Cancel any active auction listings the seller had for this player.
-      // Without this, the listing stays open and the winner could receive a
-      // player the seller no longer owns (BUG-E2E-06).
-      await supabase
-        .from('auction_listings')
-        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+    if (buys.length > 0) {
+      // Eliminated club check: in cup leagues, cannot buy players from knocked-out clubs.
+      // Classic / non-cup leagues have no cup_active_clubs rows, so nothing matches.
+      const { data: eliminated } = await supabase
+        .from('cup_active_clubs')
+        .select('club_id')
         .eq('league_id', league_id)
-        .eq('player_id', player_id)
-        .eq('seller_id', squad.id)
-        .eq('status', 'open');
-
-      return json({
-        ok:                  true,
-        players:             xferResult.players,
-        budget_remaining:    xferResult.budget_remaining,
-        // Penalty transfer info — frontend uses these to update squad state and warn
-        penalty_buy:         xferResult.penalty_buy         ?? false,
-        free_transfers_used: xferResult.free_transfers_used ?? null,
-        penalty_count:       xferResult.penalty_count       ?? 0,
-      }, 200, corsHeaders);
-    }
-
-    // ── BUY ──────────────────────────────────────────────────────────────────
-    if (action === 'buy') {
-      // 1. Already owned by this manager?
-      if (currentPlayers.includes(player_id)) {
-        return json({ ok: false, error: 'You already own this player' }, 400, corsHeaders);
+        .not('eliminated_at', 'is', null);
+      const out = new Set((eliminated ?? []).map(c => c.club_id));
+      const gone = buys.find(id => out.has(player[id].club) || out.has(String(player[id].forza_team_id)));
+      if (gone) {
+        return refuse(gone, 400, `${player[gone].club ?? 'This club'} has been knocked out — you cannot buy their players`, { code: 'CLUB_ELIMINATED' });
       }
 
-      // 1b. Eliminated club check: in cup leagues, cannot buy players from knocked-out clubs.
-      // Only fires when the club appears in cup_active_clubs with eliminated_at set.
-      // Classic / non-cup leagues have no cup_active_clubs rows so the query returns null
-      // harmlessly and this check is skipped.
-      {
-        const { data: playerClub } = await supabase
-          .from('players')
-          .select('club, forza_team_id')
-          .eq('id', player_id)
+      if (leagueMode !== 'classic') {
+        // DR1: relaxation is persisted in league_config by apply_relaxation_state().
+        // Semantics: no row → strict (0 repeats); int N → N; explicit null → unlimited.
+        const { data: relaxCfg } = await supabase
+          .from('league_config')
+          .select('config_value')
+          .eq('league_id', league_id)
+          .eq('config_key', 'current_repeats_allowed')
           .maybeSingle();
+        maxOtherOwners = relaxCfg ? (relaxCfg.config_value === null ? null : Number(relaxCfg.config_value)) : 0;
 
-        if (playerClub?.club || playerClub?.forza_team_id) {
-          const orFilter = [
-            playerClub.club          ? `club_id.eq.${playerClub.club}`          : null,
-            playerClub.forza_team_id ? `club_id.eq.${playerClub.forza_team_id}` : null,
-          ].filter(Boolean).join(',');
-
-          const { data: eliminatedClub } = await supabase
-            .from('cup_active_clubs')
-            .select('eliminated_at')
+        if (maxOtherOwners !== null) {
+          // Checked again when saving; this one can name the owner.
+          const { data: others } = await supabase
+            .from('squads')
+            .select('user_id, players')
             .eq('league_id', league_id)
-            .or(orFilter)
-            .not('eliminated_at', 'is', null)
-            .maybeSingle();
-
-          if (eliminatedClub) {
-            return json({
-              ok:    false,
-              code:  'CLUB_ELIMINATED',
-              error: `${playerClub.club ?? 'This club'} has been knocked out — you cannot buy their players`,
-            }, 400, corsHeaders);
+            .overlaps('players', buys)
+            .neq('user_id', user.id);
+          const ownersOf = id => (others ?? []).filter(o => o.players.includes(id));
+          const taken = buys.find(id => ownersOf(id).length > maxOtherOwners);
+          if (taken) {
+            const owners = ownersOf(taken);
+            const { data: owner } = await supabase.from('users').select('username').eq('id', owners[0].user_id).maybeSingle();
+            const takenBy = owner?.username ?? 'another manager';
+            return refuse(taken, 409, maxOtherOwners > 0
+              ? `Player already in ${owners.length} squad(s) — max ${maxOtherOwners} repeat(s) allowed currently`
+              : `This player is already owned by ${takenBy} in this league`, { code: 'PLAYER_TAKEN', takenBy });
           }
-        }
-      }
-
-      // 2. No-repeat / relaxation check: count other squads holding this player,
-      //    then compare against current repeats_allowed tier (L6.1).
-      //    Classic leagues allow unlimited shared ownership — skip entirely.
-      if (leagueMode === 'classic') {
-        // no-op: multiple managers can own the same player
-      } else {
-      const { data: takenRows, count: takenCount } = await supabase
-        .from('squads')
-        .select('user_id', { count: 'exact' })
-        .eq('league_id', league_id)
-        .contains('players', [player_id])
-        .neq('user_id', user.id);
-
-      // DR1: relaxation is persisted in league_config by apply_relaxation_state()
-      // (key 'current_repeats_allowed'). config_value is a JSON int (repeats allowed)
-      // or JSON null (cap fully lifted → unlimited). The old code read a non-existent
-      // `relaxation_state` table, so repeatsAllowed was always 0 and the no-repeat rule
-      // never relaxed even after clubs were eliminated.
-      // Semantics: no row → strict (0 repeats); int N → N; explicit null → unlimited.
-      const { data: relaxCfg } = await supabase
-        .from('league_config')
-        .select('config_value')
-        .eq('league_id', league_id)
-        .eq('config_key', 'current_repeats_allowed')
-        .maybeSingle();
-
-      const repeatsUnlimited = relaxCfg != null && relaxCfg.config_value === null;
-      const repeatsAllowed = (relaxCfg != null && relaxCfg.config_value !== null)
-        ? Number(relaxCfg.config_value)
-        : 0;
-
-      if (!repeatsUnlimited && (takenCount ?? 0) > repeatsAllowed) {
-        const firstOwner = takenRows?.[0];
-        const { data: ownerProfile } = firstOwner
-          ? await supabase.from('users').select('username').eq('id', firstOwner.user_id).maybeSingle()
-          : { data: null };
-
-        return json({
-          ok:      false,
-          code:    'PLAYER_TAKEN',
-          error:   repeatsAllowed > 0
-            ? `Player already in ${takenCount} squad(s) — max ${repeatsAllowed} repeat(s) allowed currently`
-            : `This player is already owned by ${ownerProfile?.username ?? 'another manager'} in this league`,
-          takenBy: ownerProfile?.username ?? 'another manager',
-        }, 409, corsHeaders);
-      }
-      } // end else (draft/noduplicate only)
-
-      // 3. Squad size
-      if (currentPlayers.length >= SQUAD_MAX) {
-        return json({ ok: false, error: 'Squad is full — sell a player first' }, 400, corsHeaders);
-      }
-
-      // 4. Budget
-      if (budget < price) {
-        return json({ ok: false, error: 'Insufficient budget' }, 400, corsHeaders);
-      }
-
-      // 5. Position limit (use playerData already fetched above).
-      // Normalise 'FW' → 'FWD' so squads containing either raw Forza value ('FW')
-      // or the normalised value ('FWD') are counted correctly against the same cap.
-      const normPos  = (p) => p === 'FW' ? 'FWD' : p;
-      const position = normPos(playerData.position);
-      const posLimit = POS_LIMITS[position] ?? 99;
-
-      if (position && posLimit < 99) {
-        // Count how many of this position the manager already has
-        const { data: squadPlayers } = await supabase
-          .from('players')
-          .select('position')
-          .in('id', currentPlayers);
-
-        const posCount = (squadPlayers ?? []).filter(p => normPos(p.position) === position).length;
-        if (posCount >= posLimit) {
-          return json({ ok: false, error: `Maximum ${position} players reached (${posLimit})` }, 400, corsHeaders);
         }
       }
 
       // Get dynamic club cap: round-based lookup via club_cap_rules table.
       // Falls back to cup-based logic for leagues without a club_cap_rules entry.
-      let clubMax = CLUB_MAX_DEFAULT;
       const { data: clubCapData } = await supabase
         .rpc('get_club_cap', { p_league_id: league_id, p_matchday_id: activeMatchdayId });
-      if (clubCapData !== null && clubCapData !== undefined) {
-        clubMax = clubCapData;  // NULL from DB = final, no cap → use 999
-      }
-      if (clubMax === null) clubMax = 999;
-
-      // TDD-01/TDD-11/96/106: atomic RPC acquires SELECT FOR UPDATE lock on squad row,
-      // re-validates budget, ownership, position cap, squad size, club cap, and
-      // per-round transfer limit inside the lock.
-      const { data: xferResult, error: updateErr } = await supabase
-        .rpc('execute_transfer_atomic', {
-          p_squad_id:    squad.id,
-          p_action:      'buy',
-          p_player_id:   player_id,
-          p_price:       price,
-          p_pos_limit:   posLimit,       // TDD-11: position cap enforced inside the lock
-          p_squad_max:   SQUAD_MAX,      // TDD-11: squad size enforced inside the lock
-          p_club_max:    clubMax,                            // 96/105: dynamic cap — relaxes as cup clubs are eliminated
-          p_league_id:   league_id,                          // 106: transfer-limit enforcement context
-          p_matchday_id: limitMatchdayId,                    // 106/C6: null pre-competition, real round once started
-        });
-
-      if (updateErr || !xferResult?.ok) {
-        const msg   = xferResult?.error ?? updateErr?.message ?? 'Transfer failed';
-        const code  = xferResult?.code  ?? 'TRANSFER_FAILED';
-        const clientError = ['INSUFFICIENT_BUDGET','ALREADY_OWNED','SQUAD_FULL','POSITION_LIMIT','CLUB_LIMIT','TRANSFER_LIMIT_REACHED'].includes(code);
-        const status = clientError ? 400 : code === 'ALREADY_OWNED' ? 409 : 500;
-        if (status === 500) {
-          await logError(FN, 'error', 'Buy atomic failed', { user_id: user.id, league_id, player_id, error: msg });
-        }
-        return json({ ok: false, code, error: msg }, status, corsHeaders);
-      }
-
-      return json({
-        ok:                  true,
-        players:             xferResult.players,
-        budget_remaining:    xferResult.budget_remaining,
-        // Penalty transfer info — frontend uses these to update squad state and warn
-        penalty_buy:         xferResult.penalty_buy         ?? false,
-        free_transfers_used: xferResult.free_transfers_used ?? null,
-        penalty_count:       xferResult.penalty_count       ?? 0,
-      }, 200, corsHeaders);
+      clubMax = clubCapData ?? CLUB_MAX_DEFAULT; // the screens show the same limit
     }
 
-    return json({ ok: false, error: 'Unknown action' }, 400, corsHeaders);
+    // Everything or nothing. Money, squad size, positions, clubs, owners and the transfers of this
+    // round are checked inside, with the squad locked. It also ends this manager's auctions of who is sold.
+    const { data: result, error: saveErr } = await supabase
+      .rpc('execute_transfers_atomic', {
+        p_squad_id:         squad.id,
+        p_sells:            sells,
+        p_buys:             buys,
+        p_pos_limits:       POS_LIMITS,
+        p_squad_max:        SQUAD_MAX,
+        p_club_max:         clubMax,
+        p_league_id:        league_id,
+        p_matchday_id:      limitMatchdayId, // 106/C6: null pre-competition, real round once started
+        p_max_other_owners: maxOtherOwners,
+      });
+
+    if (saveErr || !result?.ok) {
+      const error  = result?.error ?? saveErr?.message ?? 'Transfer failed';
+      const code   = result?.code  ?? 'TRANSFER_FAILED';
+      const status = ['INSUFFICIENT_BUDGET', 'SQUAD_FULL', 'POSITION_LIMIT', 'CLUB_LIMIT'].includes(code) ? 400
+        : ['ALREADY_OWNED', 'PLAYER_TAKEN'].includes(code) ? 409 : 500;
+      if (status === 500) await logError(FN, 'error', 'Transfers not saved', { user_id: user.id, league_id, sells, buys, error });
+      return refuse(result?.player_id ?? null, status, error, { code });
+    }
+
+    return json({
+      ok:                  true,
+      players:             result.players,
+      budget_remaining:    result.budget_remaining,
+      penalty_buy:         result.penalty_buy         ?? false,
+      free_transfers_used: result.free_transfers_used ?? null,
+      penalty_count:       result.penalty_count       ?? 0,
+    }, 200, corsHeaders);
 
   } catch (err) {
     await logError(FN, 'critical', err.message, { stack: err.stack });

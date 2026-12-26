@@ -95,14 +95,13 @@ test('Ben finds the league in the Clubhouse and joins it', async () => {
 });
 
 test('Ben signs his first fifteen players, free, and they are still there after a reload', async () => {
-  test.setTimeout(150_000); // the app signs players one by one, about two seconds each
   await ben.page.goto(leagueUrl);
   const market = await openMarket(ben);
   await market.getByRole('button', { name: /^\W*Fill$/ }).click();
   // At once, without waiting for the list to be complete: it must never be there in part.
   await market.getByRole('button', { name: 'Confirm transfers' }).click();
   await expect(market.getByText(/pt cost/)).toHaveCount(0);
-  await expect(ben.page.getByText('Transfers confirmed: 15 changes.')).toBeVisible({ timeout: 100_000 });
+  await expect(ben.page.getByText('Transfers confirmed: 15 changes.')).toBeVisible({ timeout: 10_000 }); // 24 seconds when it was one request per player
   await ben.page.reload();
   await expect(ben.page.getByText(/NO SQUAD BUILT YET/i)).toHaveCount(0);
   await expect((await openMarket(ben)).getByRole('button', { name: 'SELL', exact: true })).toHaveCount(15);

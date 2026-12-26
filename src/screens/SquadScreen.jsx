@@ -44,7 +44,7 @@ import { useIsMobile, useIsDesktop } from '../hooks/useViewport';
 import MarketPanel from '../components/squad/MarketPanel';
 import TransferBasket from '../components/squad/TransferBasket';
 import MarketButton from '../components/squad/MarketButton';
-import { useTransferBasket, runBasket, pairBasket } from '../lib/transferBasket';
+import { useTransferBasket, pairBasket } from '../lib/transferBasket';
 
 // â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
@@ -184,7 +184,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
   const [statsDashboardPlayer, setStatsDashboardPlayer] = useState(null);
 
   // Transfer hook — league-scoped buy/sell + no-repeat enforcement
-  const { buy, sell, takenMap, isOwnedBy } = useTransfer(activeLeague);
+  const { confirm: confirmTransfers, takenMap, isOwnedBy } = useTransfer(activeLeague);
 
   // S31 (MD-12): pending sells and buys, shared with the market sheet. Nothing is sent
   // until "Confirm transfers".
@@ -839,9 +839,9 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
   // a manager with no players has to be able to sign and confirm the first ones.
   const moneyLeft    = basket.reduce((m, i) => (i.type === 'sell' ? m + Number(i.player.price) : m - Number(i.player.price)), Number(budget.current));
   const removeFromBasket = (ids) => setBasket(prev => prev.filter(i => !ids.includes(i.player.id)));
-  // Sells, then buys, one at a time through useTransfer. Stops at the first failure and
-  // leaves the rest pending. An incoming starter takes the outgoing starter's slot, and a
-  // replaced captain hands the armband to their replacement when the match allows it.
+  // Everything is saved in one go, or nothing is and it all stays pending. An incoming starter
+  // takes the outgoing starter's slot, and a replaced captain hands the armband to their
+  // replacement when the match allows it.
   const confirmBasket = async () => {
     if (confirmingBasket || basket.length === 0) return;
     setConfirmingBasket(true);
@@ -849,14 +849,18 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
       const pairs     = pairBasket(basket);
       const xiBefore  = players.map(p => p.id);
       const capBefore = captainId;
-      const { done, failed } = await runBasket(basket, { buy, sell });
-      const doneIds = new Set(done.map(i => i.player.id));
-      setBasket(prev => prev.filter(i => !doneIds.has(i.player.id)));
+      const saved = await confirmTransfers(basket);
+      if (!saved.ok) {
+        const which = saved.item ? `${saved.item.player.name}: ` : '';
+        showToast(`Nothing was changed. ${which}${saved.error}`, 'error');
+        return;
+      }
+      setBasket([]);
 
       const xi = [...xiBefore];
       let newCaptain = null;
       for (const pr of pairs) {
-        if (!pr.out || !pr.in || !doneIds.has(pr.out.id) || !doneIds.has(pr.in.id)) continue;
+        if (!pr.out || !pr.in) continue;
         const at = xi.indexOf(pr.out.id);
         if (at >= 0) xi[at] = pr.in.id;
         if (pr.out.id === capBefore) newCaptain = pr.in;
@@ -871,12 +875,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
       }
       await fetchSquad();
 
-      if (failed) {
-        const left = basket.length - done.length;
-        showToast(`Stopped at ${failed.item.type === 'sell' ? 'selling' : 'buying'} ${failed.item.player.name}: ${failed.error}. ${left} change${left === 1 ? '' : 's'} still pending.`, 'error');
-      } else {
-        showToast(`Transfers confirmed: ${pairs.length} change${pairs.length === 1 ? '' : 's'}.`, 'success');
-      }
+      showToast(`Transfers confirmed: ${pairs.length} change${pairs.length === 1 ? '' : 's'}.`, 'success');
     } finally {
       setConfirmingBasket(false);
     }
@@ -1202,7 +1201,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
       if (formationError) { showToast(formationError, 'warning'); return; }
     }
 
-    const result = await buy(player);
+    const result = await confirmTransfers([{ type: 'buy', player }]);
     if (!result.ok) { showToast(result.error, 'error'); return; }
     setSquadData(prev => {
       const startersFull = prev.players.length >= 11;
@@ -1214,7 +1213,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
         bench: startersFull
           ? [...prev.bench, { ...player, isBench: true }]
           : prev.bench,
-        budget: { ...prev.budget, current: result.budget_remaining },
+        budget: { ...prev.budget, current: result.budget_remaining ?? prev.budget.current - Number(player.price) },
       };
     });
   };

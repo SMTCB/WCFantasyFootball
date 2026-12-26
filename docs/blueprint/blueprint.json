@@ -156,10 +156,10 @@
       "ifBreaks": "New managers cannot build a team, and others cannot improve theirs before the deadline.",
       "code": ["screens/MarketScreen", "components/squad/MarketPanel", "components/squad/MarketButton", "components/squad/TransferBasket", "components/TransferWindowBanner", "components/PlayerPickerSheet", "lib/transferBasket", "lib/marketSort", "hooks/useTransfer", "hooks/useTransferWindow", "hooks/useAutoFill", "hooks/useLeagueOwnership", "components/league/MarketReportView"],
       "programs": ["process-transfer", "auto-open-transfer-window"],
-      "db": ["execute_transfer_atomic", "enforce_position_limit", "enforce_transfer_window", "get_transfer_window_status", "get_active_transfer_window", "get_club_cap", "get_league_market_events"],
+      "db": ["execute_transfers_atomic", "execute_transfer_atomic", "enforce_position_limit", "enforce_transfer_window", "get_transfer_window_status", "get_active_transfer_window", "get_club_cap", "get_league_market_events"],
       "tables": ["transfers", "transfer_windows", "club_cap_rules"],
       "jobs": ["auto-open-transfer-window"],
-      "tests": ["autoFill", "transfer", "oldIphones", "marketSort", "platform: replace ", "platform: a full club", "platform: a failed transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
+      "tests": ["autoFill", "transfer", "transfer-basket", "transferBasket", "oldIphones", "marketSort", "platform: replace ", "platform: a full club", "platform: a refused transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
       "promises": [
         {"text": "My first fifteen players are free of transfer costs and stay after a reload.", "tests": ["season: Ben signs his first fifteen", "round: Ana and Ben sign in and build a team"]},
         {"text": "I can swap one player for another.", "tests": ["season: Ben swaps one player", "platform: replace one player, then confirm"]},
@@ -168,9 +168,11 @@
         {"text": "The market closes at the round deadline.", "tests": ["round: at kick-off the market shuts", "transfer: reports the window as not open"]},
         {"text": "Going over the free transfers is allowed and is counted as a paid transfer.", "tests": ["transfer: allows an over-limit buy"]},
         {"text": "Nobody can own more than 15 players or go over the limit for a position.", "tests": ["round: nobody gets a sixteenth"]},
-        {"text": "If one transfer in a list fails, the rest wait and nothing is lost.", "tests": ["platform: a failed transfer stops"]},
-        {"text": "Confirming a first team is quick.", "tests": [], "issue": "MARKET-SLOW-1"},
-        {"text": "Transfers also work on an iPhone with iOS 15.", "tests": ["oldIphones: a player can be signed"]},
+        {"text": "Transfers I confirm together are saved together or not at all, and I am told which player was refused.", "tests": ["transfer-basket: changes nothing when one", "transferBasket: says which player", "draft: after the draft a team stays", "platform: a refused transfer changes nothing"]},
+        {"text": "Confirming a first team takes seconds.", "tests": ["season: Ben signs his first fifteen", "transferBasket: sends every change in one request"]},
+        {"text": "If my connection drops while I confirm, the app checks what was saved before it says it failed.", "tests": ["transferBasket: looks at the team"]},
+        {"text": "In a draft league a player has one owner, even when two managers sign at the same moment.", "tests": ["transfer-basket: in a draft league a player has one owner"]},
+        {"text": "Transfers also work on an iPhone with iOS 15.", "tests": ["oldIphones: players can be signed"]},
         {"text": "Confirming right after Fill signs every player shown.", "tests": ["autoFill: puts all fifteen", "season: Ben signs his first fifteen"]}
       ],
       "rules": [

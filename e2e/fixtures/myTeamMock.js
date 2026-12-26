@@ -91,7 +91,7 @@ export async function mockMyTeam(page, opts = {}) {
     const body = route.request().postDataJSON();
     calls.push({ name: 'process-transfer', args: body });
     if (opts.failTransfer?.(body)) {
-      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Squad full' }) });
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Squad full', player_id: body.buys[0] }) });
     }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, players: [], budget_remaining: 3.5 }) });
   });

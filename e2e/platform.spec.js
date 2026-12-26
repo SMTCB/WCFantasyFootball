@@ -225,7 +225,7 @@ test.describe('My team tab', () => {
 });
 
 // S31 (MD-12): Replace, pending changes and Confirm transfers on My team.
-const transfersSent = calls => calls.filter(c => c.name === 'process-transfer').map(c => `${c.args.action}:${c.args.player_id}`);
+const transfersSent = calls => calls.filter(c => c.name === 'process-transfer').map(c => ({ sells: c.args.sells, buys: c.args.buys }));
 
 test.describe('My team — Replace and Confirm transfers', () => {
   test.beforeEach(async ({ page }) => {
@@ -262,11 +262,11 @@ test.describe('My team — Replace and Confirm transfers', () => {
     expect(transfersSent(calls)).toEqual([]);
 
     await page.getByTestId('transfer-review-confirm').click();
-    await expect.poll(() => transfersSent(calls)).toEqual(['sell:p15', 'buy:m1']);
+    await expect.poll(() => transfersSent(calls)).toEqual([{ sells: ['p15'], buys: ['m1'] }]);
     await expect(page.getByTestId('transfer-review-bar')).toHaveCount(0);
   });
 
-  test('replace three players, then confirm sells before buys', async ({ page }) => {
+  test('replace three players, then confirm them in one go', async ({ page }) => {
     test.setTimeout(60000);
     const calls = await openMyTeam(page);
     const replace = async (tap, pick) => {
@@ -284,7 +284,7 @@ test.describe('My team — Replace and Confirm transfers', () => {
     expect(transfersSent(calls)).toEqual([]);
 
     await page.getByTestId('transfer-review-confirm').click();
-    await expect.poll(() => transfersSent(calls)).toEqual(['sell:p15', 'sell:p7', 'sell:p12', 'buy:m2', 'buy:m6', 'buy:m5']);
+    await expect.poll(() => transfersSent(calls)).toEqual([{ sells: ['p15', 'p7', 'p12'], buys: ['m2', 'm6', 'm5'] }]);
     await expect(page.getByTestId('transfer-review-bar')).toHaveCount(0);
   });
 
@@ -300,15 +300,15 @@ test.describe('My team — Replace and Confirm transfers', () => {
     await expect(page.getByTestId('picker-pick-m5')).toBeVisible();
   });
 
-  test('a failed transfer stops and leaves the rest pending', async ({ page }) => {
+  test('a refused transfer changes nothing, and everything stays pending', async ({ page }) => {
     test.setTimeout(45000);
-    const calls = await openMyTeam(page, { failTransfer: b => b.action === 'buy' });
+    const calls = await openMyTeam(page, { failTransfer: () => true });
     await page.getByTestId('mobile-pitch-token-p15').click();
     await page.getByTestId('player-sheet-replace').click();
     await page.getByTestId('picker-pick-m1').click();
     await page.getByTestId('transfer-review-confirm').click();
-    await expect(page.getByText(/stopped at buying watkins/i)).toBeVisible();
-    expect(transfersSent(calls)).toEqual(['sell:p15', 'buy:m1']);
+    await expect(page.getByText(/nothing was changed\. .*watkins: squad full/i)).toBeVisible();
+    expect(transfersSent(calls)).toEqual([{ sells: ['p15'], buys: ['m1'] }]);
     await expect(page.getByTestId('transfer-review-count')).toHaveText('1');
   });
 
