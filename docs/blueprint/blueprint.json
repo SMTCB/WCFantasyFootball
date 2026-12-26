@@ -497,7 +497,7 @@
         {"text": "An invite link opens the right Clubhouse after sign-in.", "tests": []},
         {"text": "The owner can make someone admin of a competition, and take it back.", "tests": ["admin: circle owner can grant", "admin: circle owner can revoke"]},
         {"text": "Someone who is not the owner cannot.", "tests": ["admin: rejects a circle member who is not"]},
-        {"text": "A removed member loses access.", "tests": []}
+        {"text": "A removed member loses access.", "tests": ["access: someone removed"]}
       ],
       "rules": [
         {"text": "Every league, Paddock and Player's Box belongs to one Clubhouse.", "where": ["create_league", "create_paddock", "create_player_box"]},
@@ -527,9 +527,10 @@
       "db": ["*chat*", "get_unread_mentions", "mark_mention_read", "notify_on_direct_message", "trg_room_reaction_notice", "post_bet_activity_message", "trg_room_bet_taken"],
       "tables": ["clubhouse_channels", "clubhouse_messages", "clubhouse_reactions", "chat_messages", "direct_messages", "league_chat_read_status"],
       "jobs": [],
-      "tests": ["clubhouseChat", "platform: ${name} — composer"],
+      "tests": ["clubhouseChat", "platform: ${name} — composer", "platform: a notice opens the Room"],
       "promises": [
         {"text": "A message reaches others without reloading.", "tests": ["season: a message in the Room"]},
+        {"text": "A notice about a message opens the Room on that message.", "tests": ["platform: a notice opens the Room"]},
         {"text": "Each message shows once.", "tests": ["clubhouseChat: shows a message once"]},
         {"text": "I can delete my own message, and only mine.", "tests": []},
         {"text": "Reactions are saved and shown to others.", "tests": []}
@@ -740,12 +741,12 @@
       "db": ["guard_users_privilege_columns"],
       "tables": [],
       "jobs": [],
-      "tests": ["internal-functions"],
+      "tests": ["internal-functions", "access"],
       "promises": [
-        {"text": "Nobody can change another person's team, captain or picks.", "tests": []},
-        {"text": "Only members can read a Clubhouse's messages and bets.", "tests": []},
-        {"text": "Only I can see my wallet and notices.", "tests": []},
-        {"text": "Nobody can make themselves admin.", "tests": []},
+        {"text": "Nobody can change another person's team, captain, Joker or picks.", "tests": ["access: Ben cannot change", "picks-close: nobody can save or change a pick"]},
+        {"text": "Only members can read a Clubhouse's messages and bets.", "tests": ["access: Clubhouse messages and bets"]},
+        {"text": "Only I can see my wallet and notices.", "tests": ["access: my wallet, its history"]},
+        {"text": "Nobody can make themselves admin.", "tests": ["access: nobody can make"]},
         {"text": "Steps only the server takes, like paying coins or closing an auction, cannot be started from outside.", "tests": ["internal-functions: no person can call one", "internal-functions: no other function"]},
         {"text": "Transfers need a signed-in person.", "tests": ["draft-allocation-e2e: process-transfer endpoint requires auth"]},
         {"text": "Normal use never runs into a refused database call.", "tests": ["season: nothing crashed", "round: nothing crashed"]}
@@ -884,7 +885,7 @@
         {"text": "Nothing sticks out sideways on a phone.", "tests": ["platform: mobile — no horizontal overflow"]},
         {"text": "The menus take me to the right place.", "tests": ["platform: desktop sidebar navigation", "platform: mobile bottom nav navigation"]},
         {"text": "Removing something always asks first.", "tests": ["ConfirmDialog: runs the action only after"]},
-        {"text": "The app also works on an iPhone.", "tests": []}
+        {"text": "The app also works on an iPhone (every browser test runs in Safari's engine once a week).", "tests": ["round: after the last match"]}
       ],
       "rules": [],
       "affects": [],

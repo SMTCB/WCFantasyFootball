@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { scrollInside } from '../lib/scrollInside';
 import { useAuth } from './useAuth';
 
 export function useClubhouseChat(channelId) {
@@ -8,7 +7,6 @@ export function useClubhouseChat(channelId) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const userMetaCache = useRef({});
-  const scrollEndRef = useRef(null);
 
   const resolveUsername = useCallback(async (userId) => {
     if (userMetaCache.current[userId]) return userMetaCache.current[userId];
@@ -86,10 +84,6 @@ export function useClubhouseChat(channelId) {
     return () => { supabase.removeChannel(ch); };
   }, [channelId, fetchMessages, resolveUsername, user?.id]);
 
-  useEffect(() => {
-    scrollInside(scrollEndRef.current);
-  }, [messages]);
-
   const sendMessage = useCallback(async (content) => {
     if (!channelId || !content.trim() || !user?.id) return;
     const { error } = await supabase
@@ -104,5 +98,5 @@ export function useClubhouseChat(channelId) {
     setMessages(prev => prev.filter(m => m.id !== messageId));
   }, []);
 
-  return { messages, loading, sendMessage, deleteMessage, scrollEndRef };
+  return { messages, loading, sendMessage, deleteMessage };
 }

@@ -108,7 +108,7 @@ test.describe('Wallet screen', () => {
   // run order. See e2e/p2p-challenge-lifecycle.spec.js's own balance-
   // isolation note for the same class of hazard.
   test('1.2 mock-payment purchase-coins credits coins with no Stripe configured', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chrome', 'mutates USER_A\'s wallet — runs once only, see comment above');
+    test.skip(testInfo.project.name === 'mobile-chrome', 'mutates USER_A\'s wallet — runs once only, see comment above');
 
     const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     await client.auth.setSession(sessionA);

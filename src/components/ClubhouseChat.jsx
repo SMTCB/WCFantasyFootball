@@ -268,7 +268,9 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
     return () => { cancelled = true; };
   }, [circleId]);
 
-  const { messages, loading, sendMessage, deleteMessage, scrollEndRef } = useClubhouseChat(channelId);
+  const { messages, loading, sendMessage, deleteMessage } = useClubhouseChat(channelId);
+  const scrollEndRef = useRef(null);
+  const heldId = useRef(focusMessageId); // the item a notice opened, until the manager moves or writes
 
   // Full layout: the page lines up with the tabs (anchorRef) once, instantly, and the Room
   // fills exactly the rest of the screen, so the composer sits on the bottom edge
@@ -286,7 +288,7 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
     const yIn = (node) => node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
     const anchor = anchorRef?.current;
     userMoved.current = false;
-    const moved = () => { userMoved.current = true; };
+    const moved = () => { userMoved.current = true; heldId.current = null; };
     main.addEventListener('wheel', moved, { passive: true });
     main.addEventListener('touchmove', moved, { passive: true });
     const measure = () => {
@@ -338,22 +340,22 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
   }, [messages, feed, nameById]);
   const allItems = useMemo(() => [...pinned, ...stream], [pinned, stream]);
 
-  // The hook only scrolls on new chat; also scroll when activity items arrive.
-  useEffect(() => {
-    if (focusMessageId) return;
-    scrollInside(scrollEndRef.current);
-  }, [stream.length, scrollEndRef, focusMessageId]);
+  // Stand on the item a notice opened, otherwise on the newest. A jump, not a glide: Safari
+  // drops a glide when the Room is resized meanwhile, and stayed on the oldest messages.
+  const stand = () => {
+    const item = heldId.current && document.getElementById(`msg-${heldId.current}`);
+    scrollInside(item || scrollEndRef.current, { block: item ? 'center' : 'end', behavior: 'auto' });
+  };
+  useEffect(() => { stand(); }, [stream.length]);
+  // The Room gets its final height after it opens
+  useEffect(() => { if (!userMoved.current) stand(); }, [fillH]);
 
-  // A notice opens the Room on the exact item: scroll to it and light it up briefly.
+  // The item a notice opened lights up briefly.
   useEffect(() => {
-    if (!focusMessageId || loading || !channelId) return;
-    const found = allItems.some(i => i.id === focusMessageId);
-    if (found) {
-      scrollInside(document.getElementById(`msg-${focusMessageId}`), { block: 'center' });
-      setFlashId(focusMessageId);
-    }
+    if (!focusMessageId || messages.length === 0) return;
+    if (allItems.some(i => i.id === focusMessageId)) setFlashId(focusMessageId);
     onFocusDone?.();
-  }, [focusMessageId, loading, channelId, allItems, onFocusDone]);
+  }, [focusMessageId, messages.length, allItems, onFocusDone]);
 
   useEffect(() => {
     if (!flashId) return;
@@ -367,6 +369,7 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
     setSending(true);
     setError('');
     try {
+      heldId.current = null;
       await sendMessage(text.trim());
       setText('');
     } catch (err) {

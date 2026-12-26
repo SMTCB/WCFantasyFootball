@@ -1,8 +1,8 @@
 // Picks close when they should, and stay private until then. Ben picks for a race and answers a league
 // bet on his phone. Ana, the admin of both, cannot see his picks early; Ben cannot change them late,
 // not even with the form already open.
-import { test, expect, devices } from '@playwright/test';
-import { openBrowserFor, requireSettings, signIn } from '../live/people.js';
+import { test, expect } from '@playwright/test';
+import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
 import { answersFor, betCloses, makeBetLeague, makePaddock, raceIsAboutToStart, racePicksFor } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
@@ -16,11 +16,7 @@ test.beforeAll(async ({ browser }, info) => {
     makePaddock('TEST_Paddock', 'TEST_Ana', 'TEST_Ben'),
     makeBetLeague('TEST_Bets', 'TEST_Ana', 'TEST_Ben', BET),
   ]);
-  const { baseURL } = info.project.use;
-  const { defaultBrowserType: _a, ...computer } = devices['Desktop Chrome'];
-  const { defaultBrowserType: _b, ...phone } = devices['Pixel 7'];
-  ana = await openBrowserFor(browser, 'TEST_Ana', { ...computer, baseURL });
-  ben = await openBrowserFor(browser, 'TEST_Ben', { ...phone, baseURL });
+  [ana, ben] = await openAnaAndBen(browser, info);
   await Promise.all([signIn(ana), signIn(ben)]);
 });
 test.afterEach(async ({}, info) => {

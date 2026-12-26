@@ -4,8 +4,8 @@
 // The points below are worked out by hand from the scoring rules, not with the app's own code:
 //   playing 1, an hour or more 1 extra, goal by a forward 4, assist 3, clean sheet for a defender 4,
 //   two saves 1, yellow card -1, red card -3. The captain counts double.
-import { test, expect, devices } from '@playwright/test';
-import { openBrowserFor, requireSettings, signIn } from '../live/people.js';
+import { test, expect } from '@playwright/test';
+import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
 import { deadlinePasses, fullTime, kickOff, leaguePath, putRoundOnTheCalendar, report, settleRound } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
@@ -23,11 +23,7 @@ test.beforeAll(async ({ browser }, info) => {
   requireSettings();
   await putRoundOnTheCalendar();
   league = await leaguePath('TEST_League');
-  const { baseURL } = info.project.use;
-  const { defaultBrowserType: _a, ...computer } = devices['Desktop Chrome'];
-  const { defaultBrowserType: _b, ...phone } = devices['Pixel 7'];
-  ana = await openBrowserFor(browser, 'TEST_Ana', { ...computer, baseURL });
-  ben = await openBrowserFor(browser, 'TEST_Ben', { ...phone, baseURL });
+  [ana, ben] = await openAnaAndBen(browser, info);
 });
 test.afterEach(async ({}, info) => {
   if (info.status === info.expectedStatus) return;

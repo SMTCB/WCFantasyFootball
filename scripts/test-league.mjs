@@ -108,7 +108,7 @@ async function setup() {
     const { user } = await must(`create ${person.username}`, admin.auth.admin.createUser({
       email: person.email, password, email_confirm: true, user_metadata: { username: person.username },
     }));
-    // Production makes this row with a sign-up trigger; the local stack has no trigger.
+    // Signing up makes this row; this gives it the name.
     await must('profile', admin.from('users').upsert({ id: user.id, username: person.username }));
     const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, options);
     await must(`sign in ${person.username}`, client.auth.signInWithPassword({ email: person.email, password }));
