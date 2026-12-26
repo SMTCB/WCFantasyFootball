@@ -190,3 +190,20 @@ export async function lineUp(name) {
   const players = await must('players', db.from('players').select('name').in('id', starting_xi));
   return players.map(p => Number(p.name.match(/\d+$/)[0]));
 }
+
+export const inviteCode = async name => (await stored('clubhouse', 'circles', 'name', name)).invite_code;
+
+/** What someone has, and what every line of their coin history adds up to. */
+export async function coinsOf(name) {
+  const { id } = await stored('person', 'users', 'username', name);
+  const { balance } = await stored('wallet', 'coin_wallets', 'user_id', id);
+  const lines = await must('coin history', db.from('coin_transactions').select('amount').eq('user_id', id));
+  return { balance, history: lines.reduce((sum, l) => sum + l.amount, 0) };
+}
+
+/** Where the link in a password email leads. No mail is sent here, so the link is asked for directly. */
+export async function resetLink(email) {
+  const { properties } = await must('reset link', db.auth.admin.generateLink({ type: 'recovery', email }));
+  const answer = await fetch(properties.action_link, { redirect: 'manual' });
+  return `/${new URL(answer.headers.get('location')).hash}`;
+}

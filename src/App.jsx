@@ -149,8 +149,9 @@ function AppRoutes() {
       {/* Redirect to set-password form when PASSWORD_RECOVERY event fires */}
       <RecoveryRedirect />
 
-      {/* One-time onboarding wizard — only shown after auth is confirmed (U2) */}
-      {showWizard && (!authEnabled || user) && !pathname.startsWith('/dev/') && (
+      {/* One-time onboarding wizard — only shown after auth is confirmed (U2), and not over
+          the set-password form a reset link opens */}
+      {showWizard && (!authEnabled || user) && !/^\/(dev|auth)\b/.test(pathname) && (
         <OnboardingWizard
           onComplete={completeWizard}
           onSkip={skipWizard}

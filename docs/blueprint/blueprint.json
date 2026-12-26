@@ -62,7 +62,7 @@
         {"text": "If the captain does not start, the double goes to the best scorer in the team.", "tests": ["scoring-logic: captain outside the XI"]},
         {"text": "A starter who did not play is replaced by the first bench player who keeps the team valid.", "tests": ["round: after the last match", "scoring-logic: replaces a DNP starter"]},
         {"text": "A round is settled about three hours after the last kick-off and never changes afterwards.", "tests": ["round: a correction that comes too late", "scoring-logic: is false at the final whistle"]},
-        {"text": "Every extra transfer costs the points shown in the market.", "tests": []},
+        {"text": "Every extra transfer costs the points shown in the market.", "tests": ["round: an extra transfer shows", "round: after the last match"]},
         {"text": "If the scoring rules cannot be read, the app still scores the same way.", "tests": [], "issue": "FALLBACK-1"},
         {"text": "Two people with the same team, captain and bench get the same total.", "tests": []}
       ],
@@ -184,7 +184,7 @@
       "rules": [
         {"text": "Budget: 100 million for the whole squad.", "where": ["process-transfer", "leagues"]},
         {"text": "Players are bought and sold at their current price.", "where": ["execute_transfer_atomic"]},
-        {"text": "Free transfers per round: 6 in classic leagues, 3 in draft leagues when the league is made. The league admin can change it.", "where": ["create_league", "league_config"]},
+        {"text": "Free transfers per round: 6 in classic leagues, 3 in draft leagues when the league is made. Only the league admin may change it, and there is no screen for it yet.", "where": ["create_league", "league_config"]},
         {"text": "At most 3 players from one club. In a cup it rises to 4 with 8 clubs left, 5 with 4 left, and no limit with 2 left.", "where": ["get_club_cap"]},
         {"text": "The market closes at the round deadline. It reopens 8 hours after the last kick-off of the round (2 for the match, 6 more to wait).", "where": ["get_transfer_window_status", "league_config"]}
       ],
@@ -319,7 +319,7 @@
         {"text": "Everyone who joined is in the table.", "tests": ["season: both people are in the league table"]},
         {"text": "The table is in the right order after a round.", "tests": ["round: after the last match"]},
         {"text": "Leagues can only be made for tournaments still being played.", "tests": ["newCompetition: waits for the tournaments"]},
-        {"text": "Only the league admin can change its settings.", "tests": []},
+        {"text": "Only the league admin can change its settings.", "tests": ["round: only the league admin"]},
         {"text": "Changing a league setting has the effect it says.", "tests": []},
         {"text": "The number of members follows the league's own limit.", "tests": [], "issue": "LEAGUE-CAP-1"},
         {"text": "The table updates by itself when points change.", "tests": [], "issue": "REALTIME-1"}
@@ -495,7 +495,7 @@
       "promises": [
         {"text": "I can create a Clubhouse.", "tests": ["ClubhouseLobby: creates a Clubhouse"]},
         {"text": "A friend can join with an invite code.", "tests": ["ClubhouseLobby: upper-cases the invite code"]},
-        {"text": "An invite link opens the right Clubhouse after sign-in.", "tests": []},
+        {"text": "An invite link opens the right Clubhouse after sign-in.", "tests": ["newcomer: a newcomer opens"]},
         {"text": "The owner can make someone admin of a competition, and take it back.", "tests": ["admin: circle owner can grant", "admin: circle owner can revoke"]},
         {"text": "Someone who is not the owner cannot.", "tests": ["admin: rejects a circle member who is not"]},
         {"text": "A removed member loses access.", "tests": ["access: someone removed"]}
@@ -708,13 +708,13 @@
       "db": ["handle_new_user", "delete_user_data", "export_user_data"],
       "tables": ["users"],
       "jobs": [],
-      "tests": ["erase-account", "delete-user-data", "auth-screen", "authFlag", "settings-screen", "season: someone who", "season: a wrong password", "season: two people sign in"],
+      "tests": ["newcomer", "erase-account", "delete-user-data", "auth-screen", "authFlag", "settings-screen", "season: someone who", "season: a wrong password", "season: two people sign in"],
       "promises": [
         {"text": "I can sign in with my email and password.", "tests": ["season: two people sign in", "round: Ana and Ben sign in"]},
         {"text": "A wrong password is refused.", "tests": ["season: a wrong password"]},
         {"text": "Without signing in I only get the sign-in page.", "tests": ["season: someone who is not signed in"]},
-        {"text": "I can create an account and get into the app.", "tests": []},
-        {"text": "I can reset a forgotten password.", "tests": []},
+        {"text": "I can create an account and get into the app.", "tests": ["newcomer: a newcomer opens"]},
+        {"text": "I can reset a forgotten password.", "tests": ["newcomer: someone who forgot"]},
         {"text": "I can delete my account and nothing personal stays.", "tests": ["erase-account: the owner erases", "delete-user-data: lets a user erase"]},
         {"text": "Nobody can delete someone else's account.", "tests": ["erase-account: refuses a caller", "delete-user-data: refuses a member"]},
         {"text": "I can download my data.", "tests": [], "issue": "GDPR-2"}
