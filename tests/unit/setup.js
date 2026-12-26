@@ -1,70 +1,30 @@
 /**
- * Test harness setup — B2 / TEST-1
+ * Loads an empty Postgres with production's database functions and rules, plus the test data.
+ * GitHub's Unit Tests job uses it too.
  *
- * Loads the schema and seed into the local ephemeral Postgres.
- * Called by `npm run test:unit` before any test files run.
- *
- * Usage:
- *   node tests/unit/setup.js          # schema-load + seed
- *   node tests/unit/setup.js --seed   # seed only (schema already loaded)
+ *   node tests/unit/setup.js          # everything
+ *   node tests/unit/setup.js --seed   # the test data only
  */
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
-import { readFileSync, existsSync } from 'node:fs';
-import pg from 'pg';
+const DB_URL = process.env.TEST_DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/postgres';
 
-const { Client } = pg;
-
-const DB_URL =
-  process.env.TEST_DATABASE_URL ||
-  'postgresql://postgres:postgres@localhost:5432/postgres';
-
-const BOOTSTRAP_PATH = 'tests/unit/bootstrap.sql';
-const SCHEMA_PATH = 'supabase/schema.sql';
-const SEED_PATH = 'tests/unit/seed.sql';
-
-async function run() {
-  const seedOnly = process.argv.includes('--seed');
-
-  const client = new Client({ connectionString: DB_URL });
-  await client.connect();
-
-  try {
-    if (!seedOnly) {
-      if (!existsSync(SCHEMA_PATH)) {
-        console.error(
-          `❌  ${SCHEMA_PATH} not found.\n` +
-          '   Run Phase A1 first: pg_dump --schema-only prod > supabase/schema.sql\n' +
-          '   Or use `npx supabase start` and run against the local Supabase stack.'
-        );
-        process.exit(1);
-      }
-
-      console.log('Loading auth stub…');
-      const bootstrap = readFileSync(BOOTSTRAP_PATH, 'utf8');
-      await client.query(bootstrap);
-      console.log('✅  Auth stub loaded');
-
-      console.log('Loading schema…');
-      const schema = readFileSync(SCHEMA_PATH, 'utf8');
-      await client.query(schema);
-      console.log('✅  Schema loaded');
-    }
-
-    // schema.sql (a pg_dump artifact) sets search_path='' for the session and
-    // never restores it, so unqualified table names below would fail to resolve.
-    await client.query("SET search_path TO 'public'");
-
-    console.log('Loading seed…');
-    const seed = readFileSync(SEED_PATH, 'utf8');
-    await client.query(seed);
-    console.log('✅  Seed loaded');
-
-  } finally {
-    await client.end();
+function load(file, { strict }) {
+  const { status, stderr } = spawnSync('psql', [DB_URL, '-q', '-o', '/dev/null', '-v', `ON_ERROR_STOP=${strict ? 1 : 0}`, '-f', file], { encoding: 'utf8' });
+  const errors = (stderr ?? 'psql could not start').split('\n').filter(line => line.includes('ERROR'));
+  if (status !== 0) {
+    console.error(`❌  ${file} did not load\n${errors.join('\n') || stderr}`);
+    process.exit(1);
   }
+  console.log(`✅  ${file}${errors.length ? ` (${errors.length} statements need Supabase itself and were skipped)` : ''}`);
 }
 
-run().catch((err) => {
-  console.error('Setup failed:', err.message);
-  process.exit(1);
-});
+if (!process.argv.includes('--seed')) {
+  load('tests/unit/bootstrap.sql', { strict: false });
+  load('supabase/schema.sql', { strict: false }); // plain Postgres has no pg_cron, vault or realtime
+  // The snapshot predates these. The list lives in the browser tests' script, which would run if imported.
+  const list = readFileSync('scripts/e2e-local.mjs', 'utf8').split('const PENDING_MIGRATIONS = [')[1].split('\n];')[0];
+  for (const [, name] of list.matchAll(/^ *'([^']+\.sql)'/gm)) load(`supabase/migrations/${name}`, { strict: true });
+}
+load('tests/unit/seed.sql', { strict: true });

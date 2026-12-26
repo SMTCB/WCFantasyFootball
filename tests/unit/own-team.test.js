@@ -2,14 +2,12 @@
  * A person changes their own team only the way the app does (migration 332).
  *
  * Every write goes through the access rules, as the owner of the team: this is what stops
- * someone who skips the app's own screens. schema.sql predates the migration.
+ * someone who skips the app's own screens.
  */
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { getClient, closeClient, beginTx, rollbackTx, query, queryOne, as } from './helpers.js';
 
-const MIGRATION = readFileSync('supabase/migrations/332_own_team_follows_the_rules.sql', 'utf8');
 const ANA = 'aaaaaaaa-0000-4000-a000-000000000001'; // seed.sql
 const BEN = 'aaaaaaaa-0000-4000-a000-000000000002';
 const TEAM = 'cccccccc-0000-4000-c000-000000000001';
@@ -41,7 +39,6 @@ describe('a person and their own team', () => {
   after(async () => { await closeClient(); });
   beforeEach(async () => {
     await beginTx();
-    await query(MIGRATION);
     ({ players: xi } = await queryOne(`SELECT players FROM squads WHERE id = '${TEAM}'`));
     bench = (await query('SELECT id FROM players WHERE id <> ALL($1) ORDER BY id LIMIT 2', [xi])).map(p => p.id);
     team = [...xi, ...bench];

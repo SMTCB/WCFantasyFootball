@@ -138,6 +138,7 @@
         {"text": "A player whose match has started cannot be made captain.", "tests": ["round: at kick-off the market shuts"]},
         {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player"]},
         {"text": "A player taken off during their match cannot come back that round.", "tests": ["lineup: locks a player subbed out"]},
+        {"text": "Benching a player costs only the points that player had.", "tests": ["lineup: benching a player costs only"]},
         {"text": "Only valid formations are accepted.", "tests": ["formations: accepts a normal 4-4-2", "formations: rejects a second goalkeeper"]},
         {"text": "The team and captain I had when the round ended are the ones that are scored, substitutions included, whatever I pick for the next round.", "tests": ["round: after the last match", "round: a player whose match is still to come"]},
         {"text": "Injured or suspended players are marked.", "tests": []}
@@ -314,7 +315,7 @@
       "jobs": [],
       "tests": ["newCompetition", "season", "platform: shows League heading"],
       "promises": [
-        {"text": "I can create a league and invite people.", "tests": ["season: Ana makes a league"]},
+        {"text": "I can create a league and invite people.", "tests": ["newcomer: on a slow connection", "season: Ana makes a league"]},
         {"text": "A friend can find the league and join it.", "tests": ["season: Ben finds the league"]},
         {"text": "Everyone who joined is in the table.", "tests": ["season: both people are in the league table"]},
         {"text": "The table is in the right order after a round.", "tests": ["round: after the last match"]},
@@ -558,7 +559,7 @@
       "db": ["*p2p*", "*challenges", "*bet_invite*", "get_clubhouse_bets", "declare_*", "confirm_freeform_result", "dispute_*", "arbitrate_*", "settle_*", "auto_close_expired_bets", "auto_void_*", "finalize_declared_bets", "submit_bet_answer"],
       "tables": ["p2p_*"],
       "jobs": ["auto-close-expired-p2p-bets", "auto-void-*", "expire-p2p-challenges", "finalize-declared-p2p-bets", "resolve-p2p-challenges"],
-      "tests": ["p2p-challenges", "p2p-challenge-lifecycle", "challenge-screen"],
+      "tests": ["group-bets", "p2p-challenges", "p2p-challenge-lifecycle", "challenge-screen"],
       "promises": [
         {"text": "I can offer a bet, a friend can take it, and the winner is paid.", "tests": ["season: a bet is offered", "p2p-challenges: confirm: non-proposer confirms"]},
         {"text": "A tie gives both people their coins back.", "tests": ["p2p-challenges: tie: both stakes", "p2p-challenge-lifecycle: 4.1 create"]},
@@ -566,8 +567,8 @@
         {"text": "I cannot confirm my own claim that I won.", "tests": ["p2p-challenges: confirm: CANNOT_CONFIRM_OWN"]},
         {"text": "A dispute goes to the Clubhouse owner, who decides.", "tests": ["p2p-challenges: dispute: non-proposer", "p2p-challenges: arbitrate: circle owner resolves"]},
         {"text": "Nobody outside a bet can settle it.", "tests": ["p2p-challenge-lifecycle: 4.2 non-participant", "p2p-challenges: confirm: NOT_PARTICIPANT"]},
-        {"text": "Group bets: everyone who was right shares the pot.", "tests": []},
-        {"text": "A bet nobody settles gives the coins back in the end.", "tests": []},
+        {"text": "Group bets: everyone who was right shares the pot.", "tests": ["group-bets: everyone who was right"]},
+        {"text": "A bet nobody settles gives the coins back in the end.", "tests": ["group-bets: a bet with no result", "group-bets: an objection nobody"]},
         {"text": "Round-total duels are paid by themselves after the round.", "tests": ["p2p-challenges: win/loss: winner nets"]}
       ],
       "rules": [

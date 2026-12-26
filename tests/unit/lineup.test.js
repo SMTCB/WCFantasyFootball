@@ -115,7 +115,7 @@ describe('set_lineup', () => {
   });
 
   // ── 3. Point recompute — deduction on subbing out a scored starter ─────────
-  it('deducts points when subbing out a starter who already has recorded stats', async () => {
+  it('benching a player costs only that player\'s own points, whatever else is in the round total', async () => {
     // See HARNESS LIMITATION note at the top of this file.
     await query(`ALTER TABLE fantasy_points DROP CONSTRAINT fantasy_points_matchday_id_format`);
 
@@ -135,7 +135,7 @@ describe('set_lineup', () => {
     }
 
     // Pre-existing round total (as if the round had already been scored once).
-    // Chosen higher than the recomputed new total so a positive deduction results.
+    // Higher than the players add up to, as with a chip: that part must stay (migration 316).
     await query(`
       INSERT INTO fantasy_points (squad_id, matchday_id, player_id, total)
       VALUES ($1, $2, NULL, 30)
@@ -146,8 +146,6 @@ describe('set_lineup', () => {
     `, [SAFE_BENCH, SQUAD_A]);
 
     // Swap out test-mid-fra-01 (2 pts, non-captain) for the bench player (no stats, 0 pts).
-    // New total = (9 non-captain starters * 2) + (captain 2 * mult 2) + (bench 0) = 18 + 4 = 22.
-    // Deduction = old(30) - new(22) = 8.
     const result = await callRpc('set_lineup', {
       p_squad_id:   SQUAD_A,
       p_player_out: 'test-mid-fra-01',
@@ -155,13 +153,12 @@ describe('set_lineup', () => {
     }, { actingUserId: USER_A });
 
     assert.equal(result?.ok, true, `Expected success, got: ${JSON.stringify(result)}`);
-    assert.equal(result?.deduction, 8,
-      `Expected deduction of 8 (30 - 22), got: ${JSON.stringify(result)}`);
+    assert.equal(result?.deduction, 2, `Expected a deduction of 2, got: ${JSON.stringify(result)}`);
 
     const fp = await queryOne(`
       SELECT total FROM fantasy_points
       WHERE squad_id = $1 AND matchday_id = $2 AND player_id IS NULL
     `, [SQUAD_A, MATCHDAY]);
-    assert.equal(Number(fp.total), 22, 'Stored fantasy_points.total should be updated to the new total');
+    assert.equal(Number(fp.total), 28, 'the round total moves by the same 2 points');
   });
 });
