@@ -24,8 +24,8 @@ test.describe.configure({ retries: 0 });
 // project sequence (fullyParallel:false means both run against the SAME
 // local DB; desktop-chrome always scores round 2 first, which without a
 // reset leaves mobile-chrome's identical pass looking at an
-// already-`is_scored` race — its SCORE RACE button then renders as "✓
-// ALREADY SCORED" and the locator in SUITE 4 never finds it). trophy_ledger
+// already-`is_scored` race — its SCORE RACE button then renders as "SCORE
+// AGAIN" and the locator in SUITE 4 never finds it). trophy_ledger
 // has no client-writable policy at all (writes only via SECURITY DEFINER
 // RPCs / service role), so an admin-authenticated client can't do this
 // reset on its own. Gracefully no-ops if unset (e.g. spec run directly
@@ -239,7 +239,7 @@ test.describe('F1 admin — save result and score race', () => {
     const scoreBtn = page.getByRole('button', { name: /SCORE RACE/i });
     await expect(scoreBtn).toBeEnabled({ timeout: 10000 });
     await scoreBtn.click();
-    await expect(page.getByRole('button', { name: /ALREADY SCORED/i })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('button', { name: /SCORE AGAIN/i })).toBeVisible({ timeout: 20000 });
 
     const { data: score, error } = await supaA
       .from('f1_scores')

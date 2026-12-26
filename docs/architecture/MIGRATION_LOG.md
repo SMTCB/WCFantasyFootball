@@ -267,6 +267,10 @@ Always create a new file — never modify existing migrations.
 | 341 | `341_tennis_season_total.sql` | `tennis_season_points(year)`: every Slam, best four Masters, ATP Finals. `get_player_box_leaderboard` and the trophy job use it. |
 | 342 | `342_f1_season_bet_points.sql` | `score_f1_season(season)` and a trigger on `f1_year_results`: season bets score 200/100 once the bets are locked. Skips `is_override` rows. |
 | 343 | `343_season_trophies_on.sql` | Switches the daily `award-season-trophies` job on. Deploy the function first. |
+| 344 | `344_transfers_in_one_go.sql` | `execute_transfers_atomic`: a whole basket of transfers in one call, all or nothing. |
+| 345 | `345_atp_finals_knockout_order.sql` | `submit_atp_finals_knockout_picks`: the semi-finals can be picked before the final's players are known. |
+| 346 | `346_seasons_after_2026.sql` | `current_season(sport)`; F1 and tennis groups play the season of their year, no default says 2026. |
+| 347 | `347_ace_cards_on_joining.sql` | Trigger on `player_box_members`: joining a tennis group gives the four Ace Cards of its season, and the people already in one get theirs. |
 
 **Next migration**: `344_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 

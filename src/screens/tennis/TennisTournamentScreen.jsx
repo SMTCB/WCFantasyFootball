@@ -23,7 +23,7 @@ export default function TennisTournamentScreen() {
   const { user } = useAuth();
   const now = useNow();
   const {
-    tournament, players, roster, captain, aceCards, survivingPlayers,
+    tournament, players, roster, captain, aceCards,
     loading, error, submitRoster, setQfCaptain,
   } = useTennisTournament(id);
 
@@ -271,7 +271,7 @@ export default function TennisTournamentScreen() {
   const stillIn = rows.filter(r => !r.eliminated).length;
   const aceInfo = usedHere ? ACE_CARD_INFO[usedHere] : null;
   const head = isQf ? 'Captain window open' : isDone ? 'Final' : t.status === 'roster_open' ? 'Squads locked' : 'In play';
-  const surviving = survivingPlayers.map(pid => byId.get(pid)).filter(Boolean);
+  const surviving = squad.filter(p => !p.eliminated);
 
   return (
     <div className="ten-screen">

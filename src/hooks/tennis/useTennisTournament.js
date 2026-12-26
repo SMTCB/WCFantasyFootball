@@ -58,7 +58,6 @@ export function useTennisTournament(tournamentId) {
     roster: data?.roster ?? null,
     captain: data?.captain ?? null,
     aceCards: data?.ace_cards ?? [],
-    survivingPlayers: data?.surviving_players ?? [],
     score: data?.score ?? null,
     loading,
     error,

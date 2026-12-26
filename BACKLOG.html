@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>88</strong><span>open</span></div>
+      <div class="total-pill"><strong>89</strong><span>open</span></div>
       <div class="total-pill"><strong>3</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (44)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (45)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">88</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">89</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">3</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">44</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">45</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -327,17 +327,17 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="f1-score-1 round 14 (dutch gp) is scored on the podium only; add dnf, team and special, then re-score rounds 14 to 22 were scored on 2026-11-22 (approved). only round 14 had picks (3): the podium points are in (24, 14 and 9) and the event_win trophy went to the 24-point player; the trophy cannot change, because no dnf, team or special answer can lift another player past them. the dnf drivers, team with most points and the pit-stop special answer are not entered (openf1 does not fill them), so those 3 players are missing up to 15 points. **fix:** in `/f1/:id/admin` for round 14 enter the dnf drivers, the team and the special answer, save result, then score race again (the score is an upsert, safe to repeat). rounds 15 to 22 have no picks, so nothing is missing there. next race, round 23, is 29 nov: its dnf, team and special need typing the same way after the race. open backlog — prioritised p1 — high" style="--tab-color:#b23b3b" tabindex="0">
+      <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="f1-score-1 round 14 (dutch gp) is scored on the podium only; add who did not finish, the top team and the special answer, then score again three people picked that race and miss up to 15 points each. the admin page had no field for who did not finish and refused to score a race twice, so this could not be done; both work since 2026-12-26. open the f1 admin page, choose round 14, fill in the three, save result, then score again. the trophy does not change: no answer can lift another player past the winner. rounds 15 to 24 have no picks, so nothing is missing there. open backlog — prioritised p1 — high" style="--tab-color:#b23b3b" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-other">DATA</span></div>
-        <h3 class="card-title">Round 14 (Dutch GP) is scored on the podium only; add DNF, team and special, then re-score</h3>
-        <p class="card-summary">Rounds 14 to 22 were scored on 2026-11-22 (approved). Only round 14 had picks (3): the podium points are in (24, 14 and 9) and the event_win trophy went to the 24-point player; the trophy cannot change, because no DNF, team or special answer can lift another player past them. The DNF drivers, team with most points and the pit-stop special answer are not entered (OpenF1 does not fill them), so those 3 players are missing up to 15 points. <strong>Fix:</strong> in <code>/f1/:id/admin</code> for round 14 enter the DNF drivers, the team and the special answer, SAVE RESULT, then SCORE RACE again (the score is an upsert, safe to repeat). Rounds 15 to 22 have no picks, so nothing is missing there. Next race, round 23, is 29 Nov: its DNF, team and special need typing the same way after the race.</p>
-        <div class="card-foot"><span class="foot-id">F1-SCORE-1</span><span class="foot-effort">~15 min by a Paddock admin, no approval needed</span></div>
+        <h3 class="card-title">Round 14 (Dutch GP) is scored on the podium only; add who did not finish, the top team and the special answer, then score again</h3>
+        <p class="card-summary">Three people picked that race and miss up to 15 points each. The admin page had no field for who did not finish and refused to score a race twice, so this could not be done; both work since 2026-12-26. Open the F1 admin page, choose round 14, fill in the three, Save result, then Score again. The trophy does not change: no answer can lift another player past the winner. Rounds 15 to 24 have no picks, so nothing is missing there.</p>
+        <div class="card-foot"><span class="foot-id">F1-SCORE-1</span><span class="foot-effort">~15 min by the app admin, no approval needed</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-other">DATA</span></div>
-      <h2 class="drawer-title">Round 14 (Dutch GP) is scored on the podium only; add DNF, team and special, then re-score</h2>
+      <h2 class="drawer-title">Round 14 (Dutch GP) is scored on the podium only; add who did not finish, the top team and the special answer, then score again</h2>
       <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Round 14 (Dutch GP) is scored on the podium only; add DNF, team and special, then re-score</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Rounds 14 to 22 were scored on 2026-11-22 (approved). Only round 14 had picks (3): the podium points are in (24, 14 and 9) and the event_win trophy went to the 24-point player; the trophy cannot change, because no DNF, team or special answer can lift another player past them. The DNF drivers, team with most points and the pit-stop special answer are not entered (OpenF1 does not fill them), so those 3 players are missing up to 15 points. <strong>Fix:</strong> in <code>/f1/:id/admin</code> for round 14 enter the DNF drivers, the team and the special answer, SAVE RESULT, then SCORE RACE again (the score is an upsert, safe to repeat). Rounds 15 to 22 have no picks, so nothing is missing there. Next race, round 23, is 29 Nov: its DNF, team and special need typing the same way after the race.</p></dd></div>
+        <div class="field"><dt>Description</dt><dd><p>Round 14 (Dutch GP) is scored on the podium only; add who did not finish, the top team and the special answer, then score again</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Three people picked that race and miss up to 15 points each. The admin page had no field for who did not finish and refused to score a race twice, so this could not be done; both work since 2026-12-26. Open the F1 admin page, choose round 14, fill in the three, Save result, then Score again. The trophy does not change: no answer can lift another player past the winner. Rounds 15 to 24 have no picks, so nothing is missing there.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P1 — HIGH</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
@@ -431,7 +431,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">44</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">45</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1023,6 +1023,23 @@
       </dl></template>
       </article>
 
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-stuck-1 a tennis tournament nobody picked a squad for stays &quot;in play&quot; for ever found 2026-12-26: the us open of 2026 is over since september and still shows as in play. `score-tennis-tournament` stops at &quot;no rosters to score&quot; before it marks the tournament completed, and the daily sweep relies on it for that. mark it completed first. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">A tennis tournament nobody picked a squad for stays "in play" for ever</h3>
+        <p class="card-summary">Found 2026-12-26: the US Open of 2026 is over since September and still shows as in play. <code>score-tennis-tournament</code> stops at "No rosters to score" before it marks the tournament completed, and the daily sweep relies on it for that. Mark it completed first.</p>
+        <div class="card-foot"><span class="foot-id">TEN-STUCK-1</span><span class="foot-effort">~30 min, plus a function deploy (approval needed)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">A tennis tournament nobody picked a squad for stays "in play" for ever</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>A tennis tournament nobody picked a squad for stays "in play" for ever</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26: the US Open of 2026 is over since September and still shows as in play. <code>score-tennis-tournament</code> stops at "No rosters to score" before it marks the tournament completed, and the daily sweep relies on it for that. Mark it completed first.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="data-pts-1 stored league points differ from a recalculation in one pilot league found 2026-11-29. nine members of one league have stored totals 4 to 8 points below what a recalculation gives. the cause has not been looked into. show the affected rows before any write. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-other">DATA</span></div>
         <h3 class="card-title">Stored league points differ from a recalculation in one pilot league</h3>
@@ -1108,34 +1125,34 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="perf-stats-1 player match stats are slow to read when the site is busy found 2026-12-26 by the live battery. `player_match_stats` has no index that starts with `player_id`, although most screens look players up by it, and it has two identical unique indexes on `(fixture_id, player_id)`. the slowest reads took 6 s of the 8 s allowed; past that the screen gets an error. add the index, drop the copy, measure before and after. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="perf-stats-1 the live server stands still for about a minute, a few times a day found 2026-12-26 by the live battery. four times in 24 hours every call took seconds instead of 0.1 s, up to 21 s, and a timed job could not start; reads over 8 s give the screen an error. it is the whole server (the smallest size there is), not one query: the reads that timed out (`player_match_stats`) take 7 ms otherwise, so an index does not solve it. what helps: fewer calls (a league page asks the same things two or three times), or a bigger server (costs money, not now). two identical unique indexes on `player_match_stats` can go in some later migration. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">Player match stats are slow to read when the site is busy</h3>
-        <p class="card-summary">Found 2026-12-26 by the live battery. <code>player_match_stats</code> has no index that starts with <code>player_id</code>, although most screens look players up by it, and it has two identical unique indexes on <code>(fixture_id, player_id)</code>. The slowest reads took 6 s of the 8 s allowed; past that the screen gets an error. Add the index, drop the copy, measure before and after.</p>
-        <div class="card-foot"><span class="foot-id">PERF-STATS-1</span><span class="foot-effort">~1 h plus a migration (approval needed)</span></div>
+        <h3 class="card-title">The live server stands still for about a minute, a few times a day</h3>
+        <p class="card-summary">Found 2026-12-26 by the live battery. Four times in 24 hours every call took seconds instead of 0.1 s, up to 21 s, and a timed job could not start; reads over 8 s give the screen an error. It is the whole server (the smallest size there is), not one query: the reads that timed out (<code>player_match_stats</code>) take 7 ms otherwise, so an index does not solve it. What helps: fewer calls (a league page asks the same things two or three times), or a bigger server (costs money, not now). Two identical unique indexes on <code>player_match_stats</code> can go in some later migration.</p>
+        <div class="card-foot"><span class="foot-id">PERF-STATS-1</span><span class="foot-effort">to be decided</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">Player match stats are slow to read when the site is busy</h2>
+      <h2 class="drawer-title">The live server stands still for about a minute, a few times a day</h2>
       <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Player match stats are slow to read when the site is busy</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 by the live battery. <code>player_match_stats</code> has no index that starts with <code>player_id</code>, although most screens look players up by it, and it has two identical unique indexes on <code>(fixture_id, player_id)</code>. The slowest reads took 6 s of the 8 s allowed; past that the screen gets an error. Add the index, drop the copy, measure before and after.</p></dd></div>
+        <div class="field"><dt>Description</dt><dd><p>The live server stands still for about a minute, a few times a day</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 by the live battery. Four times in 24 hours every call took seconds instead of 0.1 s, up to 21 s, and a timed job could not start; reads over 8 s give the screen an error. It is the whole server (the smallest size there is), not one query: the reads that timed out (<code>player_match_stats</code>) take 7 ms otherwise, so an index does not solve it. What helps: fewer calls (a league page asks the same things two or three times), or a bigger server (costs money, not now). Two identical unique indexes on <code>player_match_stats</code> can go in some later migration.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-live-2 real-login scenarios still missing updated 2026-12-26, plan agreed with the owner. one at a time, each proven by breaking the feature. done: a full round with points, sign-up, chips, a draft (`e2e/season`). next: f1, tennis. those with made-up results run on the throwaway database, never on production. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">Real-login scenarios still missing</h3>
-        <p class="card-summary">Updated 2026-12-26, plan agreed with the owner. One at a time, each proven by breaking the feature. Done: a full round with points, sign-up, chips, a draft (<code>e2e/season</code>). Next: F1, tennis. Those with made-up results run on the throwaway database, never on production.</p>
-        <div class="card-foot"><span class="foot-id">TEST-LIVE-2</span><span class="foot-effort">~2 d</span></div>
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="f1-question-1 some old races show a special question that does not fit its answers found 2026-12-26. rounds 10, 11 and 13 of 2026 ask for a time gap or a number, while the picks and the answer are drivers or teams. the points are right; only the text in the report is wrong. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-other">DATA</span></div>
+        <h3 class="card-title">Some old races show a special question that does not fit its answers</h3>
+        <p class="card-summary">Found 2026-12-26. Rounds 10, 11 and 13 of 2026 ask for a time gap or a number, while the picks and the answer are drivers or teams. The points are right; only the text in the report is wrong.</p>
+        <div class="card-foot"><span class="foot-id">F1-QUESTION-1</span><span class="foot-effort">XS, one data change (approval needed)</span></div>
         <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">Real-login scenarios still missing</h2>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-other">DATA</span></div>
+      <h2 class="drawer-title">Some old races show a special question that does not fit its answers</h2>
       <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Real-login scenarios still missing</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Updated 2026-12-26, plan agreed with the owner. One at a time, each proven by breaking the feature. Done: a full round with points, sign-up, chips, a draft (<code>e2e/season</code>). Next: F1, tennis. Those with made-up results run on the throwaway database, never on production.</p></dd></div>
+        <div class="field"><dt>Description</dt><dd><p>Some old races show a special question that does not fit its answers</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. Rounds 10, 11 and 13 of 2026 ask for a time gap or a number, while the picks and the answer are drivers or teams. The points are right; only the text in the report is wrong.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
