@@ -6,7 +6,7 @@
 //   two saves 1, yellow card -1, red card -3. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { deadlinePasses, fullTime, kickOff, leaguePath, putRoundOnTheCalendar, report, settleRound } from './football.js';
+import { deadlinePasses, fullTime, kickOff, leaguePath, lineUp, nextRoundOpens, putRoundOnTheCalendar, report, settleRound, signedIn } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -129,6 +129,33 @@ test('a goal by the captain shows up on both screens when they look again', asyn
   await expectTable(ana, [['TEST_Ben', 13, 13], ['You', 2, 2]]);
 });
 
+test('while matches are on, Ben cannot rewrite his line-up or his transfers around the app', async () => {
+  const { client, id } = await signedIn('TEST_Ben');
+  const team = async () => (await client.from('squads').select('*').match({ user_id: id, league_id: league.split('/').pop().split('?')[0] }).single()).data;
+  const before = await team();
+  const bench = before.players.filter(p => !before.starting_xi.includes(p));
+  expect(bench).toHaveLength(4);
+  for (const cheat of [
+    { starting_xi: [...before.starting_xi.slice(0, 10), bench[0]] },
+    { penalty_transfers: {}, initial_build_complete: false },
+    { lineup_locks: {}, budget_remaining: 100 },
+  ]) {
+    const { error } = await client.from('squads').update(cheat).eq('id', before.id);
+    expect(error, `refused: ${Object.keys(cheat)}`).not.toBeNull();
+  }
+  await client.from('squads').delete().eq('id', before.id);
+  expect(await team()).toEqual(before);
+});
+
+test('a player whose match is still to come can be brought in', async () => {
+  await open(ana, 'My team');
+  await onThePitch(ana, 21).click();
+  await ana.page.getByRole('button', { name: 'Sub out' }).click();
+  await onThePitch(ana, 38).click();
+  await expect.poll(async () => (await lineUp('TEST_Ana')).includes(38)).toBe(true);
+  expect(await lineUp('TEST_Ana')).not.toContain(21);
+});
+
 test('after the last match the round is settled with the right points', async () => {
   for (const match of ['EF', 'AB', 'CD', 'GH', 'IJ']) await fullTime(match);
   const everybody = () => full;
@@ -138,25 +165,29 @@ test('after the last match the round is settled with the right points', async ()
     10: { ...full, saves: 4 }, 19: { ...full, goals: 2 }, 27: { minutes_played: 30, assists: 1 },
   })[n] ?? full);
   await report('GH', n => ({ 36: {}, 28: { ...full, goals: 1, red_cards: 1 } })[n] ?? full);
-  await report('IJ', n => ({ 55: {}, 63: { ...full, clean_sheet: true } })[n] ?? full);
+  await report('IJ', n => ({ 55: {}, 63: { ...full, clean_sheet: true }, 38: { ...full, goals: 1 } })[n] ?? full);
+  await nextRoundOpens();
+  await open(ana, 'My team');
+  await makeCaptain(ana, 56); // for the next round
   await settleRound();
 
   // Ben: captain 19 (2 + 8) x 2 = 20, keeper 10 with four saves 4, 63 with a clean sheet 6, 72 booked 1,
   // and 73, 81, 82, 45, 46 and 54 with 2 each = 12. 36 did not play, nor did 55, the first on his bench,
   // so 27 comes in: half an hour and an assist, 4. Together 47.
-  // Ana: captain 28 scored and was sent off (2 + 4 - 3) x 2 = 6, ten others 2 each = 20. Together 26.
+  // Ana: captain 28 scored and was sent off (2 + 4 - 3) x 2 = 6, the substitute 38 scored 6, nine others
+  // 2 each = 18. Together 30. Her captain for the next round, 56, does not count double yet.
   await open(ben, 'My team');
   await expect(pointsThisWeek(ben)).toHaveText('47');
   for (const p of [ana, ben]) {
     await openWeekTable(p);
-    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 47, 47], [p === ana ? 'You' : 'TEST_Ana', 26, 26]]);
+    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 47, 47], [p === ana ? 'You' : 'TEST_Ana', 30, 30]]);
   }
 });
 
 test('a correction that comes too late no longer changes the table', async () => {
   await report('EF', n => ({ 10: { ...full, saves: 4 }, 19: { ...full, goals: 5 }, 27: { minutes_played: 30, assists: 1 } })[n] ?? full);
   await openWeekTable(ana);
-  await expectTable(ana, [['TEST_Ben', 47, 47], ['You', 26, 26]]);
+  await expectTable(ana, [['TEST_Ben', 47, 47], ['You', 30, 30]]);
 });
 
 test('nothing crashed and no database call was refused along the way', async () => {
