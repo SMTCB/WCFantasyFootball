@@ -1,7 +1,7 @@
 // Formula 1 season bets get their points by themselves when a result is saved.
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { getClient, closeClient, beginTx, rollbackTx, query, queryOne } from './helpers.js';
+import { getClient, closeClient, beginTx, rollbackTx, query } from './helpers.js';
 import { SEASON_BETS, seasonBetPoints } from '../../src/lib/f1/season-bets.js';
 
 const A = 'aaaaaaaa-0000-4000-a000-000000000001';
