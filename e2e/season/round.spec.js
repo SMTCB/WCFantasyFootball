@@ -224,6 +224,29 @@ test('a bet on a match cannot stay open after kick-off', async () => {
   await expect(shown(ana.page.getByText(/^✓ "Seed FC A vs Seed FC B" created with 3 options/))).toBeVisible();
 });
 
+test('a bet on the whole round closes before its first match', async () => {
+  await ana.page.goto(`${league}?tab=commissioner`);
+  const shown = locator => locator.filter({ visible: true }).first();
+  await shown(ana.page.getByText(/^PLAYER/i)).click();
+  await shown(ana.page.getByText('Top Scorer', { exact: true })).click();
+  const [first, last, picks] = ['First match', 'Last match', 'Picks close'].map(name => shown(ana.page.getByLabel(name)));
+  await expect(first).not.toHaveValue('');
+  const close = await picks.inputValue();
+  for (const n of [9, 18]) await shown(ana.page.getByRole('button', { name: new RegExp(`Seed EPL Player ${n}\\b`) })).click();
+  const create = shown(ana.page.getByRole('button', { name: /^CREATE BET/ }));
+  await expect(create).toBeEnabled();
+
+  await picks.fill(await last.inputValue().then(at => at.replace(/^\d{4}/, year => String(Number(year) + 1))));
+  await expect(shown(ana.page.getByText(/Picks must close before the first match/))).toBeVisible();
+  await expect(create).toBeDisabled();
+  await picks.fill('2020-01-01T12:00');
+  await create.click();
+  await expect(shown(ana.page.getByText(/Picks would already be closed/))).toBeVisible();
+  await picks.fill(close);
+  await create.click();
+  await expect(shown(ana.page.getByText(/^✓ "Top Scorer" created with 2 options/))).toBeVisible();
+});
+
 test('the league admin makes the calendar for the duels', async () => {
   await makeDuelLeague('TEST_DuelLeague', 'TEST_Ana', 'TEST_Ben');
   duels = await leaguePath('TEST_DuelLeague');

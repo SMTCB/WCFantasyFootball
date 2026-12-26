@@ -187,6 +187,30 @@ test.describe('Tennis roster submission', () => {
     expect(roster?.tier4b_player_id).toBe(idByName.get('Roster T4 Beta'));
     console.log('✅ 7-slot roster saved and verified in tennis_rosters');
   });
+
+  test('2.2 when the countdown has ended, the squad can be seen but not changed', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile-chrome', 'changes the shared tournament row');
+    test.skip(!serviceSupabase, 'needs E2E_LOCAL_SERVICE_ROLE_KEY');
+    const lockAt = async roster_lock_at => {
+      const { error } = await serviceSupabase.from('tennis_tournaments').update({ roster_lock_at }).eq('id', TOURN_ROSTER_OPEN);
+      expect(error).toBeNull();
+    };
+    try {
+      await injectSession(page, sessionA);
+      await lockAt(new Date(Date.now() + 3_600_000).toISOString());
+      await page.goto(`/tennis/tournament/${TOURN_ROSTER_OPEN}`);
+      await expect(page.getByRole('button', { name: /Lock squad|Update squad/i })).toBeVisible();
+
+      await lockAt(new Date(Date.now() - 60_000).toISOString());
+      await page.reload();
+      await expect(page.getByText('Squads locked')).toBeVisible();
+      await expect(page.getByText('Roster T1 Alpha').filter({ visible: true }).first()).toBeVisible();
+      await expect(page.getByRole('button', { name: /Lock squad|Update squad/i })).toHaveCount(0);
+      await expect(page.getByRole('checkbox')).toHaveCount(0);
+    } finally {
+      await lockAt(null);
+    }
+  });
 });
 
 // ══════════════════════════════════════════════════════════════════════════════

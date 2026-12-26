@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from '../hooks/useLiveUpdates';
 import { ClubhouseNotifContext } from './ClubhouseNotifContext';
 
 export function ClubhouseNotifProvider({ children }) {
@@ -33,24 +34,7 @@ export function ClubhouseNotifProvider({ children }) {
 
   useEffect(() => { fetchCount(); }, [fetchCount]);
 
-  // Realtime: +1 on new insert, re-fetch on update (mark-read events)
-  useEffect(() => {
-    if (!userId) return;
-    const ch = supabase
-      .channel(`notif-badge-${userId}`)
-      .on('postgres_changes', {
-        event: 'INSERT', schema: 'public',
-        table: 'clubhouse_notifications',
-        filter: `user_id=eq.${userId}`,
-      }, (payload) => setByCircle(m => ({ ...m, [payload.new.circle_id]: (m[payload.new.circle_id] ?? 0) + 1 })))
-      .on('postgres_changes', {
-        event: 'UPDATE', schema: 'public',
-        table: 'clubhouse_notifications',
-        filter: `user_id=eq.${userId}`,
-      }, () => fetchCount())
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [userId, fetchCount]);
+  useLiveUpdates(userId && `notice-badge:${userId}`, [{ table: 'clubhouse_notifications', filter: `user_id=eq.${userId}` }], fetchCount);
 
   const unreadCount = Object.values(byCircle).reduce((a, b) => a + b, 0);
 

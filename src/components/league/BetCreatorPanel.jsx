@@ -191,6 +191,12 @@ function OptionsPreview({ options }) {
 
 // ── Main panel ────────────────────────────────────────────────────────────────
 
+// A moment as the date boxes write it, in the reader's own time.
+const toLocalInput = (iso) => {
+  const dt = new Date(iso);
+  return new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
 export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, commLoading, setCommMsg }) {
   // ── Type selector state ──────────────────────────────────────────────────
   const [template,     setTemplate]     = useState(null);
@@ -207,6 +213,10 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
   // ── Shared fields ────────────────────────────────────────────────────────
   const [deadline,    setDeadline]    = useState('');
   const [windowFrom,  setWindowFrom]  = useState('');
+  const [windowTo,    setWindowTo]    = useState('');
+  // First match between those two dates. undefined while it is being looked up.
+  const [firstMatchAt, setFirstMatchAt] = useState(null);
+  const playerRequest = useRef(0);
   const [rewardValue, setRewardValue] = useState('5');
   const [rewardType,  setRewardType]  = useState('points');
   const [title,       setTitle]       = useState('');
@@ -281,9 +291,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
       if (!primary) { setFixtures([]); setLoading(false); return; }
 
       if (!deadlineEdited.current) {
-        const dt = new Date(primary.deadline_at);
-        const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-        setDeadline(localIso);
+        setDeadline(toLocalInput(primary.deadline_at));
       }
 
       const matchdayIds = [next, current].filter(Boolean).map(m => m.matchday_id);
@@ -293,6 +301,12 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
         .eq('tournament_id', tournamentId)
         .in('matchday_id', matchdayIds)
         .order('kickoff_at', { ascending: true });
+
+      const round = (data || []).filter(f => f.matchday_id === primary.matchday_id);
+      if (round.length) {
+        setWindowFrom(toLocalInput(round[0].kickoff_at));
+        setWindowTo(toLocalInput(round[round.length - 1].kickoff_at));
+      }
 
       const oneHourFromNow = new Date(Date.now() + 60 * 60 * 1000);
       const filtered = (data || []).filter(f => {
@@ -311,6 +325,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
   // ── Fetch: players (with cup_active_clubs elimination filter) ───────────
   const fetchPlayers = useCallback(async () => {
     if (!tournamentId) return;
+    const request = ++playerRequest.current;
     setLoading(true);
     try {
       // 1. Active clubs only (no eliminated teams)
@@ -330,11 +345,17 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
       let windowClubFilter = null;
       const tpl = TMAP[template?.slug];
       const isMatchday = tpl?.scopeType === 'matchday';
-      if (isMatchday && tournamentId && (windowFrom || deadline)) {
-        let fq = supabase.from('fixtures').select('home_team, away_team').eq('tournament_id', tournamentId).eq('status', 'scheduled');
-        if (windowFrom) fq = fq.gte('kickoff_at', new Date(windowFrom).toISOString());
-        if (deadline)   fq = fq.lte('kickoff_at', new Date(deadline).toISOString());
-        const { data: fx } = await fq.limit(40);
+      if (isMatchday && windowFrom && windowTo) {
+        setFirstMatchAt(undefined);
+        const { data: fx } = await supabase.from('fixtures')
+          .select('home_team, away_team, kickoff_at')
+          .eq('tournament_id', tournamentId)
+          .gte('kickoff_at', new Date(windowFrom).toISOString())
+          .lt('kickoff_at', new Date(new Date(windowTo).getTime() + 60000).toISOString())
+          .order('kickoff_at', { ascending: true })
+          .limit(40);
+        if (request !== playerRequest.current) return;
+        setFirstMatchAt(fx?.[0]?.kickoff_at ?? null);
         if (fx?.length) {
           windowClubFilter = [...new Set(fx.flatMap(f => [f.home_team, f.away_team]))];
         }
@@ -365,19 +386,19 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
       if (effectiveFilter?.length) pq = pq.in('club', effectiveFilter);
 
       const { data } = await pq;
-      setPlayers(data || []);
+      if (request === playerRequest.current) setPlayers(data || []);
     } catch (e) {
       console.error('BetCreatorPanel player fetch:', e);
     } finally {
       setLoading(false);
     }
-  }, [tournamentId, leagueId, template?.slug, windowFrom, deadline, selectedFixture]);
+  }, [tournamentId, leagueId, template?.slug, windowFrom, windowTo, selectedFixture]);
 
   // ── Trigger data fetches when template or relevant state changes ─────────
   useEffect(() => {
     if (!template) return;
     const panel = template.configPanel;
-    const needsFixtureData = panel === 'fixture_3way' || panel === 'fixture_2way' || panel === 'winning_margin' || panel === 'binary_yn' || panel === 'over_under' || panel === 'goal_interval' || (panel === 'player_pick' && template.slug !== 'top_scorer');
+    const needsFixtureData = panel === 'fixture_3way' || panel === 'fixture_2way' || panel === 'winning_margin' || panel === 'binary_yn' || panel === 'over_under' || panel === 'goal_interval' || panel === 'player_pick';
     if (needsFixtureData && !fixtures.length) fetchFixtures();
     if (panel === 'player_pick') fetchPlayers();
   }, [template?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -394,7 +415,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
     if (template?.configPanel === 'player_pick' && template.slug === 'top_scorer') {
       fetchPlayers();
     }
-  }, [windowFrom, deadline]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [windowFrom, windowTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch slug→id once on mount
   useEffect(() => {
@@ -520,11 +541,13 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
   }, [template, selectedFixture, ouLine, selectedPlayers, freeOptions]);
 
   // Nobody may answer once the match is on.
-  const tooLate = !!selectedFixture && !!deadline && new Date(deadline) > new Date(selectedFixture.kickoff_at);
+  const isRoundBet = template?.scopeType === 'matchday';
+  const startsAt = isRoundBet ? firstMatchAt : selectedFixture?.kickoff_at;
+  const tooLate = !!startsAt && !!deadline && new Date(deadline) > new Date(startsAt);
 
   // ── Can create? ──────────────────────────────────────────────────────────
   const canCreate = useMemo(() => {
-    if (saving || commLoading || !template || !deadline || tooLate || !title.trim()) return false;
+    if (saving || commLoading || !template || !deadline || tooLate || (isRoundBet && !startsAt) || !title.trim()) return false;
     const panel = template.configPanel;
     const opts  = computedOptions;
     if (panel === 'fixture_3way' || panel === 'fixture_2way' || panel === 'winning_margin') return !!selectedFixture && opts.length >= 2;
@@ -534,7 +557,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
     if (panel === 'player_pick')  return selectedPlayers.length >= 2;
     if (panel === 'free_text')    return opts.length >= 2;
     return false;
-  }, [template, selectedFixture, computedOptions, selectedPlayers, deadline, tooLate, title, saving, commLoading]);
+  }, [template, selectedFixture, computedOptions, selectedPlayers, deadline, tooLate, isRoundBet, startsAt, title, saving, commLoading]);
 
   // ── Create ───────────────────────────────────────────────────────────────
   const handleCreate = async () => {
@@ -547,6 +570,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
       if (!title.trim())     throw new Error('Enter a title.');
       if (!prompt.trim())    throw new Error('Enter a question/prompt.');
       if (!deadline)         throw new Error('Set a submission deadline.');
+      if (new Date(deadline) <= new Date()) throw new Error('Picks would already be closed. Set a later date.');
       if (opts.length < 2)   throw new Error('At least 2 options are required.');
 
       const scopeRef = selectedFixture?.id ?? null;
@@ -585,6 +609,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
       clearTemplate();
       setDeadline('');
       setWindowFrom('');
+      setWindowTo('');
       setRewardValue('5');
       setRewardType('points');
       onCreated?.();
@@ -648,22 +673,24 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
           {/* ── Step 2: Deadline + Reward ── */}
           <div>
             <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-              2 · {isMatchdayPlayer ? 'Match window & deadline' : 'Deadline & reward'}
+              2 · {isMatchdayPlayer ? 'Dates & reward' : 'Deadline & reward'}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {isMatchdayPlayer && (
-                <div>
-                  <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 5 }}>FROM (OPTIONAL)</div>
-                  <input
-                    type="datetime-local"
-                    value={windowFrom}
-                    onChange={e => setWindowFrom(e.target.value)}
-                    className="ffl-input"
-                  />
-                </div>
+                [['First match', windowFrom, setWindowFrom], ['Last match', windowTo, setWindowTo]].map(([label, value, set]) => (
+                  <label key={label} style={{ display: 'block' }}>
+                    <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 5 }}>{label}</div>
+                    <input
+                      type="datetime-local"
+                      value={value}
+                      onChange={e => set(e.target.value)}
+                      className="ffl-input"
+                    />
+                  </label>
+                ))
               )}
               {/* Deadline — full width row */}
-              <div>
+              <label style={{ display: 'block' }}>
                 <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 5 }}>
                   {isMatchdayPlayer ? 'Picks close' : 'DEADLINE'}
                 </div>
@@ -673,7 +700,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
                   onChange={e => { setDeadline(e.target.value); deadlineEdited.current = true; }}
                   className="ffl-input" style={{ color: deadline ? 'var(--paper)' : 'var(--danger)' }}
                 />
-              </div>
+              </label>
               {/* Reward — own row below */}
               <div>
                 <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 5 }}>Reward</div>
@@ -696,9 +723,9 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
                 </div>
               </div>
             </div>
-            {!isMatchdayPlayer && deadline && (
+            {deadline && (
               <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginTop: 5, }}>
-                Deadline auto-set from next matchday · adjust if needed
+                {isMatchdayPlayer ? 'Set from the next round. Change if needed.' : 'Deadline auto-set from next matchday · adjust if needed'}
               </div>
             )}
           </div>
@@ -923,7 +950,8 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
             {!canCreate && (
               <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 7 }}>
                 {!deadline && '· Set a deadline  '}
-                {tooLate && '· Set the deadline before the match starts  '}
+                {tooLate && (isRoundBet ? '· Picks must close before the first match  ' : '· Set the deadline before the match starts  ')}
+                {isRoundBet && startsAt === null && '· No matches between these dates  '}
                 {!title.trim() && '· Add a title  '}
                 {template.needsFixture && !selectedFixture && '· Select a match  '}
                 {template.configPanel === 'player_pick' && selectedPlayers.length < 2 && '· Select at least 2 players  '}

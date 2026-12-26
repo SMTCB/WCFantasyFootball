@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 export function useNotifications(leagueId) {
   const [notifications, setNotifications] = useState([]);
@@ -23,10 +24,10 @@ export function useNotifications(leagueId) {
   }, [leagueId]);
 
   // Fetch notifications from table
-  const fetchNotifications = useCallback(async () => {
+  const fetchNotifications = useCallback(async (quiet) => {
     if (!leagueId) return;
     try {
-      setLoading(true);
+      if (quiet !== true) setLoading(true);
       const { data, error: err } = await supabase
         .from('league_notifications')
         .select('*')
@@ -49,56 +50,7 @@ export function useNotifications(leagueId) {
     fetchNotifications();
   }, [fetchNotifications]);
 
-  // Realtime subscription to new notifications
-  useEffect(() => {
-    if (!leagueId) return;
-
-    const subscription = supabase
-      .channel(`notifications:${leagueId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'league_notifications',
-          filter: `league_id=eq.${leagueId}`,
-        },
-        (payload) => {
-          // Add new notification to list
-          setNotifications((prev) => [payload.new, ...prev]);
-          // If it's for current user, increment unread count
-          if (!payload.new.is_read) {
-            setUnreadCount((prev) => prev + 1);
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'league_notifications',
-          filter: `league_id=eq.${leagueId}`,
-        },
-        (payload) => {
-          // Update notification in list
-          setNotifications((prev) =>
-            prev.map((n) => (n.id === payload.new.id ? payload.new : n))
-          );
-          // Update unread count if is_read changed
-          if (payload.old.is_read !== payload.new.is_read) {
-            setUnreadCount((prev) =>
-              payload.new.is_read ? Math.max(0, prev - 1) : prev + 1
-            );
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(subscription);
-    };
-  }, [leagueId]);
+  useLiveUpdates(leagueId && `league-notices:${leagueId}`, [{ table: 'league_notifications', filter: `league_id=eq.${leagueId}` }], fetchNotifications);
 
   // Mark single notification as read
   const markAsRead = useCallback(

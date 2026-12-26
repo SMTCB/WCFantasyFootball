@@ -6970,5 +6970,9 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **"Your move" lists only what is still open (2026-12-26, migration 336, `home.spec.js`):** it asked people to take bets offered to somebody else, bets they had passed on or whose time was over, and to set a line-up in a tournament that had ended.
 - **One broken screen no longer spreads (2026-12-26, `ErrorBoundary`, `home.spec.js`):** after one screen crashed, every other screen showed the crash message until the app was reloaded.
 - **More tests from the blueprint (2026-12-26):** the newspaper (`paper.spec.js`), match bets that settle by themselves (`picks.spec.js`), the duel trophy and the recap (`round.spec.js`), and that nobody can change players, results, points or coins from the app (`shared-data.test.js`).
+- **BET-VOID-1 (2026-12-26, migration 337, `void-bet.test.js`):** cancelling a settled league bet takes the winners' points back at once, and a cancelled bet can no longer be settled and pay out.
+- **BET-DEADLINE-1 (2026-12-26, `round.spec.js`):** a bet on a whole round has its own dates for the matches and for the picks, filled in from the next round. Picks must close before the first match.
+- **TEN-LOCK-1 (2026-12-26, migration 338, `tennis-lock.test.js`, `tennis-screens`):** tennis squads and the group picks of the ATP Finals lock when the countdown ends, not only when an admin starts the tournament.
+- **REALTIME-1 (2026-12-26, migration 339, `useLiveUpdates`, `updates.spec.js`):** notices, bets, trades, coins and the league table update by themselves. Screens refresh quietly, several changes together give one refresh, and a screen waits for the sign-in before it listens. A member's total is only written when it changes.
 
 Last Updated: 2026-12-26

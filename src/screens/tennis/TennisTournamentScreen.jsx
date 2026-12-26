@@ -10,7 +10,7 @@ import {
 } from '../../components/tennis/TennisKit';
 import {
   ACE_CARD_INFO, ACE_ORDER, ROUND_LABEL, SLOT_KEYS, TIERS, TIER_PTS,
-  formatRange, formatWhen, playerPoints, surfaceLabel, typeLabel, useNow,
+  formatRange, formatWhen, picksOpen, playerPoints, surfaceLabel, typeLabel, useNow,
 } from '../../lib/tennis/tennis-data';
 
 const rosterToPicks = roster => roster
@@ -96,7 +96,8 @@ export default function TennisTournamentScreen() {
       await submitRoster(picks, ace);
       setDraft(null); setAceDraft(undefined); setSaved(true);
     } catch (e2) {
-      setErr(e2.message === 'ACE_CARD_UNAVAILABLE' ? 'That Ace Card has already been played this season.' : e2.message);
+      setErr(e2.message === 'ACE_CARD_UNAVAILABLE' ? 'That Ace Card has already been played this season.'
+        : e2.message === 'ROSTER_LOCKED' ? 'Squads are locked. Your changes were not saved.' : e2.message);
     } finally { setBusy(false); }
   }
 
@@ -144,7 +145,7 @@ export default function TennisTournamentScreen() {
   }
 
   // ── Squad pick ─────────────────────────────────────────────────────────────
-  if (t.status === 'roster_open') {
+  if (picksOpen(t, now)) {
     const names = SLOT_KEYS.map(k => byId.get(picks[k])?.player_name ?? null);
     const filled = names.filter(Boolean).length;
     const dirty = draft !== null || aceDraft !== undefined;
@@ -269,7 +270,7 @@ export default function TennisTournamentScreen() {
   const total = score?.total_points ?? live;
   const stillIn = rows.filter(r => !r.eliminated).length;
   const aceInfo = usedHere ? ACE_CARD_INFO[usedHere] : null;
-  const head = isQf ? 'Captain window open' : isDone ? 'Final' : 'In play';
+  const head = isQf ? 'Captain window open' : isDone ? 'Final' : t.status === 'roster_open' ? 'Squads locked' : 'In play';
   const surviving = survivingPlayers.map(pid => byId.get(pid)).filter(Boolean);
 
   return (

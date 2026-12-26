@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 // Consolidated cross-clubhouse P2P Group Bets — every bet the user has joined,
 // across every circle they belong to. Backed by get_my_p2p_bets() (migration 263).
@@ -22,16 +23,7 @@ export function useMyBets(userId) {
     fetchBets();
   }, [fetchBets]);
 
-  useEffect(() => {
-    if (!userId) return;
-    const suffix = Math.random().toString(36).slice(2); // unique per mount: two components may use this hook at once
-    const channel = supabase
-      .channel(`my-bets-${userId}:${suffix}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'p2p_bets' }, fetchBets)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'p2p_bet_participants', filter: `user_id=eq.${userId}` }, fetchBets)
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [userId, fetchBets]);
+  useLiveUpdates(userId && `my-bets:${userId}`, [{ table: 'p2p_bets' }, { table: 'p2p_bet_participants', filter: `user_id=eq.${userId}` }], fetchBets);
 
   const circles = [...new Map(bets.map(b => [b.circle_id, { id: b.circle_id, name: b.circle_name }])).values()]
     .sort((a, b) => a.name.localeCompare(b.name));

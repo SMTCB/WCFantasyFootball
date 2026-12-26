@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 // circleId may be one clubhouse id or an array of them (the Bets screen reads every clubhouse).
 export function useGroupBets(userId, circleId = null) {
@@ -9,9 +10,9 @@ export function useGroupBets(userId, circleId = null) {
   const circleKey = Array.isArray(circleId) ? circleId.join(',') : (circleId ?? '');
   const isList = Array.isArray(circleId);
 
-  const fetchBets = useCallback(async () => {
+  const fetchBets = useCallback(async (quiet) => {
     if (!userId) { setLoading(false); return; }
-    setLoading(true);
+    if (quiet !== true) setLoading(true);
     const ids = isList ? (circleKey ? circleKey.split(',') : []) : [circleKey || null];
     const results = await Promise.all(ids.map(id => supabase.rpc('get_clubhouse_bets', { p_circle_id: id })));
     const failed = results.find(r => r.error);
@@ -22,25 +23,7 @@ export function useGroupBets(userId, circleId = null) {
 
   useEffect(() => { fetchBets(); }, [fetchBets]);
 
-  // Realtime: re-fetch when any bet or participant row changes
-  useEffect(() => {
-    if (!userId) return;
-    const suffix = Math.random().toString(36).slice(2); // unique per mount: two components may use this hook at once
-    const channel = supabase
-      .channel(`p2p_bets:${userId}:${suffix}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'p2p_bets',
-      }, fetchBets)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'p2p_bet_participants',
-      }, fetchBets)
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [userId, fetchBets]);
+  useLiveUpdates(userId && `p2p_bets:${userId}`, [{ table: 'p2p_bets' }, { table: 'p2p_bet_participants' }], fetchBets);
 
   const openInvited = bets.filter(b => b.can_take);
   const myOpenJoined = bets.filter(

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 import {
   LIVE_FIXTURE_COLUMNS, withGoals, uniqueChannelName, fetchActiveMatchdays,
   resolveRoundSquad, scoreSquad,
@@ -133,6 +134,8 @@ export function useLeagueMatchweek({ leagueId, tournamentId, userId, h2hEnabled 
     document.addEventListener('visibilitychange', onVisible);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
   }, [load]);
+
+  useLiveUpdates(leagueId && `league-table:${leagueId}`, [{ table: 'league_members', event: 'UPDATE', filter: `league_id=eq.${leagueId}` }], load);
 
   // Live stats arrive in bursts; one refetch per burst.
   const loadRef = useRef(load);

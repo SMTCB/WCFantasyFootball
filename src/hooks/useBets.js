@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 /**
  * Fetches all open/resolved bet instances for a league, with the current
@@ -10,9 +11,9 @@ export function useBets(leagueId, squadId) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchBets = useCallback(async () => {
+  const fetchBets = useCallback(async (quiet) => {
     if (!leagueId) return;
-    setLoading(true);
+    if (quiet !== true) setLoading(true);
     setError(null);
 
     try {
@@ -60,69 +61,10 @@ export function useBets(leagueId, squadId) {
     fetchBets();
   }, [fetchBets]);
 
-  // Subscribe to realtime changes
-  useEffect(() => {
-    if (!leagueId) return;
-
-    // Bet instance changes: merge UPDATEs in place; full refetch only on INSERT
-    // (INSERT needs the template join which Realtime payload doesn't include)
-    const instanceSub = supabase
-      .channel(`bet_instances:league_id=eq.${leagueId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'bet_instances', filter: `league_id=eq.${leagueId}` },
-        (payload) => {
-          if (payload.eventType === 'INSERT') {
-            fetchBets(); // needs template join — full fetch required
-          } else if (payload.eventType === 'UPDATE' && payload.new) {
-            setBets(prev => prev.map(b =>
-              b.id === payload.new.id ? { ...b, ...payload.new } : b
-            ));
-          }
-        }
-      )
-      .subscribe();
-
-    // Bet submissions: filter by squad_id server-side so only this squad's events
-    // arrive. Merge the new submission into state without a full refetch.
-    const submissionSub = squadId
-      ? supabase
-          .channel(`bet_submissions:squad_id=eq.${squadId}`)
-          .on(
-            'postgres_changes',
-            {
-              event: '*',
-              schema: 'public',
-              table: 'bet_submissions',
-              filter: `squad_id=eq.${squadId}`,
-            },
-            (payload) => {
-              const sub = payload.new;
-              if (!sub) return;
-              setBets(prev => prev.map(bet =>
-                bet.id === sub.bet_instance_id
-                  ? {
-                      ...bet,
-                      mySubmission: {
-                        bet_instance_id: sub.bet_instance_id,
-                        answer:          sub.answer,
-                        is_correct:      sub.is_correct,
-                        reward_awarded:  sub.reward_awarded,
-                        submitted_at:    sub.submitted_at,
-                      },
-                    }
-                  : bet
-              ));
-            }
-          )
-          .subscribe()
-      : null;
-
-    return () => {
-      instanceSub.unsubscribe();
-      submissionSub?.unsubscribe();
-    };
-  }, [leagueId, squadId, fetchBets]);
+  useLiveUpdates(leagueId && `league-bets:${leagueId}`, [
+    { table: 'bet_instances', filter: `league_id=eq.${leagueId}` },
+    ...(squadId ? [{ table: 'bet_submissions', filter: `squad_id=eq.${squadId}` }] : []),
+  ], fetchBets);
 
   return { bets, loading, error, refetch: fetchBets };
 }

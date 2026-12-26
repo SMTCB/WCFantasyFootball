@@ -385,7 +385,8 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
     });
     if (error) throw new Error(error.message);
     if (data?.ok === false) {
-      const msg = data.error === 'BET_STILL_OPEN'   ? 'Bet deadline has not passed yet — close the bet first.'
+      const msg = data.error === 'BET_CANCELLED' ? 'This bet was cancelled, so it cannot be settled.'
+                : data.error === 'BET_STILL_OPEN'   ? 'Bet deadline has not passed yet — close the bet first.'
                 : data.error === 'UNAUTHORIZED'     ? 'Only the commissioner can resolve bets.'
                 : (data.error || 'Failed to resolve bet');
       throw new Error(msg);

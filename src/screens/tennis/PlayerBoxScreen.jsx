@@ -9,7 +9,7 @@ import CompetitionSettingsModal from '../../components/shared/CompetitionSetting
 import {
   TenHeader, Countdown, GearIcon, ChevronRight, CheckIcon, PlusIcon,
 } from '../../components/tennis/TennisKit';
-import { initials, tournamentCode, useNow } from '../../lib/tennis/tennis-data';
+import { initials, picksOpen, tournamentCode, useNow } from '../../lib/tennis/tennis-data';
 
 // "Player's Box" is the code name for a tennis league. On screen it is always a league.
 export default function PlayerBoxScreen() {
@@ -82,7 +82,7 @@ export default function PlayerBoxScreen() {
     { key: 'join', label: 'Join' },
   ];
 
-  const locking = activeOrNext?.status === 'roster_open' && activeOrNext.roster_lock_at;
+  const locking = picksOpen(activeOrNext, now) && activeOrNext.roster_lock_at;
 
   return (
     <div className="ten-screen">

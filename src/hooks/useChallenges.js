@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 export function useChallenges(userId, circleId = null, { openCircleIds = null } = {}) {
   const [challenges, setChallenges] = useState([]);
@@ -7,9 +8,9 @@ export function useChallenges(userId, circleId = null, { openCircleIds = null } 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchChallenges = useCallback(async () => {
+  const fetchChallenges = useCallback(async (quiet) => {
     if (!userId) { setLoading(false); return; }
-    setLoading(true);
+    if (quiet !== true) setLoading(true);
     const { data, error: err } = await supabase.rpc('get_my_challenges', {
       p_circle_id: circleId ?? null,
     });
@@ -31,22 +32,7 @@ export function useChallenges(userId, circleId = null, { openCircleIds = null } 
   useEffect(() => { fetchChallenges(); }, [fetchChallenges]);
   useEffect(() => { fetchOpenChallenges(); }, [fetchOpenChallenges]);
 
-  // Realtime: re-fetch when any challenge the user is part of (or any open,
-  // unclaimed challenge in this circle) changes
-  useEffect(() => {
-    if (!userId) return;
-    const suffix = Math.random().toString(36).slice(2); // unique per mount: two components may use this hook at once
-    const refetchAll = () => { fetchChallenges(); fetchOpenChallenges(); };
-    const channel = supabase
-      .channel(`p2p_challenges:${userId}:${suffix}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'p2p_challenges',
-      }, refetchAll)
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [userId, fetchChallenges, fetchOpenChallenges]);
+  useLiveUpdates(userId && `p2p_challenges:${userId}`, [{ table: 'p2p_challenges' }], (quiet) => { fetchChallenges(quiet); fetchOpenChallenges(); });
 
   const incoming = challenges.filter(
     c => c.opponent_id === userId && c.status === 'pending',

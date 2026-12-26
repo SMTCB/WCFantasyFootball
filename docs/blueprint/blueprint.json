@@ -327,7 +327,7 @@
         {"text": "Only the league admin can change its settings.", "tests": ["round: only the league admin"]},
         {"text": "Changing a league setting has the effect it says.", "tests": ["round: an extra transfer shows"]},
         {"text": "The number of members follows the league's own limit.", "tests": [], "issue": "LEAGUE-CAP-1"},
-        {"text": "The table updates by itself when points change.", "tests": [], "issue": "REALTIME-1"}
+        {"text": "The table updates by itself when points change.", "tests": ["updates: the table changes when a league bet settles"]}
       ],
       "rules": [
         {"text": "A league always belongs to a Clubhouse, and its maker is the admin.", "where": ["create_league"]},
@@ -388,7 +388,7 @@
       "db": ["submit_bet", "resolve_bet", "void_bet", "bet_pick_counts", "notify_league_on_bet_creation"],
       "tables": ["bet_instances", "bet_submissions", "bet_templates"],
       "jobs": ["auto-close-bets", "resolve-finished-bets"],
-      "tests": ["bet", "bet-rewards", "bet-lifecycle", "picks: while a league bet", "picks: when the bet has closed", "picks-close: answers to an open bet", "picks-close: the league can read all answers"],
+      "tests": ["bet", "bet-rewards", "bet-lifecycle", "void-bet", "picks: while a league bet", "picks: when the bet has closed", "picks-close: answers to an open bet", "picks-close: the league can read all answers"],
       "promises": [
         {"text": "Only the league admin can create a bet.", "tests": ["bet-lifecycle: 1.1 non-commissioner"]},
         {"text": "A right answer gets the points promised.", "tests": ["bet-lifecycle: 1.2 commissioner creates", "bet: updates league_members.total_points"]},
@@ -397,13 +397,14 @@
         {"text": "When the bet has closed, everyone in the league can see who picked what.", "tests": ["picks: when the bet has closed", "picks-close: the league can read all answers"]},
         {"text": "I can change my answer until the deadline.", "tests": ["bet: re-submit changes the stored answer"]},
         {"text": "Match-result bets are settled by themselves when the match ends.", "tests": ["picks: a bet on a match settles by itself"]},
-        {"text": "Cancelling a bet leaves everyone's points right.", "tests": [], "issue": "BET-VOID-1"},
+        {"text": "Cancelling a bet leaves everyone's points right.", "tests": ["void-bet: takes the points of a settled bet back at once", "void-bet: a cancelled bet cannot be settled any more"]},
         {"text": "A bet on a match closes before that match starts.", "tests": ["round: a bet on a match cannot"]},
-        {"text": "A bet on a whole round closes before its first match.", "tests": [], "issue": "BET-DEADLINE-1"}
+        {"text": "A bet on a whole round closes before its first match.", "tests": ["round: a bet on the whole round closes before its first match"]}
       ],
       "rules": [
         {"text": "A bet pays either league points or transfer budget. Budget never counts as points.", "where": ["aggregate_league_member_points", "resolve_bet"]},
         {"text": "One answer per person. The last one before the deadline counts.", "where": ["submit_bet"]},
+        {"text": "A cancelled bet pays nothing: what it already paid is taken back, and it cannot be settled again.", "where": ["void_bet", "resolve_bet"]},
         {"text": "Only match-result bets settle by themselves. The league admin settles the others; after 7 days without a result they end with no winner.", "where": ["resolve-bets"]}
       ],
       "affects": [
@@ -460,19 +461,20 @@
       "db": ["*tennis*", "*atp_finals*", "*player_box*", "admin_complete_tournament", "admin_enter_round_results", "admin_open_qf_window", "admin_open_tournament", "admin_seed_tournament_players", "admin_set_champion", "admin_start_tournament", "issue_season_ace_cards"],
       "tables": ["tennis_*", "player_boxes", "player_box_members", "circle_player_boxes"],
       "jobs": ["sync-tennis-results", "tennis-stale-tournament-sweep"],
-      "tests": ["atpFinals", "tennis-scoring-logic", "tennis-screens"],
+      "tests": ["atpFinals", "tennis-lock", "tennis-scoring-logic", "tennis-screens"],
       "promises": [
         {"text": "My seven players are saved.", "tests": ["tennis-screens: 2.1 submit a 7-slot roster"]},
         {"text": "I can name a captain when the captain window opens.", "tests": ["tennis-screens: 3.1 pick QF"]},
         {"text": "A friend can join my Player's Box with a code.", "tests": ["tennis-screens: 4.1 USER_B joins"]},
         {"text": "Points follow the rules once a tournament ends.", "tests": ["tennis-screens: 5.1 mark complete", "tennis-scoring-logic: scores each tier"]},
         {"text": "Ace cards pay what they say.", "tests": ["tennis-scoring-logic: awards +15", "tennis-scoring-logic: awards +8", "tennis-scoring-logic: awards +12"]},
-        {"text": "Squads lock when the countdown ends.", "tests": [], "issue": "TEN-LOCK-1"},
+        {"text": "Squads lock when the countdown ends.", "tests": ["tennis-lock: a squad can be saved before", "tennis-screens: 2.2 when the countdown"]},
         {"text": "The standings explain correctly which score is dropped.", "tests": [], "issue": "TEN-DROP-1"},
         {"text": "ATP Finals picks can be made in the right order.", "tests": [], "issue": "TEN-FINALS-2"},
         {"text": "The ATP Finals screen shows the real points.", "tests": ["atpFinals: shows the real points"]}
       ],
       "rules": [
+        {"text": "Squads, and the group picks of the ATP Finals, lock at the time the countdown shows. Without a time they lock when an admin starts the tournament.", "where": ["submit_tennis_roster", "submit_atp_finals_group_picks"]},
         {"text": "Seven players: 1 from tier 1, and 2 from each of tiers 2, 3 and 4.", "where": ["submit_tennis_roster"]},
         {"text": "Points for each round won: tier 1 gets 2, tier 2 gets 3, tier 3 gets 4, tier 4 gets 6.", "where": ["score-tennis-tournament"]},
         {"text": "The captain's points count twice. The captain must still be in the tournament when chosen.", "where": ["set_tennis_qf_captain", "score-tennis-tournament"]},
@@ -701,7 +703,7 @@
       "promises": [
         {"text": "A bet offered to me shows in the bell.", "tests": ["notices: a bet offered to me"]},
         {"text": "Opening a notice takes me to the right place.", "tests": ["notices: a bet offered to me", "notices: a notice about the paper", "notices: a notice about a league bet", "draft: Ana and Ben trade a defender"]},
-        {"text": "New notices appear without reloading.", "tests": [], "issue": "REALTIME-1"}
+        {"text": "New notices appear without reloading.", "tests": ["updates: a new notice raises the number on the bell"]}
       ],
       "rules": [
         {"text": "Everyone sees only their own notices.", "where": ["league_notifications", "clubhouse_notifications"]},
@@ -711,7 +713,7 @@
         {"to": "home", "why": "The menu shows what is unread."}
       ],
       "docs": [],
-      "tests": ["notices"]
+      "tests": ["notices", "updates"]
     },
     {
       "id": "signin",
@@ -899,7 +901,7 @@
       "importance": "high",
       "what": "Menus, buttons, colours, the database connection and other parts every screen uses.",
       "ifBreaks": "Anything can break. A change here runs every test.",
-      "code": ["App", "main", "screens/NotFoundScreen", "components/AppLayout", "components/BrandMark", "components/Button", "components/ConfirmModal", "components/KeyboardShortcutsModal", "components/NavIcons", "components/SectionHeader", "components/Select", "components/Skeleton", "components/SkipToContent", "components/StatusDot", "components/TextInput", "components/Toast", "components/UiIcons", "components/motion/*", "components/shared/*", "components/ui/*", "hooks/useConfirmDialog", "hooks/useKeyboardShortcuts", "hooks/usePullToRefresh", "hooks/useToast", "hooks/useViewport", "lib/brand", "lib/capacitor", "lib/scrollInside", "lib/supabase", "lib/theme", "lib/toastContext", "_shared/*"],
+      "code": ["App", "main", "hooks/useLiveUpdates", "screens/NotFoundScreen", "components/AppLayout", "components/BrandMark", "components/Button", "components/ConfirmModal", "components/KeyboardShortcutsModal", "components/NavIcons", "components/SectionHeader", "components/Select", "components/Skeleton", "components/SkipToContent", "components/StatusDot", "components/TextInput", "components/Toast", "components/UiIcons", "components/motion/*", "components/shared/*", "components/ui/*", "hooks/useConfirmDialog", "hooks/useKeyboardShortcuts", "hooks/usePullToRefresh", "hooks/useToast", "hooks/useViewport", "lib/brand", "lib/capacitor", "lib/scrollInside", "lib/supabase", "lib/theme", "lib/toastContext", "_shared/*"],
       "programs": [],
       "db": [],
       "tables": [],
@@ -909,6 +911,7 @@
         {"text": "Every screen opens without an error.", "tests": ["platform: ${route} opens", "f1-screens: 1.x", "tennis-screens: 1.x"]},
         {"text": "Nothing sticks out sideways on a phone.", "tests": ["platform: mobile — no horizontal overflow"]},
         {"text": "The menus take me to the right place.", "tests": ["platform: desktop sidebar navigation", "platform: mobile bottom nav navigation"]},
+        {"text": "Bets, coins, trades, notices and the table change on screen without reloading.", "tests": ["updates: a new notice", "updates: a new bet appears", "updates: the table changes"]},
         {"text": "Removing something always asks first.", "tests": ["ConfirmDialog: runs the action only after"]},
         {"text": "The app also works on an iPhone (every browser test runs in Safari's engine once a week).", "tests": ["round: after the last match"]}
       ],
