@@ -1,1500 +1,223 @@
-import { IconWarning, Icon } from '../components/UiIcons';
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
-import { normalizeIntelligence } from '../lib/intelligence';
-import { normalisePlayers, buildFixtureInfo, formatFixtureStatus, matchesPlayerSearch } from '../lib/players';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Icon } from '../components/UiIcons';
+import { buildFixtureInfo, formatFixtureStatus } from '../lib/players';
+import { teamAfter, whyNot, transferCost } from '../lib/marketRules';
+import { marketList } from '../lib/marketFilters';
+import { useTransferBasket, moneyAfter } from '../lib/transferBasket';
 import { useAuth } from '../hooks/useAuth';
-import { useTransfer } from '../hooks/useTransfer';
-import { useLeagueConfig } from '../hooks/useLeagueConfig';
-import { useAutoFill } from '../hooks/useAutoFill';
 import { useToast } from '../hooks/useToast';
-import ScoringInfoModal  from '../components/ScoringInfoModal';
-import ConfirmModal    from '../components/ConfirmModal';
-import PositionChip    from '../components/PositionChip';
-import StatusDot       from '../components/StatusDot';
-import ClubCrest       from '../components/ClubCrest';
-import { POS_CONFIG, POS_FILTER_ORDER } from '../lib/formations';
-import { usePlayerStats } from '../hooks/usePlayerStats';
-import { usePlayerScoreDetail } from '../hooks/usePlayerScoreDetail';
+import { useMarket } from '../hooks/useMarket';
+import { useMarketFilters } from '../hooks/useMarketFilters';
+import { useAutoFill } from '../hooks/useAutoFill';
+import { useTransfer } from '../hooks/useTransfer';
 import { useTransferWindow } from '../hooks/useTransferWindow';
 import { useRelaxationState } from '../hooks/useRelaxationState';
-import FormStrip from '../components/FormStrip';
-import PlayerStatsPanel from '../components/PlayerStatsPanel';
+import { useEliminatedClubs } from '../hooks/useEliminatedClubs';
+import { useLeagueOwnership } from '../hooks/useLeagueOwnership';
+import { usePlayerCards } from '../hooks/usePlayerCards';
+import { usePlayerStats } from '../hooks/usePlayerStats';
+import { usePlayerScoreDetail } from '../hooks/usePlayerScoreDetail';
+import ErrorState from '../components/ui/ErrorState';
+import ConfirmModal from '../components/ConfirmModal';
+import ScoringInfoModal from '../components/ScoringInfoModal';
 import TransferWindowBanner from '../components/TransferWindowBanner';
 import RelaxationBanner from '../components/RelaxationBanner';
 import WishlistDraftBanner from '../components/WishlistDraftBanner';
 import PlayerStatsDashboard from '../components/player/PlayerStatsDashboard';
-import { useLeagueOwnership } from '../hooks/useLeagueOwnership';
-import { deriveLeagueType } from '../components/league/LeagueBadgeHelpers';
-import { usePlayerCards } from '../hooks/usePlayerCards';
-import { useEliminatedClubs } from '../hooks/useEliminatedClubs';
-import { useTransferBasket } from '../lib/transferBasket';
-import { MARKET_SORTS, DEFAULT_MARKET_SORT, isMarketSort, sortMarketPlayers } from '../lib/marketSort';
+import MarketTop from '../components/market/MarketTop';
+import MarketFilters from '../components/market/MarketFilters';
+import MarketRow from '../components/market/MarketRow';
 
-// club cap is fetched dynamically per-round; default 3 until loaded
+/**
+ * The market: a sheet over My team (S31, MD-12), opened by MarketPanel; `/market` leads there
+ * (S32, MD-13). Nothing is saved here: signings and sales go to the shared basket, which the
+ * manager confirms.
+ */
+export default function MarketScreen({ leagueId, initialPos = null }) {
+  const [attempt, setAttempt] = useState(0);
+  return <Market key={`${leagueId}-${attempt}`} leagueId={leagueId} initialPos={initialPos} onRetry={() => setAttempt(n => n + 1)} />;
+}
 
+function Market({ leagueId, initialPos, onRetry }) {
+  const market = useMarket(leagueId);
+  if (market.status === 'loading') return <Loading />;
+  if (market.status === 'failed') return <ErrorState title="Could not load the market" onRetry={onRetry} />;
+  return <OpenMarket leagueId={leagueId} initialPos={initialPos} market={market} />;
+}
 
-const FLAG_MAP = {
-  FRA: '🇫🇷', BRA: '🇧🇷', ENG: 'ðŸ´ó §ó ¢ó ¥ó ®ó §ó ¿', ESP: '🇪🇸', BEL: '🇧🇪', POR: '🇵🇹',
-  MAR: '🇲🇦', URU: '🇺🇾', ITA: '🇮🇹', NOR: '🇳🇴', GER: '🇩🇪', ARG: '🇦🇷',
-  EGY: '🇪🇬', NED: '🇳🇱', CRO: '🇭🇷',
-};
-
-// The market is a sheet over the My team tab (S31, MD-12): MarketPanel hosts it and
-// `/market` redirects there (S32, MD-13), so it has no page header, league tabs, tour or
-// pending-changes bar of its own. The league comes in as a prop, and the pending changes
-// live in the shared transfer basket so the pitch can show them.
-const PRICE_CEILING = 15;   // the price slider runs €0M to €15M in €0.5M steps
-
-export default function MarketScreen({ leagueId: leagueIdProp = null, initialPos = null }) {
-  const navigate = useNavigate();
+function OpenMarket({ leagueId, initialPos, market }) {
+  const { players, squad, round, cfg } = market;
+  const { tournamentId } = cfg;
+  const isDraft = cfg.format === 'noduplicate';
   const { user } = useAuth();
   const { show: showToast } = useToast();
-  const [searchParams] = useSearchParams();
-  const leagueId = leagueIdProp || searchParams.get('leagueId') || searchParams.get('league');
-  const [players,       setPlayers]       = useState([]);
-  const [mySquad,       setMySquad]       = useState(null);
-  const [leagues,       setLeagues]       = useState(null);   // null = not yet loaded
-  const [activeLeague,  setActiveLeague]  = useState(leagueId);
-  const [tournamentId,  setTournamentId]  = useState(null);
-  const [leagueFormat,  setLeagueFormat]  = useState('classic'); // 'classic' | 'noduplicate'
-  const [todayJokerId,  setTodayJokerId]  = useState(null);
-  const [loading,       setLoading]       = useState(true);
-  const [filterPos,     setFilterPos]     = useState(() => initialPos || localStorage.getItem('market_filterPos') || 'ALL');
-  const [searchQuery,   setSearchQuery]   = useState(() => localStorage.getItem('market_searchQuery') || '');
-  const [selectedTeams, setSelectedTeams] = useState(new Set());
-  const [showTeamPicker, setShowTeamPicker] = useState(false);
-  const [teamSearch,    setTeamSearch]    = useState('');
-  const [priceMin,      setPriceMin]      = useState(0);
-  const [priceMax,      setPriceMax]      = useState(PRICE_CEILING);
-  // "Only players I can sign": hides anyone the budget or the club cap rules out.
-  const [filterAffordable, setFilterAffordable] = useState(() => {
-    try { return localStorage.getItem('market_affordable') === '1'; } catch { return false; }
-  });
-  const [filterHideEliminated, setFilterHideEliminated] = useState(false);
-  const [filterHideTaken,      setFilterHideTaken]      = useState(false);
-  const [filterMinScore,       setFilterMinScore]       = useState(0);
-  const [sortKey, setSortKey] = useState(() => {
-    try { const v = localStorage.getItem('market_sort'); return isMarketSort(v) ? v : DEFAULT_MARKET_SORT; } catch { return DEFAULT_MARKET_SORT; }
-  });
-  const [budget,          setBudget]          = useState(0);      // loaded from league config
-  // Transfer quota
-  const [transfersPerRound, setTransfersPerRound] = useState(3);  // free transfers allowed per round
-  const [transferPenalty,   setTransferPenalty]   = useState(4);  // pts cost per extra buy (or array)
-  const [activeMatchdayId,  setActiveMatchdayId]  = useState(null); // e.g. '623-r3'
-  const [preCompetition,    setPreCompetition]    = useState(false); // true until first live/finished fixture
-  const [freeTransfers,     setFreeTransfers]     = useState(false); // classic league: unlimited transfers while window open
-  const [clubCap,           setClubCap]           = useState(3);    // dynamic per-round, from club_cap_rules
-  const [activeRoundFixtures, setActiveRoundFixtures] = useState([]);
-  const [confirm,       setConfirm]       = useState(null);
-  const [basket,        setBasket]        = useTransferBasket(activeLeague);  // pending [{type:'buy'|'sell', player}]
-  // Transfers are confirmed on the My team tab (S31), never from here, so nothing is ever in flight.
-  const saving = false;
-  const confirming = false;
-  const marketListRef   = useRef(null);
+  const [basket, setBasket] = useTransferBasket(leagueId);
+  const { filters, change, showEveryone } = useMarketFilters(initialPos);
+  const [confirm,  setConfirm]  = useState(null);
+  const [rules,    setRules]    = useState(false);
+  const [numbersOf, setNumbersOf] = useState(null); // whose full numbers are open
 
-  // Competition-agnostic config from the selected league row
-  const cfg = useLeagueConfig(activeLeague);
-  const POS_LIMITS = cfg.positionLimits;
-  const squadSize  = cfg.squadSize;
-
-  // Live transfer window status — drives the top banner and lock state.
-  // 'upcoming'  = closed (deadline passed, live-fixture lock, or scoring window)
-  // 'open'      = transfers allowed
-  // 'no_window' = no windows configured for this league → treat as open
-  // 'loading'   = first fetch in flight → optimistic unlock (backend validates anyway)
-  const transferWindow = useTransferWindow(activeLeague);
-  // A squad that has never reached full size (initial_build_complete=false) is exempt
-  // from the matchday window lock — mirrors the same exemption in process-transfer —
-  // so a manager left short by a draft lottery can keep using the Market to finish
-  // building their squad even while the window shows 'upcoming'.
-  const isLocked = transferWindow.status === 'upcoming'
-    && mySquad !== null
-    && mySquad?.id !== null
-    && mySquad?.initial_build_complete !== false;
-  const lockedMessage = transferWindow.windowType === 'wishlist_running'
-    ? 'The wishlist draft is running — the market opens in a moment.'
-    : transferWindow.windowType?.startsWith('wishlist')
-    ? 'Market locked for the wishlist draft — it opens right after the draft runs. Trades are still allowed.'
-    : 'Transfers are locked until after the match.';
-
-  // Basket-simulated squad state — applies pending buys/sells on top of the actual squad.
-  // Used for all validation (canBuy, position/club caps) and display (budget, squad count,
-  // position bars) so the UI immediately reflects the full effect of pending changes.
-  const effectiveSquadIds = useMemo(() => {
-    const ids = new Set(mySquad?.players ?? []);
-    for (const item of basket) {
-      if (item.type === 'sell') ids.delete(item.player.id);
-      if (item.type === 'buy')  ids.add(item.player.id);
-    }
-    return [...ids];
-  }, [basket, mySquad]);
-
-  const effectiveBudget = useMemo(() => {
-    return basket.reduce((b, item) => (
-      item.type === 'sell' ? b + item.player.price : b - item.player.price
-    ), budget);
-  }, [basket, budget]);
-
-  // Draft leagues (incl. draft+H2H, format='noduplicate') have unlimited transfers —
-  // mirrors the league_mode === 'draft' bypass in process-transfer's execute_transfer_atomic call.
-  const isDraftLeague = leagueFormat === 'noduplicate';
-
-  // Draft gate: noduplicate leagues with no processed allocation go to draft screen or recovery
-  useEffect(() => {
-    if (cfg.loading || !user?.id || !activeLeague) return;
-    if (cfg.format !== 'noduplicate') return;
-    let cancelled = false;
-    (async () => {
-      const { count } = await supabase
-        .from('draft_allocations')
-        .select('id', { count: 'exact', head: true })
-        .eq('league_id', activeLeague)
-        .not('allocated_players', 'is', null);
-      if (cancelled) return;
-      // Draft ran → allow market access. Draft not run → go submit picks.
-      if (!count || count === 0) navigate(`/league/${activeLeague}/draft`);
-    })();
-    return () => { cancelled = true; };
-  }, [cfg.loading, cfg.format, user?.id, activeLeague, navigate]);
-
-  // League-scoped transfer state
-  const { isTaken, takenByAll, isOwnedBy, takenMapError, takenMap } = useTransfer(activeLeague);
-
-  // No-repeat relaxation state — scoped to this specific league (pool pressure
-  // varies per league, so this must never be treated as a global toggle).
-  const relaxation = useRelaxationState(activeLeague);
-  const relaxationRepeatsAllowed = relaxation.repeatsAllowed; // null = unlimited
-
-  // Form history — last 5 GW points per player for this tournament
+  const transferWindow = useTransferWindow(leagueId);
+  const { takenMap, takenMapError, takenByAll, isTaken } = useTransfer(leagueId);
+  const relaxation   = useRelaxationState(leagueId);
+  const knockedOut   = useEliminatedClubs(leagueId, tournamentId);
+  const cards        = usePlayerCards(tournamentId);
+  const { ownershipMap } = useLeagueOwnership(leagueId);
   const { statsMap, minutesMap } = usePlayerStats(tournamentId);
-
-  // Card warnings derived from player_match_stats (player_status table is unused)
-  const cardMap = usePlayerCards(tournamentId);
-
-  // Eliminated clubs — cup_active_clubs for draft/cup leagues, derived from
-  // tournament fixtures for classic leagues (see useEliminatedClubs)
-  const eliminatedClubs = useEliminatedClubs(activeLeague, tournamentId);
-
-  // Expandable stats panel state
   const { expandedPlayerId, playerDetails, togglePanel } = usePlayerScoreDetail();
 
-  // League ownership % per player — used in full stats dashboard
-  const { ownershipMap } = useLeagueOwnership(activeLeague);
+  // Like process-transfer: who never had a complete team may go on building it, also when the
+  // market is closed, and pays no points.
+  const building = !squad?.initial_build_complete;
+  const locked   = transferWindow.status === 'upcoming' && !!squad && squad.initial_build_complete !== false;
 
-  // Full stats dashboard modal — set to a player object to open
-  const [statsDashboardPlayer, setStatsDashboardPlayer] = useState(null);
+  // My team as it will be once the pending changes are confirmed.
+  const mine  = useMemo(() => new Set(squad?.players), [squad]);
+  const team  = useMemo(() => teamAfter(mine, basket, players), [mine, basket, players]);
+  const money = moneyAfter(basket, squad?.budget_remaining ?? cfg.budgetTotal);
+  const pendingOf = id => basket.find(b => b.player.id === id)?.type;
 
-  // Fetch squad for auto-fill
-  // Keep a ref to the current players array so fetchSquad can access it
-  // without a stale closure (fetchSquad is captured by useAutoFill's useCallback).
-  const playersRef = useRef(players);
-  useEffect(() => { playersRef.current = players; }, [players]);
-
-  const fetchSquad = async () => {
-    try {
-      const userId = user?.id;
-      if (userId) {
-        const { data: sData } = await supabase
-          .from('squads')
-          .select('*')
-          .eq('user_id', userId)
-          .eq('league_id', activeLeague)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (sData) {
-          setMySquad(sData);
-          setBudget(Number(sData.budget_remaining ?? cfg.budgetTotal));
-
-          // Backfill any squad players missing from the cached market list.
-          // Auto-fill queries the DB fresh, so it can buy players that were
-          // synced into the DB after this page loaded. Without this, those
-          // players are not found in `players` and position bars show 0.
-          const squadIds = sData.players ?? [];
-          if (squadIds.length > 0) {
-            const knownIds = new Set(playersRef.current.map(p => p.id));
-            const missingIds = squadIds.filter(id => !knownIds.has(id));
-            if (missingIds.length > 0) {
-              const { data: missing } = await supabase
-                .from('players').select('*').in('id', missingIds);
-              if (missing?.length) {
-                setPlayers(prev => {
-                  const existingIds = new Set(prev.map(p => p.id));
-                  const toAdd = normalisePlayers(missing).filter(p => !existingIds.has(p.id));
-                  return toAdd.length > 0 ? [...prev, ...toAdd] : prev;
-                });
-              }
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.error('MarketScreen: squad refresh failed', err);
-    }
+  const othersWith = id => takenByAll(id).filter(o => o.userId !== user?.id);
+  // A draft league shares a player only while the rule is relaxed. null: with everyone.
+  const mayShare = relaxation.repeatsAllowed ?? Infinity;
+  const limits = {
+    team, money, knockedOut, limits: cfg.positionLimits, squadSize: cfg.squadSize, clubCap: market.clubCap,
+    takenFrom: id => isDraft && othersWith(id).length > mayShare,
   };
 
-  // addToBasket: used by auto-fill to stage picks without committing transfers.
-  // The user reviews the basket and hits Confirm when satisfied.
-  const addToBasket = useCallback((player) => {
-    setBasket(prev => {
-      if (prev.some(b => b.player.id === player.id)) return prev; // already queued
-      return [...prev, { type: 'buy', player }];
+  const shown = marketList(players, filters, {
+    mine, knockedOut, isTaken, statsMap, minutesMap,
+    canSign: p => team.ids.has(p.id) || [null, 'full'].includes(whyNot(p, limits)),
+  });
+  const clubs = useMemo(() => [...new Set(players.map(p => p.club).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [players]);
+
+  const unlimited = isDraft || building || !!market.freeBecause || transferWindow.windowType === 'unlimited';
+  const buys = basket.filter(b => b.type === 'buy').length;
+  const cost = transferCost({
+    used: squad?.round_transfers?.[round] ?? 0, paid: squad?.penalty_transfers?.[round] ?? 0,
+    buys, perRound: market.perRound, penalty: market.penalty,
+  });
+
+  const add  = useCallback((type, player) => setBasket(prev => (prev.some(b => b.player.id === player.id) ? prev : [...prev, { type, player }])), [setBasket]);
+  const undo = id => setBasket(prev => prev.filter(b => b.player.id !== id));
+  const sell = (player) => {
+    if (squad.captain_id !== player.id) { add('sell', player); return; }
+    setConfirm({
+      title:        `Add ${player.name} to basket?`,
+      body:         `€${player.price}M will be credited when transfers are confirmed.`,
+      warning:      'This player is your captain — selling them removes the armband.',
+      confirmLabel: 'Add to basket',
+      danger:       true,
+      onConfirm:    () => add('sell', player),
     });
-  }, [setBasket]);
+  };
 
-  // Auto-fill hook — adds suggestions to basket (no DB writes until basket confirmed)
-  const { handleAutoFill, autoFilling, autoFillMsg } = useAutoFill(activeLeague, mySquad, fetchSquad, takenMap, addToBasket, cfg, basket, relaxation);
-
-  // Mirror auto-fill messages to the toast system so they're always visible
-  const prevAutoFillMsg = useRef(null);
+  const addBuy = useCallback(player => add('buy', player), [add]);
+  const { handleAutoFill, autoFilling, autoFillMsg } = useAutoFill(leagueId, squad, takenMap, addBuy, cfg, basket, relaxation);
   useEffect(() => {
-    if (autoFillMsg && autoFillMsg !== prevAutoFillMsg.current) {
-      const isSuccess = autoFillMsg.startsWith('Added');
-      showToast(autoFillMsg, isSuccess ? 'success' : 'warning', 6000);
-    }
-    prevAutoFillMsg.current = autoFillMsg;
+    if (autoFillMsg) showToast(autoFillMsg, autoFillMsg.startsWith('Added') ? 'success' : 'warning', 6000);
   }, [autoFillMsg, showToast]);
-
-  const resolveLeagueTournament = async (lid) => {
-    const { data } = await supabase
-      .from('leagues')
-      .select('tournament_id, format')
-      .eq('id', lid)
-      .maybeSingle();
-    if (data?.tournament_id) setTournamentId(data.tournament_id);
-    if (data?.format) setLeagueFormat(data.format);
-  };
-
-  // On mount: resolve league context
-  useEffect(() => {
-    const init = async () => {
-      if (leagueId) {
-        setActiveLeague(leagueId);
-        resolveLeagueTournament(leagueId);
-        return;
-      }
-      // No leagueId in URL — fetch user's leagues
-      const { data } = await supabase
-        .from('league_members')
-        .select('league_id, rank, total_points, leagues(id, name, tournament_id, format, h2h_enabled, league_mode, archived)')
-        .eq('user_id', user?.id);
-      const rows = data ?? [];
-      if (rows.length === 1) {
-        const r = rows[0];
-        setActiveLeague(r.league_id);
-        if (r.leagues?.tournament_id) setTournamentId(r.leagues.tournament_id);
-        if (r.leagues?.format) setLeagueFormat(r.leagues.format);
-        setLeagues([]);
-      } else {
-        let memberCounts = {};
-        if (rows.length > 0) {
-          const { data: memberRows } = await supabase
-            .from('league_members')
-            .select('league_id')
-            .in('league_id', rows.map(r => r.league_id));
-          memberCounts = (memberRows ?? []).reduce((acc, m) => {
-            acc[m.league_id] = (acc[m.league_id] || 0) + 1;
-            return acc;
-          }, {});
-        }
-        const list = rows.map(r => {
-          const { type, format } = deriveLeagueType(r.leagues ?? {});
-          return {
-            id: r.league_id,
-            name: r.leagues?.name ?? r.league_id,
-            tournament_id: r.leagues?.tournament_id,
-            rawFormat: r.leagues?.format,
-            rank: r.rank,
-            totalPoints: r.total_points,
-            members: memberCounts[r.league_id],
-            archived: r.leagues?.archived ?? false,
-            type, format,
-          };
-        });
-        setLeagues(list);
-      }
-    };
-    if (user?.id) init();
-  }, [user?.id, leagueId]);
-
-  useEffect(() => {
-    if (leagues && leagues.length >= 1 && !activeLeague) navigate('/clubhouse', { replace: true });
-  }, [leagues, activeLeague, navigate]);
-
-  const fetchMarketParams = async () => {
-    setLoading(true);
-
-    // â"€â"€ 1. Players — filtered by competition when known â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-    try {
-      // Supabase PostgREST max_rows is set to 10,000 on this project (Dashboard →
-      // Settings → API). WC 2026 has ~1,251 active players; .limit(5000) is a
-      // conservative ceiling well within that cap.
-      let playersQuery = supabase.from('players').select('*')
-        .eq('is_active', true)
-        .not('price', 'is', null)
-        .order('price', { ascending: false })
-        .limit(5000);
-      if (tournamentId) playersQuery = playersQuery.eq('tournament_id', tournamentId);
-      const [{ data: pData }, { data: intelData }] = await Promise.all([
-        playersQuery,
-        supabase.from('player_status').select('*'),
-      ]);
-      const rawPlayers = (pData && pData.length > 0) ? pData : [];
-      const playersWithIntel = normalisePlayers(rawPlayers).map(p => ({
-        ...p,
-        intel: normalizeIntelligence(intelData?.find(i => i.player_id === p.id)) ?? p.intel,
-      }));
-      setPlayers(playersWithIntel);
-    } catch (err) {
-      console.error('MarketScreen: players fetch failed', err);
-    }
-
-    // ── 2. Transfer window lock + active matchday_id ─────────────────────────
-    try {
-      let deadlineQuery = supabase
-        .from('matchday_deadlines')
-        .select('deadline_at, matchday_id')
-        .gt('deadline_at', new Date().toISOString())
-        .order('deadline_at', { ascending: true });
-
-      if (tournamentId) {
-        deadlineQuery = deadlineQuery.eq('tournament_id', tournamentId);
-      }
-
-      // Only need matchday_id here — lock state is derived from transferWindow.status
-      const { data: deadlineRow } = await deadlineQuery.limit(1).maybeSingle();
-      const resolvedMatchdayId = deadlineRow?.matchday_id;
-      if (resolvedMatchdayId) {
-        setActiveMatchdayId(resolvedMatchdayId);
-        // Fetch fixtures for the active matchday to display fixture-timing indicator
-        const { data: fixturesData } = await supabase
-          .from('fixtures')
-          .select('home_team, away_team, status, kickoff_at, home_score, away_score')
-          .eq('matchday_id', resolvedMatchdayId);
-        setActiveRoundFixtures(fixturesData ?? []);
-      }
-    } catch (err) {
-      console.error('MarketScreen: deadline fetch failed', err);
-    }
-
-    // ── 2c. Pre-competition check: no live/finished fixtures yet → unlimited ───
-    if (tournamentId) {
-      try {
-        const { count } = await supabase
-          .from('fixtures')
-          .select('id', { count: 'exact', head: true })
-          .eq('tournament_id', tournamentId)
-          .in('status', ['live', 'finished']);
-        setPreCompetition((count ?? 0) === 0);
-      } catch {
-        setPreCompetition(false);
-      }
-    }
-
-    // ── 2b. Transfer config (transfers_per_round, transfer_penalty) ───────────
-    if (activeLeague) {
-      try {
-        const { data: cfgRows } = await supabase
-          .from('league_config')
-          .select('config_key, config_value')
-          .eq('league_id', activeLeague)
-          .in('config_key', ['transfers_per_round', 'transfer_penalty', 'free_transfers']);
-        for (const row of cfgRows ?? []) {
-          if (row.config_key === 'transfers_per_round') setTransfersPerRound(Number(row.config_value) || 3);
-          if (row.config_key === 'transfer_penalty')    setTransferPenalty(row.config_value ?? 4);
-          if (row.config_key === 'free_transfers')      setFreeTransfers(row.config_value === true);
-        }
-      } catch (err) {
-        console.error('MarketScreen: transfer config fetch failed', err);
-      }
-    }
-
-    // â"€â"€ 3. Squad & joker â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-    try {
-      const userId = user?.id;
-      if (userId) {
-        let squadQuery = supabase.from('squads').select('*').eq('user_id', userId);
-        if (activeLeague) squadQuery = squadQuery.eq('league_id', activeLeague);
-        const [{ data: sData }, { data: jData }] = await Promise.all([
-          squadQuery.order('created_at', { ascending: false }).limit(1).maybeSingle(),
-          supabase.from('daily_jokers').select('player_id')
-            .eq('user_id', userId)
-            .eq('joker_date', new Date().toISOString().split('T')[0])
-            .maybeSingle(),
-        ]);
-        setTodayJokerId(jData?.player_id || null);
-        if (sData) {
-          setMySquad(sData);
-          setBudget(Number(sData.budget_remaining ?? cfg.budgetTotal));
-          // Safety net: even with max_rows=10,000 (Dashboard → Settings → API),
-          // backfill any squad player IDs not in the loaded list so position bars
-          // and owned badges stay correct if the cap is ever hit or changed.
-          const squadIds = sData.players ?? [];
-          if (squadIds.length > 0) {
-            setPlayers(prev => {
-              const knownIds = new Set(prev.map(p => p.id));
-              const missingIds = squadIds.filter(id => !knownIds.has(id));
-              if (!missingIds.length) return prev;
-              supabase.from('players').select('*').in('id', missingIds).then(({ data: missing }) => {
-                if (missing?.length) {
-                  setPlayers(current => {
-                    const existingIds = new Set(current.map(p => p.id));
-                    const toAdd = normalisePlayers(missing).filter(p => !existingIds.has(p.id));
-                    return toAdd.length ? [...current, ...toAdd] : current;
-                  });
-                }
-              });
-              return prev;
-            });
-          }
-        } else {
-          setMySquad({ id: null, players: [] });
-          setBudget(cfg.budgetTotal);
-        }
-      } else {
-        setMySquad({ id: null, players: [] });
-      }
-    } catch (err) {
-      console.error('MarketScreen: squad fetch failed', err);
-      setMySquad({ id: null, players: [] });
-      setBudget(cfg.budgetTotal);
-    }
-
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    // Only fetch once both activeLeague and tournamentId are known.
-    // - !activeLeague: initial mount before the init effect has resolved the league.
-    // - activeLeague && !tournamentId: league resolved but tournament lookup still in flight.
-    // Both states would produce an unfiltered 5000-player fetch; skip and wait.
-    if (!activeLeague || !tournamentId) return;
-    fetchMarketParams();
-  // fetchMarketParams is defined without useCallback — adding it would cause an infinite loop.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLeague, tournamentId]);
-
-  // Fetch per-round club cap whenever league + matchday are resolved
-  useEffect(() => {
-    if (!activeLeague || !activeMatchdayId) return;
-    supabase
-      .rpc('get_club_cap', { p_league_id: activeLeague, p_matchday_id: activeMatchdayId })
-      .then(({ data }) => { if (data !== null && data !== undefined) setClubCap(data); });
-  }, [activeLeague, activeMatchdayId]);
-
-  // Persist filter position to localStorage
-  useEffect(() => {
-    localStorage.setItem('market_filterPos', filterPos);
-  }, [filterPos]);
-
-  useEffect(() => {
-    try { localStorage.setItem('market_sort', sortKey); } catch { /* private mode: sort just isn't remembered */ }
-  }, [sortKey]);
-
-  // Persist search query to localStorage
-  useEffect(() => {
-    localStorage.setItem('market_searchQuery', searchQuery);
-  }, [searchQuery]);
-
-  // Save scroll position on navigate away
-  useEffect(() => {
-    const saveScrollPosition = () => {
-      if (marketListRef.current) {
-        localStorage.setItem('market_scrollPos', marketListRef.current.scrollTop);
-      }
-    };
-    window.addEventListener('pagehide', saveScrollPosition);
-    return () => window.removeEventListener('pagehide', saveScrollPosition);
-  }, []);
-
-  // Restore scroll position on mount
-  useEffect(() => {
-    const savedScrollPos = localStorage.getItem('market_scrollPos');
-    if (savedScrollPos && marketListRef.current) {
-      marketListRef.current.scrollTop = parseInt(savedScrollPos, 10);
-    }
-  }, [activeLeague]);
-
-  const stats = useMemo(() => {
-    const posCounts = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
-    const countryCounts = {};
-    if (!mySquad || !players.length) return { posCounts, countryCounts };
-    // Use basket-simulated squad so position bars and cap checks reflect pending changes
-    effectiveSquadIds.forEach(pid => {
-      const p = players.find(pl => pl.id === pid);
-      if (!p) return;
-      if (posCounts[p.position] !== undefined) posCounts[p.position]++;
-      if (pid !== todayJokerId) countryCounts[p.club] = (countryCounts[p.club] || 0) + 1;
-    });
-    return { posCounts, countryCounts };
-  }, [effectiveSquadIds, players, todayJokerId, mySquad]);
-
-
-
-  const handleBuy = (player) => {
-    if (confirming) return;
-    if (isLocked) { showToast(lockedMessage, 'warning'); return; }
-    if (!activeLeague) { showToast('Select a league first.', 'warning'); return; }
-
-    // Already in basket
-    if (basket.some(b => b.player.id === player.id)) {
-      showToast(`${player.name} is already in your transfer basket.`, 'warning'); return;
-    }
-
-    // Validate against basket-simulated squad state
-    if (effectiveSquadIds.length >= squadSize) { showToast('Squad is full — sell a player first.', 'warning'); return; }
-    if (stats.posCounts[player.position] >= POS_LIMITS[player.position]) { showToast(`Max ${player.position}s reached.`, 'warning'); return; }
-    if ((stats.countryCounts[player.club] ?? 0) >= clubCap) { showToast(`Max ${clubCap} players per club — ${player.club} is full.`, 'warning'); return; }
-    if (effectiveBudget < player.price) { showToast('Not enough budget.', 'error'); return; }
-
-    setBasket(prev => [...prev, { type: 'buy', player }]);
-  };
-
-  const handleSell = (player) => {
-    if (confirming) return;
-    if (isLocked) { showToast(lockedMessage, 'warning'); return; }
-
-    // Already in basket
-    if (basket.some(b => b.player.id === player.id)) {
-      showToast(`${player.name} is already in your transfer basket.`, 'warning'); return;
-    }
-
-    const addToBasket = () => setBasket(prev => [...prev, { type: 'sell', player }]);
-
-    const isCaptain = mySquad?.captain_id === player.id;
-    const isJoker   = todayJokerId === player.id;
-    const warnings  = [];
-    if (isCaptain) warnings.push('This player is your captain — selling them removes the armband.');
-    if (isJoker)   warnings.push('This player is your Matchday Joker — selling voids today\'s boost.');
-
-    if (warnings.length) {
-      setConfirm({
-        title:        `Add ${player.name} to basket?`,
-        body:         `€${player.price}M will be credited when transfers are confirmed.`,
-        warning:      warnings.join(' '),
-        confirmLabel: 'Add to basket',
-        danger:       true,
-        onConfirm:    addToBasket,
-      });
-    } else {
-      addToBasket();
-    }
-  };
-
-  const availableTeams = useMemo(() => {
-    const teams = new Set(players.map(p => p.club).filter(Boolean));
-    return [...teams].sort((a, b) => a.localeCompare(b));
-  }, [players]);
-
-  const filteredPlayers = useMemo(() => {
-    const owned = mySquad?.players ?? [];
-    const filtered = players.filter(p => {
-      const matchesPos    = filterPos === 'ALL' || p.position === filterPos;
-      const matchesSearch = matchesPlayerSearch(p.name, searchQuery);
-      const matchesTeam   = selectedTeams.size === 0 || selectedTeams.has(p.club);
-      const price         = p.price ?? 0;
-      const matchesPrice  = price >= priceMin && price <= priceMax;
-
-      if (filterAffordable && !owned.includes(p.id) && !effectiveSquadIds.includes(p.id)) {
-        // Mirror the row's canBuy so the toggle never lists a player the Buy button refuses.
-        const clubIsFull = (stats.countryCounts[p.club] ?? 0) >= clubCap;
-        const posIsFull  = (stats.posCounts[p.position] ?? 0) >= POS_LIMITS[p.position];
-        const otherOwners = isDraftLeague ? takenByAll(p.id).filter(o => o.userId !== user?.id) : [];
-        const sharingOk   = relaxationRepeatsAllowed === null || otherOwners.length <= (relaxationRepeatsAllowed ?? 0);
-        const ownedByOther = otherOwners.length > 0 && !sharingOk;
-        if (price > effectiveBudget || clubIsFull || posIsFull || ownedByOther || eliminatedClubs.has(p.club)) return false;
-      }
-      if (filterHideEliminated && eliminatedClubs.has(p.club) && !owned.includes(p.id)) return false;
-      if (filterHideTaken && isDraftLeague && isTaken(p.id) && !owned.includes(p.id)) return false;
-      if (filterMinScore > 0) {
-        const rounds = statsMap[p.id];
-        const total  = rounds ? rounds.reduce((s, v) => s + (v ?? 0), 0) : 0;
-        if (total < filterMinScore) return false;
-      }
-
-      return matchesPos && matchesSearch && matchesTeam && matchesPrice;
-    });
-    // Own players always float to the top; within each group the chosen sort applies
-    const hasStats = Object.keys(statsMap).length > 0;
-    const key = !hasStats && MARKET_SORTS.find(s => s.id === sortKey)?.needsStats ? DEFAULT_MARKET_SORT : sortKey;
-    return sortMarketPlayers(filtered, { sortKey: key, ownedIds: owned, statsMap, minutesMap });
-  }, [players, filterPos, searchQuery, selectedTeams, priceMin, priceMax, mySquad,
-      filterHideEliminated, filterHideTaken, filterMinScore, filterAffordable,
-      effectiveBudget, effectiveSquadIds, stats, clubCap, todayJokerId,
-      eliminatedClubs, isDraftLeague, isTaken, takenByAll, user?.id, relaxationRepeatsAllowed, statsMap, minutesMap, sortKey]);
-  const squadCount  = effectiveSquadIds.length;
-  const emptySlots  = Math.max(0, squadSize - squadCount);
-  const [showScoringModal, setShowScoringModal] = useState(false);
-
-  // No leagueId in the URL — the redirect effect above is sending the user
-  // back to the Clubhouse; render nothing in the meantime.
-  if (leagues && leagues.length >= 1 && !activeLeague) return null;
 
   return (
     <div className="bg-bg">
-      {/* Team picker backdrop — closes dropdown on outside tap */}
-      {showTeamPicker && (
-        <div role="presentation"
-          style={{ position: 'fixed', inset: 0, zIndex: 55 }}
-          onClick={() => { setShowTeamPicker(false); setTeamSearch(''); }}
-        />
-      )}
-      {/* Confirmation dialog (FB-021 + FB-023) */}
-      {confirm && (
-        <ConfirmModal
-          {...confirm}
-          onCancel={() => setConfirm(null)}
-        />
-      )}
-
-      {/* â"€â"€ Squad data load error â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
+      {confirm && <ConfirmModal {...confirm} onCancel={() => setConfirm(null)} />}
       {takenMapError && (
-        <div
-          className="flex items-center gap-3 px-5 py-3"
-          style={{ background: 'rgba(240,58,58,0.10)', borderBottom: '1px solid rgba(240,58,58,0.25)' }}
-        >
+        <div className="flex items-center gap-3 px-5 py-3" style={{ background: 'rgba(240,58,58,0.10)', borderBottom: '1px solid rgba(240,58,58,0.25)' }}>
           <span style={{ color: 'var(--danger)', fontSize: 'var(--fs-body)' }}><Icon name="warning" /> {takenMapError}</span>
         </div>
       )}
-
-      {/* â"€â"€ Transfer Window Status Banner â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
       <TransferWindowBanner
         {...transferWindow}
-        isDraftLeague={isDraftLeague}
-        noPenaltyReason={
-          (mySquad && !mySquad.initial_build_complete) ? 'Unlimited transfers · squad still building'
-          : preCompetition                          ? 'Unlimited transfers · before kickoff'
-          : freeTransfers                            ? 'Unlimited transfers · enabled by commissioner'
-          : null
-        }
+        isDraftLeague={isDraft}
+        noPenaltyReason={building ? 'Unlimited transfers · squad still building' : market.freeBecause && `Unlimited transfers · ${market.freeBecause}`}
       />
+      <RelaxationBanner show={isDraft && !relaxation.loading && relaxation.repeatsAllowed === 1} />
+      <WishlistDraftBanner leagueId={leagueId} icon={Icon} />
 
-      {/* -- Shared Ownership (relaxation) Banner -- Tier 1 draft leagues only -- */}
-      <RelaxationBanner
-        show={isDraftLeague && !relaxation.loading && relaxationRepeatsAllowed === 1}
-      />
-
-      {/* Wishlist Draft Banner — recurring opt-in allocation, draft-mode leagues only */}
-      {activeLeague && <WishlistDraftBanner leagueId={activeLeague} icon={Icon} />}
-
-      {/* â"€â"€ Sticky Header â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
-      <div
-        className="sticky top-0"
-        style={{
-          background: 'var(--card)',
-          borderLeft: '4px solid var(--sport-marker, var(--accent))',
-          borderBottom: '1px solid var(--rule)',
-          position: 'relative',
-          zIndex: 60,
-        }}
-      >
-        {/* Title + stats row */}
-        <div className="px-5 pt-3.5 pb-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div>
-            <div
-              className="fz-label"
-              style={{ color: isLocked ? 'var(--neg)' : 'var(--mute)' }}
-            >
-              {isLocked ? 'Window closed' : 'Transfer window'}
-            </div>
-            <div className="flex items-center gap-2 mt-0.5">
-              <div
-                className="text-[18px] lg:text-[24px] font-black leading-tight tracking-tight"
-                style={{ fontFamily: 'Archivo Black, sans-serif', color: 'var(--text)' }}
-              >
-                Player Market
-              </div>
-              <button
-                onClick={() => setShowScoringModal(true)}
-                title="Scoring & game rules"
-                style={{
-                  width: 20, height: 20, borderRadius: '50%',
-                  border: '1px solid var(--rule)',
-                  background: 'var(--elev)',
-                  color: 'var(--mute)',
-                  fontSize: 'var(--fs-micro)', fontWeight: 700, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >?</button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 lg:gap-5 flex-wrap lg:flex-nowrap">
-            {/* Squad count */}
-            <div className="text-right">
-              <div className="fz-label" style={{ color: 'var(--mute)', fontSize: 'var(--fs-micro)' }}>Squad</div>
-              <div
-                className="text-[16px] lg:text-[20px] font-black tabular-nums leading-tight"
-                style={{ fontFamily: 'Archivo Black, sans-serif', color: squadCount >= squadSize ? 'var(--pos)' : 'var(--text)' }}
-              >
-                {squadCount}
-                <span className="text-[11px] lg:text-[12px] font-normal" style={{ color: 'var(--mute)' }}>/{squadSize}</span>
-              </div>
-            </div>
-
-            {/* Transfer quota
-                Primary number: free transfers remaining (always, even when 0).
-                Sub-label: total point deduction of pending penalty buys when > 0.
-                Both projected live from basket so the user sees the effect before confirming.
-                Hidden when window is locked — transfers impossible and stale round counts
-                (e.g. all 3 used last round) would show a misleading "0 free" in red. */}
-            {activeMatchdayId && !isLocked && (() => {
-              // Unlimited when: draft league (always), initial build not yet complete,
-              // free-window active, or competition not started.
-              const isUnlimited = isDraftLeague
-                || (mySquad && !mySquad.initial_build_complete) // also true before the first squad row exists
-                || transferWindow?.windowType === 'unlimited'
-                || preCompetition
-                || freeTransfers;
-              const freeUsed      = (mySquad?.round_transfers  ?? {})[activeMatchdayId] ?? 0;
-              const penaltyUsed   = (mySquad?.penalty_transfers ?? {})[activeMatchdayId] ?? 0;
-              const basketBuys    = basket.filter(b => b.type === 'buy').length;
-              const isEst         = basketBuys > 0;
-              const projFreeUsed  = freeUsed + basketBuys;
-              const projFreeLeft  = Math.max(0, transfersPerRound - projFreeUsed);
-              const basketPenBuys = isUnlimited ? 0 : Math.max(0, projFreeUsed - Math.max(freeUsed, transfersPerRound));
-              const costs         = Array.isArray(transferPenalty) ? transferPenalty : [transferPenalty ?? 4];
-              const totalPenCost  = [...Array(basketPenBuys)].reduce((sum, _, i) =>
-                sum + (costs[Math.min(penaltyUsed + i, costs.length - 1)] ?? costs[costs.length - 1]), 0);
-              const freeColor     = isUnlimited ? 'var(--pos)' : projFreeLeft === 0 ? 'var(--neg)' : projFreeLeft <= 1 ? 'var(--gold)' : 'var(--text)';
-              return (
-                <div className="text-right">
-                  <div className="fz-label" style={{ color: 'var(--mute)', fontSize: 'var(--fs-micro)' }}>
-                    Transfers{!isUnlimited && isEst ? ' (est.)' : ''}
-                  </div>
-                  <div
-                    className="text-[16px] lg:text-[20px] font-black tabular-nums leading-tight"
-                    style={{ fontFamily: 'Archivo Black, sans-serif', color: freeColor }}
-                    title={isUnlimited ? 'Unlimited transfers — build your squad freely' : `${projFreeLeft} free transfer${projFreeLeft !== 1 ? 's' : ''} remaining this round`}
-                  >
-                    {isUnlimited ? '∞' : projFreeLeft}
-                    <span className="text-[11px] lg:text-[12px] font-normal" style={{ color: 'var(--mute)' }}>
-                      {isUnlimited ? ' free' : ' free'}
-                    </span>
-                  </div>
-                  {totalPenCost > 0 && (
-                    <div className="text-[11px] font-black mt-0.5" style={{ color: 'var(--gold-text)', fontFamily: 'Archivo Black, sans-serif' }}>
-                      -{totalPenCost}pt cost
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Budget + empty slots */}
-            <div className="text-right" data-tour="market-budget">
-              <div className="fz-label" style={{ color: 'var(--mute)', fontSize: 'var(--fs-micro)' }}>
-                Budget{basket.length > 0 ? ' (est.)' : ''}
-              </div>
-              <div
-                className="text-[16px] lg:text-[20px] font-black tabular-nums leading-tight"
-                style={{ fontFamily: 'Archivo Black, sans-serif', color: effectiveBudget < 5 ? 'var(--neg)' : 'var(--accent)' }}
-              >
-                €{effectiveBudget.toFixed(1)}
-                <span className="text-[11px] lg:text-[12px] font-normal" style={{ color: 'var(--mute)' }}>M</span>
-              </div>
-              {emptySlots > 0 && (
-                <div className="text-[11px] font-black mt-0.5" style={{ color: 'var(--gold-text)', fontFamily: 'Archivo Black, sans-serif' }}>
-                  {emptySlots} empty
-                </div>
-              )}
-            </div>
-
-            {/* Auto-fill button */}
-            <button className="hit-44"
-              onClick={handleAutoFill}
-              disabled={autoFilling}
-              title={isLocked ? 'Transfer window closed' : emptySlots === 0 ? 'Squad is full' : `Fill ${emptySlots} empty slot${emptySlots > 1 ? 's' : ''}`}
-              style={{
-                padding: '6px 10px',
-                background: isLocked ? 'rgba(185,28,28,0.06)' : 'var(--accent-soft)',
-                border: isLocked ? '1px solid rgba(185,28,28,0.25)' : '1px solid rgba(26,111,168,0.25)',
-                color: autoFilling ? 'var(--mute)' : isLocked ? 'var(--danger)' : 'var(--accent)',
-                fontFamily: 'Archivo Black, sans-serif',
-                fontSize: 'var(--fs-micro)',
-                borderRadius: 'var(--radius)',
-                minHeight: 'var(--tap)',
-                cursor: autoFilling ? 'wait' : 'pointer',
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {autoFilling ? 'Filling…' : isLocked ? <><Icon name="lock" /> Window closed</> : <><Icon name="bolt" /> Fill</>}
-            </button>
-          </div>
-        </div>
-
-        {/* Auto-fill feedback message */}
-        {autoFillMsg && (
-          <div style={{ padding: '0 20px 8px', color: 'var(--mute)', fontSize: 'var(--fs-label)' }}>
-            {autoFillMsg}
-          </div>
-        )}
-
-        {/* Position quota row — red=empty, yellow=partial, green=full */}
-        <div className="flex gap-1.5 px-5 pb-2.5">
-          {(['GK', 'DEF', 'MID', 'FWD']).map(pos => {
-            const count  = stats.posCounts[pos];
-            const max    = POS_LIMITS[pos];
-            const pct    = (count / max) * 100;
-            const status = count === 0 ? 'empty' : count >= max ? 'full' : 'partial';
-            const statusColor = status === 'empty' ? 'var(--neg)' : status === 'full' ? 'var(--positive)' : 'var(--gold)';
-            const statusBg    = status === 'empty' ? 'rgba(240,58,58,0.10)' : status === 'full' ? 'rgba(24,201,107,0.10)' : 'rgba(240,180,0,0.08)';
-            return (
-              <div
-                key={pos}
-                className="flex-1 rounded-sm overflow-hidden"
-                style={{ background: statusBg, border: `1px solid ${statusColor}30` }}
-                title={`${pos}: ${count}/${max}`}
-              >
-                {/* Fill bar */}
-                <div
-                  className="h-[3px] transition-all duration-300"
-                  style={{ width: `${pct}%`, background: statusColor }}
-                />
-                <div className="px-1.5 py-1 flex items-center justify-between">
-                  <span className="text-[11px] font-black uppercase" style={{ color: statusColor, fontFamily: 'Archivo Black, sans-serif' }}>
-                    {pos}
-                  </span>
-                  <span className="text-[11px] font-black tabular-nums" style={{ color: statusColor, fontFamily: 'Archivo Black, sans-serif' }}>
-                    {count}/{max}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Search + Team filter row */}
-        <div className="px-5 py-2.5 border-t flex gap-2 items-center" style={{ borderColor: 'var(--rule)' }}>
-          <input
-            type="text"
-            placeholder="Search player name…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 outline-none text-[13px]"
-            style={{
-              padding: '8px 12px',
-              background: 'var(--card)',
-              border: '1px solid var(--rule)',
-              borderRadius: '4px',
-              color: 'var(--paper)',
-              fontFamily: 'Archivo, sans-serif',
-              caretColor: 'var(--accent)',
-            }}
-          />
-          {/* Team filter toggle button */}
-          <button
-            onClick={() => setShowTeamPicker(v => !v)}
-            style={{
-              padding: '8px 12px', flexShrink: 0,
-              background: selectedTeams.size > 0 ? 'rgba(26,111,168,0.2)' : 'var(--elev)',
-              border: selectedTeams.size > 0 ? '1px solid rgba(26,111,168,0.5)' : '1px solid var(--rule)',
-              borderRadius: '4px',
-              color: selectedTeams.size > 0 ? 'var(--accent)' : 'var(--mute)',
-              fontFamily: 'Archivo Black, sans-serif',
-              fontSize: 'var(--fs-micro)',
-              cursor: 'pointer', whiteSpace: 'nowrap',
-            }}
-          >
-            {selectedTeams.size > 0 ? `${selectedTeams.size} Club${selectedTeams.size > 1 ? 's' : ''}` : 'Club ▾'}
-          </button>
-        </div>
-
-        {/* Team picker dropdown */}
-        {showTeamPicker && (
-          <div style={{
-            position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 60,
-            background: 'var(--card)', border: '1px solid var(--rule)',
-            borderTop: 'none', maxHeight: 320, display: 'flex', flexDirection: 'column',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-          }}>
-            {/* Team search */}
-            <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--rule)', flexShrink: 0 }}>
-              <input
-                type="text"
-                placeholder="Search club…"
-                value={teamSearch}
-                onChange={e => setTeamSearch(e.target.value)}
-                autoFocus
-                style={{
-                  width: '100%', padding: '6px 10px', outline: 'none',
-                  background: 'var(--elev)', border: '1px solid var(--rule)',
-                  borderRadius: 3, color: 'var(--paper)', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)',
-                  caretColor: 'var(--accent)',
-                }}
-              />
-            </div>
-            {/* Team list */}
-            <div style={{ overflowY: 'auto', flex: 1 }}>
-              {availableTeams
-                .filter(t => !teamSearch || t.toLowerCase().includes(teamSearch.toLowerCase()))
-                .map(team => {
-                  const checked = selectedTeams.has(team);
-                  return (
-                    <button
-                      key={team}
-                      onClick={() => setSelectedTeams(prev => {
-                        const next = new Set(prev);
-                        if (next.has(team)) next.delete(team); else next.add(team);
-                        return next;
-                      })}
-                      style={{
-                        width: '100%', textAlign: 'left', padding: '9px 14px',
-                        display: 'flex', alignItems: 'center', gap: 10,
-                        background: checked ? 'var(--accent-soft)' : 'transparent',
-                        border: 'none', borderBottom: '1px solid var(--rule)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div style={{
-                        width: 14, height: 14, border: checked ? 'none' : '1px solid var(--rule)',
-                        background: checked ? 'var(--accent)' : 'transparent',
-                        borderRadius: 2, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}>
-                        {checked && <span style={{ color: 'var(--bg)', fontSize: 'var(--fs-micro)', fontWeight: 900 }}>✓</span>}
-                      </div>
-                      <span style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: checked ? 'var(--accent)' : 'var(--paper)' }}>
-                        {team}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
-            {/* Footer: Clear + Apply */}
-            <div style={{ padding: '10px 14px', borderTop: '1px solid var(--rule)', display: 'flex', gap: 8, flexShrink: 0 }}>
-              <button
-                onClick={() => { setSelectedTeams(new Set()); setShowTeamPicker(false); setTeamSearch(''); }}
-                style={{
-                  flex: 1, padding: '8px', background: 'transparent',
-                  border: '1px solid var(--rule)', color: 'var(--mute)',
-                  fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)', cursor: 'pointer', borderRadius: 3,
-                }}
-              >
-                Clear
-              </button>
-              <button
-                onClick={() => { setShowTeamPicker(false); setTeamSearch(''); }}
-                style={{
-                  flex: 2, padding: '8px', background: 'var(--accent)', border: 'none',
-                  color: 'var(--bg)', fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)', cursor: 'pointer', borderRadius: 3,
-                }}
-              >
-                {selectedTeams.size > 0 ? `Show ${selectedTeams.size} Club${selectedTeams.size > 1 ? 's' : ''}` : 'Apply'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Price range: one two-handle slider that always fits the panel, plus the affordability switch */}
-        <div className="px-5 pb-3" data-testid="market-price-filter" style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-            <span style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>Price</span>
-            <span data-testid="market-price-value" style={{ display: 'inline-flex', alignItems: 'baseline', gap: 8, fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-label)', color: priceMin > 0 || priceMax < PRICE_CEILING ? 'var(--accent)' : 'var(--paper)' }}>
-              €{priceMin.toFixed(1)}M – €{priceMax.toFixed(1)}M
-              {(priceMin > 0 || priceMax < PRICE_CEILING) && (
-                <button
-                  type="button"
-                  onClick={() => { setPriceMin(0); setPriceMax(PRICE_CEILING); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'var(--mute)', cursor: 'pointer', fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)' }}
-                >
-                  Reset
-                </button>
-              )}
-            </span>
-          </div>
-          <div className="ffl-range" style={{ '--lo': `${(priceMin / PRICE_CEILING) * 100}%`, '--hi': `${(priceMax / PRICE_CEILING) * 100}%` }}>
-            <div className="ffl-range__track" aria-hidden="true"><div className="ffl-range__fill" /></div>
-            <input
-              type="range" aria-label="Minimum price"
-              min={0} max={PRICE_CEILING} step={0.5} value={priceMin}
-              style={{ zIndex: priceMin >= PRICE_CEILING - 1 ? 3 : 2 }}
-              onChange={e => setPriceMin(Math.min(Number(e.target.value), priceMax))}
-            />
-            <input
-              type="range" aria-label="Maximum price"
-              min={0} max={PRICE_CEILING} step={0.5} value={priceMax}
-              style={{ zIndex: 2 }}
-              onChange={e => setPriceMax(Math.max(Number(e.target.value), priceMin))}
-            />
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={filterAffordable}
-            data-testid="market-affordable-toggle"
-            onClick={() => setFilterAffordable(v => {
-              const next = !v;
-              try { localStorage.setItem('market_affordable', next ? '1' : '0'); } catch { /* storage blocked: the switch still works for this visit */ }
-              return next;
-            })}
-            className="hit-44"
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, padding: '6px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-          >
-            <span aria-hidden="true" style={{ position: 'relative', width: 36, height: 20, flexShrink: 0, borderRadius: 999, background: filterAffordable ? 'var(--accent)' : 'var(--rule)', transition: 'background .15s' }}>
-              <span style={{ position: 'absolute', top: 2, left: filterAffordable ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.25)', transition: 'left .15s' }} />
-            </span>
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-label)', color: filterAffordable ? 'var(--accent)' : 'var(--paper)' }}>Only players I can sign</span>
-              <span style={{ display: 'block', fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>Hides players over budget and from full clubs</span>
-            </span>
-          </button>
-        </div>
-
-        {/* Smart filter toggles — hide eliminated / hide taken / min score */}
-        {(() => {
-          const hasEliminated = eliminatedClubs.size > 0;
-          const hasTaken      = isDraftLeague;
-          const hasScores     = Object.keys(statsMap).length > 0;
-          if (!hasEliminated && !hasTaken && !hasScores) return null;
-          const activeFilters = (filterHideEliminated ? 1 : 0) + (filterHideTaken ? 1 : 0) + (filterMinScore > 0 ? 1 : 0);
-          return (
-            <div className="px-4 pb-2.5 flex flex-wrap items-center gap-2" style={{ borderTop: '1px solid var(--rule)' }}>
-              {hasEliminated && (
-                <button className="hit-44"
-                  onClick={() => setFilterHideEliminated(v => !v)}
-                  style={{
-                    padding: '4px 9px', borderRadius: 3, cursor: 'pointer', fontSize: 'var(--fs-micro)', fontWeight: 700,
-                    fontFamily: 'Archivo Black, sans-serif',
-                    background: filterHideEliminated ? 'rgba(239,68,68,0.15)' : 'var(--elev)',
-                    border: `1px solid ${filterHideEliminated ? 'rgba(239,68,68,0.5)' : 'var(--rule)'}`,
-                    color: filterHideEliminated ? 'var(--danger)' : 'var(--mute)',
-                  }}
-                >
-                  {filterHideEliminated ? '✕ ' : ''}Hide Eliminated
-                </button>
-              )}
-              {hasTaken && (
-                <button className="hit-44"
-                  onClick={() => setFilterHideTaken(v => !v)}
-                  style={{
-                    padding: '4px 9px', borderRadius: 3, cursor: 'pointer', fontSize: 'var(--fs-micro)', fontWeight: 700,
-                    fontFamily: 'Archivo Black, sans-serif',
-                    background: filterHideTaken ? 'rgba(239,68,68,0.15)' : 'var(--elev)',
-                    border: `1px solid ${filterHideTaken ? 'rgba(239,68,68,0.5)' : 'var(--rule)'}`,
-                    color: filterHideTaken ? 'var(--danger)' : 'var(--mute)',
-                  }}
-                >
-                  {filterHideTaken ? '✕ ' : ''}Hide Taken
-                </button>
-              )}
-              {hasScores && (
-                <div className="flex items-center gap-1.5">
-                  <span style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)', color: filterMinScore > 0 ? 'var(--accent)' : 'var(--mute)', flexShrink: 0 }}>
-                    Min pts
-                  </span>
-                  <input
-                    type="number"
-                    min={0} step={1}
-                    value={filterMinScore}
-                    onChange={e => setFilterMinScore(Math.max(0, Number(e.target.value)))}
-                    style={{
-                      width: 44, padding: '3px 6px', textAlign: 'center',
-                      background: filterMinScore > 0 ? 'rgba(0,196,232,0.08)' : 'var(--elev)',
-                      border: `1px solid ${filterMinScore > 0 ? 'rgba(0,196,232,0.35)' : 'var(--rule)'}`,
-                      borderRadius: 3, color: filterMinScore > 0 ? 'var(--accent)' : 'var(--paper)',
-                      fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-micro)', outline: 'none',
-                    }}
-                  />
-                </div>
-              )}
-              {activeFilters > 0 && (
-                <button
-                  onClick={() => { setFilterHideEliminated(false); setFilterHideTaken(false); setFilterMinScore(0); }}
-                  style={{
-                    background: 'none', border: 'none', color: 'var(--mute)', cursor: 'pointer',
-                    fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)',
-                  }}
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-          );
-        })()}
-
-        {/* Sort (FB-15) — the stats-based orders appear once a round has been played */}
-        {(() => {
-          const hasStats = Object.keys(statsMap).length > 0;
-          const options = MARKET_SORTS.filter(s => hasStats || !s.needsStats);
-          const current = options.some(s => s.id === sortKey) ? sortKey : DEFAULT_MARKET_SORT;
-          return (
-            <div
-              role="radiogroup"
-              aria-label="Sort players"
-              data-testid="market-sort"
-              className="px-4 py-2 flex items-center gap-2 overflow-x-auto"
-              style={{ borderTop: '1px solid var(--rule)' }}
-            >
-              <span style={{ fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)', color: 'var(--mute)', flexShrink: 0 }}>
-                Sort
-              </span>
-              {options.map(s => {
-                const active = s.id === current;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className="hit-44"
-                    onClick={() => setSortKey(s.id)}
-                    style={{
-                      padding: '4px 9px', borderRadius: 3, cursor: 'pointer', flexShrink: 0,
-                      fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)', fontWeight: 700,
-                      background: active ? 'var(--accent-soft)' : 'var(--elev)',
-                      border: `1px solid ${active ? 'var(--accent)' : 'var(--rule)'}`,
-                      color: active ? 'var(--accent)' : 'var(--mute)',
-                    }}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })()}
-
-        {/* Position filter tabs — dot shows red/yellow/green fill status */}
-        <div
-          className="flex"
-          data-tour="market-filters"
-          style={{ borderTop: '1px solid var(--rule)' }}
-        >
-          {POS_FILTER_ORDER.map(pos => {
-            const isActive = filterPos === pos;
-            const posColor = pos !== 'ALL' ? (POS_CONFIG[pos]?.color ?? 'var(--paper)') : 'var(--paper)';
-            const activeColor = isActive ? posColor : 'var(--mute)';
-            // Status dot for position tabs (not for ALL)
-            const count  = pos !== 'ALL' ? stats.posCounts[pos] : null;
-            const max    = pos !== 'ALL' ? POS_LIMITS[pos] : null;
-            const dotColor = pos === 'ALL' ? null
-              : count === 0 ? 'var(--danger)'
-              : count >= max ? 'var(--positive)'
-              : 'var(--gold)';
-            return (
-              <button
-                key={pos}
-                onClick={() => setFilterPos(pos)}
-                className="flex-1 min-w-0 py-2.5 transition-all duration-150 relative flex flex-col items-center gap-1"
-                style={{
-                  fontFamily: 'Archivo Black, sans-serif',
-                  fontSize: 'var(--fs-micro)',
-                  fontWeight: 800,
-                  color: activeColor,
-                  background: isActive ? `${posColor}0F` : 'transparent',
-                }}
-              >
-                {pos}
-                {dotColor && (
-                  <div style={{ width: 5, height: 5, borderRadius: '50%', background: dotColor, flexShrink: 0 }} />
-                )}
-                {isActive && (
-                  <div className="absolute bottom-0 left-0 right-0 h-[2px]" style={{ background: posColor }} />
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <div style={{ position: 'relative', zIndex: 60, background: 'var(--card)', borderLeft: '4px solid var(--sport-marker, var(--accent))', borderBottom: '1px solid var(--rule)' }}>
+        <MarketTop
+          team={team}
+          squadSize={cfg.squadSize}
+          limits={cfg.positionLimits}
+          transfers={round && !locked ? { ...cost, unlimited, points: unlimited ? 0 : cost.points, estimate: !unlimited && buys > 0 } : null}
+          money={money}
+          pending={basket.length > 0}
+          locked={locked}
+          filling={autoFilling}
+          fillMsg={autoFillMsg}
+          onFill={handleAutoFill}
+          onRules={() => setRules(true)}
+        />
+        <MarketFilters
+          filters={filters}
+          change={change}
+          clubs={clubs}
+          has={{ knockedOut: knockedOut.size > 0, owners: isDraft, stats: Object.keys(statsMap).length > 0 }}
+          team={team}
+          limits={cfg.positionLimits}
+        />
       </div>
 
-      {/* â"€â"€ Player List â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
-      {loading ? (
-        <div className="divide-y divide-border">
-          {[1, 2, 3, 4, 5].map(i => (
-            <div key={i} className="flex items-center gap-3 px-5 py-4">
-              <div className="w-11 h-11 rounded-full animate-shimmer shrink-0" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3.5 w-32 rounded animate-shimmer" />
-                <div className="h-2.5 w-20 rounded animate-shimmer" />
-              </div>
-              <div className="w-16 h-8 rounded animate-shimmer" />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div ref={marketListRef} data-tour="market-player-list" className="pb-24 lg:pb-6" style={{ scrollBehavior: 'auto' }}>
-          {filteredPlayers.map((p) => {
-            const inMySquad    = mySquad?.players?.includes(p.id);
-            const isOwned      = inMySquad || isOwnedBy(p.id);
-            // Basket pending state
-            const pendingSell  = basket.some(b => b.type === 'sell' && b.player.id === p.id);
-            const pendingBuy   = basket.some(b => b.type === 'buy'  && b.player.id === p.id);
-            // In Draft mode a player normally belongs to one manager, but the no-repeat
-            // relaxation formula (per-league, see useRelaxationState) can lift that cap as
-            // the club pool shrinks — up to `repeatsAllowed` OTHER managers may also own
-            // this player before a buy is actually blocked (null = unlimited sharing).
-            // In Classic mode any player can be in multiple squads simultaneously.
-            // otherOwners always excludes me (not gated on isOwned) so a shared player
-            // I already own still surfaces who else holds it — see co-owned badge below.
-            const otherOwners     = takenByAll(p.id).filter(o => o.userId !== user?.id);
-            const ownedByOther    = isDraftLeague && !isOwned && otherOwners.length > 0;
-            const relaxUnlimited  = relaxationRepeatsAllowed === null;
-            const relaxAllowed    = relaxationRepeatsAllowed ?? 0;
-            const canShareBuy     = ownedByOther && (relaxUnlimited || otherOwners.length <= relaxAllowed);
-            const takenByOther    = ownedByOther && !canShareBuy;
-            const ownerNames      = otherOwners.map(o => o.managerName).join(', ');
-            const limitReached = stats.posCounts[p.position] >= POS_LIMITS[p.position];
-            // U26: club cap guard — uses basket-simulated counts via stats
-            const clubFull     = !isOwned && (stats.countryCounts[p.club] ?? 0) >= clubCap;
-            const canAfford    = effectiveBudget >= p.price;
-            const hasLeague    = !!activeLeague;
-            const clubEliminated = eliminatedClubs.has(p.club);
-            const canBuy       = hasLeague && !isOwned && !pendingBuy && !takenByOther && !limitReached && !clubFull && !clubEliminated && canAfford && effectiveSquadIds.length < squadSize;
-            const isJoker      = p.id === todayJokerId;
-            const baseIntel    = p.intel;
-            const cardIntel    = cardMap.get(p.id);
-            const intel        = (cardIntel && baseIntel?.status === 'fit') ? { ...baseIntel, ...cardIntel } : baseIntel;
+      <div data-tour="market-player-list" className="pb-24 lg:pb-6">
+        {shown.map(p => (
+          <MarketRow
+            key={p.id}
+            player={p}
+            owned={mine.has(p.id)}
+            pending={pendingOf(p.id)}
+            why={mine.has(p.id) ? null : whyNot(p, limits)}
+            owners={isDraft ? othersWith(p.id) : []}
+            locked={locked}
+            knockedOut={knockedOut.has(p.club)}
+            tooExpensive={p.price > money}
+            isDraft={isDraft}
+            isCaptain={squad?.captain_id === p.id}
+            isJoker={market.jokerId === p.id}
+            intel={p.intel.status === 'fit' ? { ...p.intel, ...cards.get(p.id) } : p.intel}
+            match={formatFixtureStatus(buildFixtureInfo(p, market.fixtures))}
+            rounds={statsMap[p.id]}
+            open={expandedPlayerId === p.id}
+            detail={playerDetails[p.id]}
+            onToggle={() => togglePanel(p.id)}
+            onBuy={() => add('buy', p)}
+            onSell={() => sell(p)}
+            onUndo={() => undo(p.id)}
+            onStats={() => setNumbersOf(p)}
+          />
+        ))}
+        {shown.length === 0 && (
+          <div className="p-12 text-center">
+            <div className="fk-mono mb-3" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>No results</div>
+            <p className="text-sm font-medium mb-4" style={{ color: 'var(--mute)' }}>No player fits your search and filters.</p>
+            <button type="button" className="ffl-btn ffl-btn--primary ffl-btn--md" onClick={showEveryone}>Show all players</button>
+          </div>
+        )}
+      </div>
 
-            const isExpanded = expandedPlayerId === p.id;
-
-            return (
-              <div data-testid="market-row" key={p.id}>
-              <div
-                className="flex items-center px-4 py-2.5 gap-3 transition-all duration-150"
-                style={{
-                  borderBottom: isExpanded ? 'none' : '1px solid var(--rule)',
-                  background:   isOwned ? 'rgba(26,111,168,0.05)' : (takenByOther || clubEliminated) ? 'rgba(239,68,68,0.02)' : 'transparent',
-                  borderLeft:   isOwned ? '2px solid var(--accent)' : (takenByOther || clubEliminated) ? '2px solid rgba(239,68,68,0.3)' : '2px solid transparent',
-                  opacity:      (takenByOther || (clubEliminated && !isOwned)) ? 0.65 : 1,
-                }}
-              >
-                {/* Position chip — replaces circle avatar */}
-                <PositionChip pos={p.position} />
-
-                {/* Club crest */}
-                <ClubCrest name={p.club} />
-
-                {/* Status dot + name block */}
-                <div className="flex-1 min-w-0 flex items-center gap-2">
-                  {intel && <StatusDot status={intel.status ?? 'fit'} />}
-                  <div className="min-w-0">
-                    {/* Name — tap to expand stats panel */}
-                    <div role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (() => togglePanel(p.id))(e); } }}
-                      className="flex items-center flex-wrap gap-1.5 cursor-pointer"
-                      onClick={() => togglePanel(p.id)}
-                    >
-                      <span data-testid="market-row-name"
-                        className="fk-display truncate"
-                        style={{ fontSize: 'var(--fs-body)', color: isExpanded ? 'var(--accent)' : 'var(--paper)', letterSpacing: '-0.01em' }}
-                      >
-                        {p.name.toUpperCase()}
-                      </span>
-                      {intel?.status !== 'fit' && (
-                        <span title={`${intel?.reason ?? intel?.status} — check the STATUS tab on My Squad`} style={{ fontSize: 'var(--fs-micro)', flexShrink: 0, cursor: 'help' }}><IconWarning size={12} /></span>
-                      )}
-                      {isOwned && p.id === mySquad?.captain_id && (
-                        <div style={{ width: 14, height: 14, borderRadius: '50%', background: 'var(--gold)', color: '#0A0A0A', fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontWeight: 900 }}>C</div>
-                      )}
-                      <span style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)', lineHeight: 1, flexShrink: 0 }}>
-                        {isExpanded ? '▲' : '▼'}
-                      </span>
-                      {isOwned && (
-                        <span className="fk-mono shrink-0" style={{ fontSize: 'var(--fs-micro)', fontWeight: 800, color: 'var(--accent)', border: '1px solid var(--accent)', padding: '2px 6px' }}>
-                          {isDraftLeague ? 'Owned · you' : 'OWNED'}
-                        </span>
-                      )}
-                      {isDraftLeague && (isOwned || canShareBuy) && otherOwners.map(o => (
-                        <span key={o.userId} className="fk-mono shrink-0" style={{ fontSize: 'var(--fs-micro)', fontWeight: 800, color: 'var(--gold-text)', border: '1px solid var(--gold)', padding: '2px 6px' }}>
-                          {`OWNED · ${o.managerName}`}
-                        </span>
-                      ))}
-                      {takenByOther && (
-                        <span className="fk-mono shrink-0" style={{ fontSize: 'var(--fs-micro)', fontWeight: 800, color: 'var(--danger)', border: '1px solid var(--danger)', padding: '2px 6px' }}>
-                          {ownerNames ? `TAKEN · ${ownerNames}` : 'TAKEN'}
-                        </span>
-                      )}
-                      {isJoker && (
-                        <span className="fk-mono shrink-0" style={{ fontSize: 'var(--fs-micro)', fontWeight: 800, color: 'var(--pos-gk)', border: '1px solid var(--pos-gk)', padding: '2px 6px' }}>
-                          JOKER
-                        </span>
-                      )}
-                      {clubEliminated && (
-                        <span className="fk-mono shrink-0" style={{ fontSize: 'var(--fs-micro)', fontWeight: 800, color: 'var(--danger)', border: '1px solid var(--danger)', padding: '2px 6px' }}>
-                          ELIMINATED
-                        </span>
-                      )}
-                    </div>
-                    {/* Metadata */}
-                    <div className="fk-mono mt-0.5" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>
-                      {p.club}{p.country ? ` · ${p.country}` : ''}
-                    </div>
-                    {/* Fixture timing — active matchday only */}
-                    {(() => {
-                      const fs = formatFixtureStatus(buildFixtureInfo(p, activeRoundFixtures));
-                      return fs ? (
-                        <div className="fk-mono mt-0.5" style={{ fontSize: 'var(--fs-micro)', color: fs.color }}>
-                          {fs.label}
-                        </div>
-                      ) : null;
-                    })()}
-                    {/* Form strip — last 5 GW pts */}
-                    <FormStrip rounds={statsMap[p.id]} />
-                  </div>
-                </div>
-
-                {/* Price + action */}
-                <div className="shrink-0 flex items-center gap-3">
-                  <div className="text-right">
-                    <div
-                      className="fk-display tabular-nums"
-                      style={{ fontSize: 'var(--fs-body-lg)', color: canAfford || isOwned ? 'var(--paper)' : 'var(--danger)', letterSpacing: '-0.02em' }}
-                    >
-                      €{p.price}
-                      <span className="fk-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)', fontWeight: 400 }}>M</span>
-                    </div>
-                  </div>
-
-                  {isLocked ? (
-                    <div
-                      className="fk-mono"
-                      style={{
-                        minWidth: 56, padding: '10px 10px', minHeight: 44, textAlign: 'center',
-                        border: '1px solid var(--rule)', color: 'var(--mute)',
-                        fontSize: 'var(--fs-micro)', fontWeight: 800, opacity: 0.6,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}
-                    >
-                      LOCKED
-                    </div>
-                  ) : pendingSell ? (
-                    // Player queued for sale — tap to remove from basket
-                    <button
-                      onClick={() => setBasket(prev => prev.filter(b => b.player.id !== p.id))}
-                      className="fk-mono transition-all active:scale-95"
-                      style={{
-                        minWidth: 56, padding: '10px 10px', minHeight: 44,
-                        border: '1px solid var(--gold)',
-                        color: 'var(--gold-text)',
-                        background: 'rgba(240,180,0,0.08)',
-                        fontSize: 'var(--fs-micro)', fontWeight: 800,
-                      }}
-                      title="Remove from basket"
-                    >
-                      SELLING
-                    </button>
-                  ) : pendingBuy ? (
-                    // Player queued for purchase — tap to remove from basket
-                    <button
-                      onClick={() => setBasket(prev => prev.filter(b => b.player.id !== p.id))}
-                      className="fk-mono transition-all active:scale-95"
-                      style={{
-                        minWidth: 56, padding: '10px 10px', minHeight: 44,
-                        border: '1px solid var(--gold)',
-                        color: 'var(--gold-text)',
-                        background: 'rgba(240,180,0,0.08)',
-                        fontSize: 'var(--fs-micro)', fontWeight: 800,
-                      }}
-                      title="Remove from basket"
-                    >
-                      BUYING
-                    </button>
-                  ) : isOwned ? (
-                    <button
-                      onClick={() => handleSell(p)}
-                      disabled={confirming}
-                      className="fk-mono transition-all active:scale-95 disabled:opacity-40"
-                      style={{
-                        minWidth: 56, padding: '10px 10px', minHeight: 44,
-                        border: '1px solid var(--danger)',
-                        color: 'var(--danger)',
-                        background: 'transparent',
-                        fontSize: 'var(--fs-micro)', fontWeight: 800,
-                      }}
-                    >
-                      SELL
-                    </button>
-                  ) : clubFull ? (
-                    <div
-                      className="fk-mono"
-                      style={{
-                        minWidth: 56, padding: '10px 10px', minHeight: 44, textAlign: 'center',
-                        border: '1px solid rgba(240,58,58,0.4)', color: 'var(--danger)',
-                        fontSize: 'var(--fs-micro)', fontWeight: 800, opacity: 0.85,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}
-                    >
-                      Club full
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => handleBuy(p)}
-                      disabled={confirming || !canBuy}
-                      title={
-                        !hasLeague     ? 'Select a league first'
-                        : !canAfford   ? 'Insufficient budget'
-                        : limitReached ? `${p.position} slots full`
-                        : 'Add to basket'
-                      }
-                      className="fk-mono transition-all active:scale-95"
-                      style={{
-                        minWidth: 56, padding: '10px 10px', minHeight: 44,
-                        border: `1px solid ${canBuy ? 'var(--accent)' : 'var(--rule)'}`,
-                        color: canBuy ? 'var(--accent)' : 'var(--mute)',
-                        background: 'transparent',
-                        fontSize: 'var(--fs-micro)', fontWeight: 800,
-                        cursor: canBuy ? 'pointer' : 'not-allowed',
-                        opacity: confirming ? 0.5 : 1,
-                      }}
-                    >
-                      BUY
-                    </button>
-                  )}
-                </div>
-              </div>
-              {isExpanded && (
-                <PlayerStatsPanel
-                  detail={playerDetails[p.id]}
-                  position={p.position}
-                  isOwned={isOwned}
-                  canBuy={canBuy}
-                  saving={saving}
-                  isLocked={isLocked}
-                  onAction={(action) => action === 'buy' ? handleBuy(p) : handleSell(p)}
-                  onViewStats={() => setStatsDashboardPlayer(p)}
-                />
-              )}
-              </div>
-            );
-          })}
-
-          {filteredPlayers.length === 0 && !loading && (
-            <div className="p-12 text-center">
-              <div className="fk-mono mb-3" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>No results</div>
-              <p className="text-sm font-medium" style={{ color: 'var(--mute)' }}>
-                No players found for this position.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Bottom rule reminder */}
-      <div
-        className="px-5 py-3 text-center"
-        style={{ borderTop: '1px solid var(--rule)' }}
-      >
-        <span
-          className="text-[11px] font-semibold uppercase tracking-wider"
-          style={{ color: 'var(--mute)', fontFamily: 'Archivo, sans-serif' }}
-        >
-          Max {clubCap} per club (Joker exempt) · Max {squadSize} players · €{cfg.budgetTotal}M budget
+      <div className="px-5 py-3 text-center" style={{ borderTop: '1px solid var(--rule)' }}>
+        <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--mute)', fontFamily: 'Archivo, sans-serif' }}>
+          Max {market.clubCap} per club · Max {cfg.squadSize} players · €{cfg.budgetTotal}M budget
         </span>
       </div>
-      {showScoringModal && <ScoringInfoModal onClose={() => setShowScoringModal(false)} />}
+      {rules && <ScoringInfoModal onClose={() => setRules(false)} />}
+      {numbersOf && <PlayerStatsDashboard player={numbersOf} ownershipPct={ownershipMap[numbersOf.id]} onClose={() => setNumbersOf(null)} />}
+    </div>
+  );
+}
 
-      {/* Full player stats dashboard */}
-      {statsDashboardPlayer && (
-        <PlayerStatsDashboard
-          player={statsDashboardPlayer}
-          ownershipPct={ownershipMap[statsDashboardPlayer.id]}
-          onClose={() => setStatsDashboardPlayer(null)}
-        />
-      )}
-
+function Loading() {
+  return (
+    <div role="status" aria-label="Loading market" className="divide-y divide-border">
+      {[1, 2, 3, 4, 5].map(i => (
+        <div key={i} className="flex items-center gap-3 px-5 py-4">
+          <div className="w-11 h-11 rounded-full animate-shimmer shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-32 rounded animate-shimmer" />
+            <div className="h-2.5 w-20 rounded animate-shimmer" />
+          </div>
+          <div className="w-16 h-8 rounded animate-shimmer" />
+        </div>
+      ))}
     </div>
   );
 }

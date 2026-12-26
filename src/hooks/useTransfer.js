@@ -61,10 +61,11 @@ export function useTransfer(leagueId) {
     setTakenMapLoading(true);
     try {
       // Fetch all squads in the league with their players
-      const { data: squads } = await supabase
+      const { data: squads, error } = await supabase
         .from('squads')
         .select('user_id, players')
         .eq('league_id', leagueId);
+      if (error) throw error;
 
       if (!squads?.length) { setTakenMap({}); return; }
 

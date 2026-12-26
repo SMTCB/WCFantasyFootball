@@ -167,12 +167,12 @@
       "importance": "high",
       "what": "Buying and selling players within budget, limits and the transfer window.",
       "ifBreaks": "New managers cannot build a team, and others cannot improve theirs before the deadline.",
-      "code": ["screens/MarketScreen", "components/squad/MarketPanel", "components/squad/MarketButton", "components/squad/TransferBasket", "components/TransferWindowBanner", "components/PlayerPickerSheet", "lib/transferBasket", "lib/marketSort", "hooks/useMyTransfers", "hooks/useTransfer", "hooks/useTransferWindow", "hooks/useAutoFill", "hooks/useLeagueOwnership", "components/league/MarketReportView"],
+      "code": ["screens/MarketScreen", "components/market/*", "hooks/useMarket", "hooks/useMarketFilters", "lib/marketRules", "lib/marketFilters", "components/squad/MarketPanel", "components/squad/MarketButton", "components/squad/TransferBasket", "components/TransferWindowBanner", "components/PlayerPickerSheet", "lib/transferBasket", "lib/marketSort", "hooks/useMyTransfers", "hooks/useTransfer", "hooks/useTransferWindow", "hooks/useAutoFill", "hooks/useLeagueOwnership", "components/league/MarketReportView"],
       "programs": ["process-transfer", "auto-open-transfer-window"],
       "db": ["execute_transfers_atomic", "execute_transfer_atomic", "enforce_position_limit", "enforce_transfer_window", "get_transfer_window_status", "get_active_transfer_window", "get_club_cap", "get_league_market_events"],
       "tables": ["transfers", "transfer_windows", "club_cap_rules"],
       "jobs": ["auto-open-transfer-window"],
-      "tests": ["autoFill", "platform: a manager without a team can", "platform: a new signing takes the place", "platform: tapping an incoming player", "platform: an empty place in the list", "platform: a team of a few players", "transfer", "transfer-basket", "transferBasket", "oldIphones", "marketSort", "platform: replace ", "platform: a full club", "platform: a refused transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
+      "tests": ["autoFill", "platform: a manager without a team can", "platform: a new signing takes the place", "platform: tapping an incoming player", "platform: an empty place in the list", "platform: a team of a few players", "transfer", "transfer-basket", "transferBasket", "oldIphones", "marketSort", "platform: replace ", "platform: a full club", "platform: a refused transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "platform: signing and selling show", "platform: after confirming in the market", "platform: money left is exact", "platform: extra signings show", "platform: signings cost no points", "platform: selling my captain", "platform: in a draft league a taken player", "platform: when players may be shared", "platform: a closed market locks", "platform: a club that is full", "platform: players of knocked-out", "platform: a player is found by name", "platform: clubs, order and points", "platform: the market opens again", "platform: looking for a replacement", "platform: when no player fits", "platform: a name opens the last rounds", "platform: a player says if he is injured", "platform: when the owners of a draft league", "platform: a league that has not drafted yet", "platform: when ${table} cannot be read", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
       "promises": [
         {"text": "My first fifteen players are free of transfer costs and stay after a reload.", "tests": ["season: Ben signs his first fifteen", "round: Ana and Ben sign in and build a team"]},
         {"text": "I can swap one player for another.", "tests": ["season: Ben swaps one player", "platform: replace one player, then confirm"]},
@@ -191,13 +191,20 @@
         {"text": "A new signing takes the place, and the armband, of the player it replaces.", "tests": ["platform: a new signing takes the place"]},
         {"text": "I can undo one pending change without losing the others.", "tests": ["platform: tapping an incoming player"]},
         {"text": "I can sign into an empty place in my list, whatever positions are still missing.", "tests": ["platform: an empty place in the list", "platform: a team of a few players"]},
-        {"text": "Fill never proposes a team that breaks the club limit.", "tests": ["autoFill: never takes more than three"]}
+        {"text": "Fill never proposes a team that breaks the club limit.", "tests": ["autoFill: never takes more than three"]},
+        {"text": "Before I confirm I see the money left, the free transfers left and the points extra signings cost, and only when they do cost points.", "tests": ["platform: signing and selling show", "platform: extra signings show", "platform: signings cost no points"]},
+        {"text": "A team that costs exactly the budget can be confirmed.", "tests": ["platform: money left is exact", "transferBasket: counts money to the tenth"]},
+        {"text": "The market says why I cannot sign someone: another manager has him, his club is full or out, or it is closed.", "tests": ["platform: in a draft league a taken player", "platform: a club that is full", "platform: players of knocked-out", "platform: a closed market locks"]},
+        {"text": "I find a player by name without typing accents or special letters, by club, price, position and points.", "tests": ["platform: a player is found by name", "platform: clubs, order and points", "platform: position filter"]},
+        {"text": "When the market cannot be loaded it says so and never shows an empty team.", "tests": ["platform: when ${table} cannot be read"]}
       ],
       "rules": [
         {"text": "Budget: 100 million for the whole squad.", "where": ["process-transfer", "leagues"]},
         {"text": "Players are bought and sold at their current price.", "where": ["execute_transfer_atomic"]},
         {"text": "Free transfers per round: 6 in classic leagues, 3 in draft leagues when the league is made. Only the league admin may change it, and there is no screen for it yet.", "where": ["create_league", "league_config"]},
         {"text": "At most 3 players from one club. In a cup it rises to 4 with 8 clubs left, 5 with 4 left, and no limit with 2 left.", "where": ["get_club_cap"]},
+        {"text": "The Joker counts for the club limit like everyone else, once he is in my team.", "where": ["execute_transfer_atomic", "lib/marketRules"]},
+        {"text": "A round can be free for everyone in classic leagues, such as the first one after the group stage.", "where": ["club_cap_rules", "process-transfer"]},
         {"text": "The market closes at the round deadline. It reopens 8 hours after the last kick-off of the round (2 for the match, 6 more to wait).", "where": ["get_transfer_window_status", "league_config"]}
       ],
       "affects": [
@@ -842,7 +849,7 @@
       "importance": "medium",
       "what": "The first page: my Clubhouses, match day and what to do next.",
       "ifBreaks": "People land on an empty or wrong first page.",
-      "code": ["screens/HomeDashboardScreen", "screens/HomeScreen", "components/home/*", "components/YourMove", "hooks/useYourMove", "hooks/useDeadlineCountdown"],
+      "code": ["screens/HomeDashboardScreen", "components/home/*", "components/YourMove", "hooks/useYourMove", "hooks/useDeadlineCountdown"],
       "programs": [],
       "db": ["get_server_time"],
       "tables": [],
