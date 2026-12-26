@@ -126,6 +126,18 @@ export async function makeDraftLeague(name, owner, others) {
   return league;
 }
 
+/** Two leagues for trying the settings, a classic and a draft one: only the admin is in them, with an empty team. */
+export async function makeSettingsLeagues(name, owner) {
+  const admin = await signedIn(owner);
+  const { id } = await makeLeague(name, 'classic', admin, []);
+  const draft = await makeLeague(`${name}_Draft`, 'noduplicate', admin, [], true);
+  await must('team', db.from('squads').insert({ league_id: id, user_id: admin.id, matchday_id: MATCHDAY }));
+  return { id, draft: draft.id, admin };
+}
+/** A setting of a league, as stored. */
+export const leagueSetting = async (league_id, config_key) =>
+  (await must('setting', db.from('league_config').select('config_value').match({ league_id, config_key }).maybeSingle()))?.config_value;
+
 // A league where the admin has set one bet, open for an hour. A team is needed to bet, players are not.
 export async function makeBetLeague(name, owner, other, title) {
   const [admin, member] = await Promise.all([owner, other].map(signedIn));
