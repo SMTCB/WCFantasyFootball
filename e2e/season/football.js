@@ -84,7 +84,7 @@ export async function leaguePath(name) {
 }
 
 // Their own access, as in the app: what the database refuses them here, it refuses anyone.
-async function signedIn(name) {
+export async function signedIn(name) {
   const client = createClient(url, process.env.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const { user } = await must(`sign in ${name}`, client.auth.signInWithPassword({ email: `${name.toLowerCase()}@clubhouse.test`, password: process.env.TEST_PEOPLE_PASSWORD }));
   return { client, id: user.id };

@@ -17,10 +17,10 @@ The previous version of this doc (dated 2026-06-01) had drifted from reality —
 | Layer | Files | Tests | Runner | CI job |
 |---|---|---|---|---|
 | Component tests | 9 in `tests/components/` | 47 | Vitest + jsdom + React Testing Library (`npm run test:components`) | `lint` (step "Component tests") |
-| Tier 1 — unit / RPC | 21 in `tests/unit/` | 286 | `node --test` (`npm run test:unit`) | `unit-tests` |
+| Tier 1 — unit / RPC | 22 in `tests/unit/` | 288 | `node --test` (`npm run test:unit`) | `unit-tests` |
 | Tier 2 — schema rehearsal | `scripts/rehearse-schema.sh` | one check per changed migration | psql | `schema-rehearsal` |
 | Screens (demo mode) | `e2e/platform.spec.js` | 69 × 2 screen sizes = 138 | Playwright + `npx supabase start` (`npm run test:e2e:local -- screens`) | `E2E Tests (screens)` |
-| Tier 3 — a whole round, a draft list, picks and bets | `e2e/season/round.spec.js`, `draft.spec.js`, `picks.spec.js` | 16 steps, about 40 s | Playwright with real sign-in (`npm run test:e2e:local -- season`) | `E2E Tests (season)` |
+| Tier 3 — a whole round, a draft list, picks, bets and coins | `e2e/season/`: `round`, `draft`, `picks`, `free-coins` | 19 steps, about 40 s | Playwright with real sign-in (`npm run test:e2e:local -- season`) | `E2E Tests (season)` |
 | Tier 3 — local full stack | the other 15 specs in `e2e/` | see the job log | Playwright + `npx supabase start` (`npm run test:e2e:local -- journeys`) | `E2E Tests (journeys)` |
 | Tier 4 — live platform | `scripts/TEST_pilot_gate.js` | 6 read-only checks | node | never in CI |
 | Live battery | `e2e/live/season.spec.js` | 11 steps × 2 screen sizes = 22 | Playwright on the real site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) | `Live battery` (own workflow) |

@@ -80,6 +80,7 @@ const PENDING_MIGRATIONS = [
   '328_clean_up_my_test_run.sql',
   '329_private_lists_and_picks.sql',
   '330_picks_close_at_the_deadline.sql',
+  '331_internal_functions_are_internal.sql',
 ];
 
 async function applyPendingMigrations(client) {
