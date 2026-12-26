@@ -130,10 +130,11 @@
       "db": ["set_lineup", "set_captain", "sanitize_starting_xi", "lock_lineups_for_fixture", "guard_squad_protected_columns", "snapshot_squads_for_matchday", "trg_fn_snapshot_squads_on_kickoff", "sync_squad_matchdays", "get_snapshot_bench", "_log_squad_event", "preserve_manual_matchday_id"],
       "tables": ["squads", "squad_matchday_snapshots", "squad_events", "player_availability_flags", "projection_snapshots"],
       "jobs": ["sync-squad-matchdays"],
-      "tests": ["lineup", "formations", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
+      "tests": ["lineup", "own-team", "formations", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
       "promises": [
         {"text": "My captain choice is saved.", "tests": ["round: they pick a captain"]},
         {"text": "The armband moves only when my choice is really saved.", "tests": [], "issue": "CAPTAIN-SAVE-1"},
+        {"text": "Once a round has started, my line-up changes only by the substitution rules, also for someone going around the app.", "tests": ["own-team: once the round has started, nobody", "round: while matches are on"]},
         {"text": "A player whose match has started cannot be made captain.", "tests": ["round: at kick-off the market shuts"]},
         {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player"]},
         {"text": "A player taken off during their match cannot come back that round.", "tests": ["lineup: locks a player subbed out"]},

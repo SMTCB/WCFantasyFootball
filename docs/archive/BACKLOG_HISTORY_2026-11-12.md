@@ -6946,5 +6946,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **Sign-up works on the test databases (2026-12-26, TEST-LOCAL-1):** a new account gets its profile and 500 coins there too, as in production.
 - **Transfers run next to the database (2026-12-26, MARKET-SLOW-1 part 1):** the live battery failed on a swap that took over 15 s; the function was crossing the Atlantic about 15 times per transfer.
 - **The Room opened on the oldest messages on iPhone (2026-12-26):** found by the first iPhone run of the weekly full run. Safari dropped the glide to the newest message; the Room now jumps there. Also, tapping a notice about a message left you at the newest message instead of that one, in every browser; now tested.
+- **A team follows the rules also outside the app (2026-12-26, migration 332, approved):** transfer counts, locks, chips and money on a team are written by the server alone, and a line-up cannot be rewritten once a round has started. Knockout keeps are private to their owner.
 
 Last Updated: 2026-12-26

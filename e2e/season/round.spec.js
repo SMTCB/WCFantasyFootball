@@ -6,7 +6,7 @@
 //   two saves 1, yellow card -1, red card -3. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { deadlinePasses, fullTime, kickOff, leaguePath, putRoundOnTheCalendar, report, settleRound } from './football.js';
+import { deadlinePasses, fullTime, kickOff, leaguePath, putRoundOnTheCalendar, report, settleRound, signedIn } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -127,6 +127,24 @@ test('a goal by the captain shows up on both screens when they look again', asyn
   for (const p of [ana, ben]) await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(pointsThisWeek(ben)).toHaveText('13');
   await expectTable(ana, [['TEST_Ben', 13, 13], ['You', 2, 2]]);
+});
+
+test('while matches are on, Ben cannot rewrite his line-up or his transfers around the app', async () => {
+  const { client, id } = await signedIn('TEST_Ben');
+  const team = async () => (await client.from('squads').select('*').match({ user_id: id, league_id: league.split('/').pop().split('?')[0] }).single()).data;
+  const before = await team();
+  const bench = before.players.filter(p => !before.starting_xi.includes(p));
+  expect(bench).toHaveLength(4);
+  for (const cheat of [
+    { starting_xi: [...before.starting_xi.slice(0, 10), bench[0]] },
+    { penalty_transfers: {}, initial_build_complete: false },
+    { lineup_locks: {}, budget_remaining: 100 },
+  ]) {
+    const { error } = await client.from('squads').update(cheat).eq('id', before.id);
+    expect(error, `refused: ${Object.keys(cheat)}`).not.toBeNull();
+  }
+  await client.from('squads').delete().eq('id', before.id);
+  expect(await team()).toEqual(before);
 });
 
 test('after the last match the round is settled with the right points', async () => {
