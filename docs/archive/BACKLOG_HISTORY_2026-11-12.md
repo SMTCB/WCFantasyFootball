@@ -6999,5 +6999,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **The points program split, and two bugs in it (2026-12-26, part of SPLIT-1):** `calculate-scores` was one file of 1,230 lines and is now `index`, `match-points`, `round`, `team-total`, `after-round` and `db`, next to `scoring-logic`. New `e2e/season/settling.spec.js` (9 tests) first, ten deliberate breaks all noticed, and old and new gave the same results on 2,000 random rounds.
   - "Your captain did not play, the double went to ..." was never sent: a match id went into a field for another kind of id and the refusal was not looked at (about 30 times). It is now sent once, when the round is settled.
   - Duels, league news and the round backup were done after the program had answered. The server may stop it then, and a settled round is never looked at again. All 48 duels so far were decided; now it no longer depends on timing.
+- **Fill could propose a team the server refuses (2026-12-26):** within one position it did not count the players it had just picked, so about 1 fill in 110 held four or more players of one club and Confirm answered "Nothing was changed". Found by the live battery on the phone.
 
 Last Updated: 2026-12-26

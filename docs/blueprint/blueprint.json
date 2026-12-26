@@ -180,7 +180,8 @@
         {"text": "If my connection drops while I confirm, the app checks what was saved before it says it failed.", "tests": ["transferBasket: looks at the team"]},
         {"text": "In a draft league a player has one owner, even when two managers sign at the same moment.", "tests": ["transfer-basket: in a draft league a player has one owner"]},
         {"text": "Transfers also work on an iPhone with iOS 15.", "tests": ["oldIphones: players can be signed"]},
-        {"text": "Confirming right after Fill signs every player shown.", "tests": ["autoFill: puts all fifteen", "season: Ben signs his first fifteen"]}
+        {"text": "Confirming right after Fill signs every player shown.", "tests": ["autoFill: puts all fifteen", "season: Ben signs his first fifteen"]},
+        {"text": "Fill never proposes a team that breaks the club limit.", "tests": ["autoFill: never takes more than three"]}
       ],
       "rules": [
         {"text": "Budget: 100 million for the whole squad.", "where": ["process-transfer", "leagues"]},
