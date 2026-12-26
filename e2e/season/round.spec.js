@@ -95,6 +95,8 @@ test('they pick a captain, and the choice is kept', async () => {
     await open(p, 'My team');
     await expect(p.page.getByTestId('my-team-view').getByText('Round 2', { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await makeCaptain(p, team.captain);
+    // The armband moves at once, but the choice is only saved when the player's card closes (CAPTAIN-SAVE-1).
+    await expect(p.page.getByRole('button', { name: /Make captain|Current captain/ })).toHaveCount(0);
     await expectCaptain(p, team.captain);
     await p.page.reload();
     await expectCaptain(p, team.captain);

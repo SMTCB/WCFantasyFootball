@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>101</strong><span>open</span></div>
+      <div class="total-pill"><strong>102</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (56)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (57)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">101</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">102</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">56</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">57</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -448,7 +448,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">56</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">57</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1306,6 +1306,23 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Real-login scenarios still missing</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Updated 2026-12-26, plan agreed with the owner. One at a time, each proven by breaking the feature. Done: a full round with points (<code>e2e/season</code>). Next: (2) a draft league including auto-save, (3) chips, (4) sign-up (needs TEST-LOCAL-1), (5) F1, (6) tennis. Those with made-up results run on the throwaway database, never on production.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="captain-save-1 the armband moves before the captain is saved found 2026-12-26 by the round test. `dosetcaptain` in `squadscreen.jsx` shows the new captain at once; whoever closes or reloads the app before the server answers keeps the old one without being told. rare normally, likely when the server is slow (market-slow-1). show that it is being saved, and only then move the armband. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">The armband moves before the captain is saved</h3>
+        <p class="card-summary">Found 2026-12-26 by the round test. <code>doSetCaptain</code> in <code>SquadScreen.jsx</code> shows the new captain at once; whoever closes or reloads the app before the server answers keeps the old one without being told. Rare normally, likely when the server is slow (MARKET-SLOW-1). Show that it is being saved, and only then move the armband.</p>
+        <div class="card-foot"><span class="foot-id">CAPTAIN-SAVE-1</span><span class="foot-effort">~1 h</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">The armband moves before the captain is saved</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The armband moves before the captain is saved</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 by the round test. <code>doSetCaptain</code> in <code>SquadScreen.jsx</code> shows the new captain at once; whoever closes or reloads the app before the server answers keeps the old one without being told. Rare normally, likely when the server is slow (MARKET-SLOW-1). Show that it is being saved, and only then move the armband.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
