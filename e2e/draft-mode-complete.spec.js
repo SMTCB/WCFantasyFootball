@@ -56,13 +56,10 @@ async function createCommissioner(leagueId, label) {
   if (createErr) throw createErr;
   createdAuthUserIds.push(created.user.id);
 
-  // league_members.user_id FK targets public.users, not auth.users — the
-  // on_auth_user_created trigger that normally mirrors this row lives outside
-  // the `public` schema pg_dump behind schema.sql, so it never fires on this
-  // local stack. Mirror it explicitly before the league_members insert.
+  // Signing up already made the profile; this gives it a recognisable name.
   const { error: userErr } = await serviceSupabase
     .from('users')
-    .insert({ id: created.user.id, username: `e2e_draft_comm_${label}` });
+    .upsert({ id: created.user.id, username: `e2e_draft_comm_${label}` });
   if (userErr) throw userErr;
 
   const { error: memberErr } = await serviceSupabase

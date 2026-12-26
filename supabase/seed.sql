@@ -707,3 +707,14 @@ BEGIN
 
   RAISE NOTICE 'Seeded 1 trophy_ledger row for Trophy Cabinet screen smoke';
 END $$;
+
+-- ── Sign-up works as in production ──────────────────────────────────────────
+-- Production has these two triggers on auth.users, which schema.sql leaves out (it
+-- holds the public schema only): a new account gets a profile and 500 coins. Last in
+-- this file, because the accounts above get their rows by hand.
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+DROP TRIGGER IF EXISTS trg_create_wallet_on_signup ON auth.users;
+CREATE TRIGGER trg_create_wallet_on_signup
+  AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public._create_user_wallet();
