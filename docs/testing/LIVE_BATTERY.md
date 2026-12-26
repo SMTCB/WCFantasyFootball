@@ -1,0 +1,55 @@
+# Live battery
+
+Automated tests that play a small season the way people do: the real site, the real login page, two people (TEST_Ana and TEST_Ben) in two separate browsers, on a desktop and a phone screen. Nothing is mocked and no step may be skipped, so a step that cannot be done is a failure.
+
+## What it plays
+
+1. A wrong password is refused.
+2. Ana and Ben sign in through the login page.
+3. Ana makes a league. Ben finds it in the Clubhouse and joins.
+4. Ben signs fifteen players, free of charge. They are still there after a reload.
+5. Ben swaps one player for another. While matches are on, it checks that the market refuses instead.
+6. Both are in the league table.
+7. A Room message reaches the other person live, then is deleted for both.
+8. A bet is offered, taken, declared and confirmed, and the coins move, fee included.
+9. Nothing crashed and no database call was refused on the way.
+
+Not covered yet: match scoring, draft leagues, F1, tennis, sign-up.
+
+## Where it runs
+
+`.github/workflows/live-battery.yml` runs it on every preview Vercel builds, and on the live app after each release. It can also be started by hand from the Actions tab. Until the password secret exists it shows as skipped, with a warning. By hand from a terminal:
+
+```bash
+LIVE_URL=https://... TEST_PEOPLE_PASSWORD=... npm run test:live
+```
+
+`npx playwright test` never picks it up: it has its own config, `playwright.live.config.js`.
+
+## Why it is safe on the production database
+
+There is one database, and previews use it too.
+
+- **It has no admin key.** It holds the password of the TEST_ people and nothing else, so the database's row rules give it the reach of any ordinary player.
+- **It stays in its own corner.** Everything happens in `TEST_Clubhouse`, in leagues named `TEST_auto_*`. Nobody outside that Clubhouse sees them.
+- **It cleans up.** Each run removes its league and its finished bet, also after a failure. `clean_up_my_test_run` (migration 328) does this, and only for a TEST_ account: `TEST_auto_*` leagues it made with no real person in them, and its own finished "Test bet" bets against another TEST_ account. `tests/unit/clean-up-test-run.test.js` guards that. Leagues left by a crashed run go with the next one.
+- **What stays behind:** the accounts, `TEST_Clubhouse`, and the coin history of the two. Each bet costs one coin in fees, so the 1,000 coins they start with last for about 490 full runs.
+
+The accounts count in any statistic that counts all users.
+
+## Setting it up
+
+1. Apply migration 328 and deploy `process-transfer`, which has to accept preview addresses.
+2. Make the accounts: `npm run test:league -- setup --tournament 1593 --yes`. It prints the password.
+3. In GitHub, Settings > Secrets and variables > Actions, add `TEST_PEOPLE_PASSWORD`.
+4. If Vercel asks for a login on previews, add `VERCEL_AUTOMATION_BYPASS_SECRET` too (Vercel > Settings > Deployment Protection > Protection Bypass for Automation).
+
+Steps 1 and 2 change production and need the owner's approval each time (CLAUDE.md).
+
+## When it fails
+
+The job's log names the step. Pictures of both screens are attached to the run for 7 days. The repo is public, so there are no traces or page dumps.
+
+---
+
+Last Updated: 2026-12-26

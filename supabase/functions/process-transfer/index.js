@@ -5,11 +5,14 @@ const FN = 'process-transfer';
 const POS_LIMITS = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
 const SQUAD_MAX  = 15;
 const CLUB_MAX_DEFAULT = 3;  // fallback club cap; overridden per-league by get_club_cap()
+// This project's own Vercel previews, so a branch can be tested before it is released.
+const PREVIEW_ORIGIN = /^https:\/\/wc-fantasy-football-[a-z0-9-]+-sdbs-projects-2d454051\.vercel\.app$/;
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin') ?? '';
   const allowedOrigin = (
     origin === 'https://wc-fantasy-football.vercel.app' ||
+    PREVIEW_ORIGIN.test(origin) ||
     origin.startsWith('http://localhost')
   ) ? origin : 'https://wc-fantasy-football.vercel.app';
   const corsHeaders = {

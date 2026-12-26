@@ -25,8 +25,10 @@ export default defineConfig({
   //
   // platform.spec.js is the only true UI/E2E spec — it runs against the demo
   // app with VITE_AUTH_ENABLED=false and makes no direct DB calls.
+  // e2e/live writes to a live database and has its own config (playwright.live.config.js).
   testIgnore: (isCI && !isLocalStack)
     ? [
+        '**/live/**',
         '**/scoring-pipeline.spec.js',
         '**/draft-allocation-e2e.spec.js',
         '**/draft-and-scoring.spec.js',
@@ -49,7 +51,7 @@ export default defineConfig({
         '**/p2p-challenge-lifecycle.spec.js',
         '**/erase-account.spec.js',
       ]
-    : [],
+    : ['**/live/**'],
   fullyParallel: false,
   retries: isCI ? 2 : 1,           // More retries on CI to absorb flakiness
   timeout: isCI ? 30000 : 20000,   // Longer timeout on CI (slower VMs)

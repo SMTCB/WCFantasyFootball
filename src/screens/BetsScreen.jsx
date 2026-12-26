@@ -219,7 +219,9 @@ function MoveCard({ entry, circleName, showCircle, onTalk }) {
 // ── Composer ──────────────────────────────────────────────────────────────────
 
 function BetComposer({ circles, defaultCircleId, userId, balance, onPut, onTemplate, busy, inputRef }) {
-  const [circleId, setCircleId] = useState(() => (circles.some(c => c.id === defaultCircleId) ? defaultCircleId : circles[0]?.id ?? null));
+  // Worked out on every render, not once: on a direct visit the clubhouses arrive after this mounts.
+  const [pickedCircleId, setCircleId] = useState(null);
+  const circleId = [pickedCircleId, defaultCircleId].find(id => id && circles.some(c => c.id === id)) ?? circles[0]?.id ?? null;
   const [members, setMembers] = useState([]);
   const [opponentId, setOpponentId] = useState('');
   const [stake, setStake] = useState(50);

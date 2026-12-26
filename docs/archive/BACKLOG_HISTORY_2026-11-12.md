@@ -6929,4 +6929,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 
 - **ENG-1, engagement measurement (2026-12-08, owner request):** `app_open` was recorded only when the app was first loaded, so a tab or installed app left in memory was missed. It is now also recorded on return to the app, once per person per device per UTC day, and a failed save is retried. New read-only report `npm run report:engagement` (`scripts/engagement-report.mjs`): weekly people opening, and team changes by round and by league. Visit figures before this date are undercounts.
 
-Last Updated: 2026-12-08
+- **New managers could not sign their first player (2026-12-26, found by the live battery):** with an empty squad, neither "Transfer Market" nor the Market tab opened the market, because the empty screen never drew it. It now does, with the Confirm button. The market also showed a points cost for a first squad although the server never charges one. On the Bets screen, opening `/bets` directly left the opponent list empty.
+
+Last Updated: 2026-12-26

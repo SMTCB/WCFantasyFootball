@@ -9,6 +9,7 @@ The index for everything test-related. The approach itself (tiers, what each one
 | Doc | What it is |
 |---|---|
 | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) | The current approach: component tests, Tiers 1 to 4, the CI job map, how to run each layer locally |
+| [LIVE_BATTERY.md](LIVE_BATTERY.md) | Automated season played on previews and the live app by two TEST_ people: what it covers, why it is safe, set-up |
 | [TENNIS_MODULE_TEST_PLAN.md](TENNIS_MODULE_TEST_PLAN.md) | Manual test plan for the tennis module (Player's Box, rosters, QF captain, ATP Finals) |
 | [F1_MODULE_TEST_PLAN.md](F1_MODULE_TEST_PLAN.md) | Manual test plan for the F1 module (Paddock, race picks, season bets, scoring) |
 

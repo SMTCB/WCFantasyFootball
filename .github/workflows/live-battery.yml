@@ -1,0 +1,85 @@
+name: Live battery
+
+# Plays a small season as two TEST_ people on the site Vercel has just built: every branch
+# preview, and the live app after a release. See docs/testing/LIVE_BATTERY.md.
+# Until the TEST_PEOPLE_PASSWORD secret exists the battery shows as skipped, not passed.
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Site to test
+        default: https://wc-fantasy-football.vercel.app
+        required: true
+
+permissions:
+  contents: read
+
+# Both people share one Clubhouse, so runs wait for each other.
+concurrency:
+  group: live-battery
+  cancel-in-progress: false
+
+jobs:
+  ready:
+    name: Is the battery set up?
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment.creator.login == 'vercel[bot]')
+    runs-on: ubuntu-latest
+    outputs:
+      password: ${{ steps.look.outputs.password }}
+    steps:
+      - id: look
+        env:
+          HAS_PASSWORD: ${{ secrets.TEST_PEOPLE_PASSWORD != '' }}
+        run: |
+          echo "password=$HAS_PASSWORD" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_PASSWORD" != true ]; then
+            echo "::warning::The live battery did NOT run: the TEST_PEOPLE_PASSWORD secret is missing. See docs/testing/LIVE_BATTERY.md."
+          fi
+
+  play:
+    name: Play a season
+    needs: ready
+    if: needs.ready.outputs.password == 'true'
+    runs-on: ubuntu-24.04  # Playwright does not support ubuntu-26.04 yet, as in ci.yml
+    timeout-minutes: 15
+    env:
+      LIVE_URL: >-
+        ${{ inputs.url || (github.event.deployment.environment == 'Production'
+        && 'https://wc-fantasy-football.vercel.app' || github.event.deployment_status.environment_url) }}
+    steps:
+      - name: Only ever test our own site
+        run: |
+          if ! [[ "$LIVE_URL" =~ ^https://wc-fantasy-football(-[a-z0-9-]+-sdbs-projects-2d454051)?\.vercel\.app/?$ ]]; then
+            echo "Not one of this project's addresses: $LIVE_URL"; exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Play
+        run: npm run test:live
+        env:
+          TEST_PEOPLE_PASSWORD: ${{ secrets.TEST_PEOPLE_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+
+      # The repo is public, so pictures only: no traces and no page dumps, which can hold sign-in details.
+      - name: Keep pictures of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-battery-pictures
+          path: live-pictures/
+          retention-days: 7
+          if-no-files-found: ignore

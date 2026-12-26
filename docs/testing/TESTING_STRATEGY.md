@@ -185,6 +185,8 @@ npm run test:league -- remove                              # says what it would 
 
 It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, and has no default target. On production, `--yes` is a database write: it needs the owner's explicit approval each time (CLAUDE.md).
 
+**Automated**: the [live battery](LIVE_BATTERY.md) plays the main journeys there with the same accounts. Do not run `remove` while it is in use.
+
 **How**: sign in as Ana in a normal window and Ben in a private window. Run `remove` when finished. It deletes only accounts with those three addresses and a `TEST_Clubhouse` made by one of them. Other people who joined lose that clubhouse and keep everything else.
 
 ---
@@ -208,6 +210,7 @@ It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, an
 | File | Runs on | What it does |
 |---|---|---|
 | `mobile.yml` | PRs and pushes | "Web Build & Cap Sync Prep", plus iOS and Android build jobs for the Capacitor projects |
+| `live-battery.yml` | every finished Vercel deployment, or by hand | plays a season as two TEST_ people on that site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) |
 | `migrate.yml` | manual (`workflow_dispatch`) only | pushes pending migrations to production (dry run by default); never triggered by a PR, and still subject to the per-item approval rule in CLAUDE.md |
 | `whatsdown-checks.yml` | only `whatsdown/**` branches | checks for a separate project; ignore it for Clubhouse work |
 

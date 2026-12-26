@@ -251,6 +251,7 @@ Always create a new file — never modify existing migrations.
 | 324 | `324_score_detector_joker_double.sql` | `get_score_discrepancies()` scores an outside-the-XI Joker at double (matches `scoreSquadTotal`), removing false positives. Read-only. |
 | 326 | `326_schedule_round_freeze_sweep.sql` | Cron `calculate-scores-freeze-sweep` (every 10 min): triggers a round's final scoring pass once every fixture is finished and kicked off 3h05+ ago, with no `round_freeze_locks` row. Pairs with the `roundReadyToFreeze` gate in `calculate-scores`. Applied 2026-12-11. |
 | 327 | `327_frontpage_recap_bets_sections.sql` | Allows `recap` and `bets` as `section_key` on `frontpage_reactions` and `frontpage_comments`, for the Paper's two new sections. Applied 2026-12-13 after a schema backup. |
+| 328 | `328_clean_up_my_test_run.sql` | Adds `clean_up_my_test_run(name)`: TEST_ accounts can delete the `TEST_auto_*` leagues they made and their finished test bets, for the live test battery. Applied 2026-12-26 through the Management API, with the owner's OK to rely on the daily backup of 2026-12-25 (the dump could not reach the database host) |
 
 **Next migration**: `322_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 
@@ -499,4 +500,4 @@ Always create a new file — never modify existing migrations.
 
 ---
 
-Last Updated: 2026-12-11
+Last Updated: 2026-12-26
