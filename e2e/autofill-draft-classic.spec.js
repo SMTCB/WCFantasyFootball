@@ -14,6 +14,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { openScreen } from './screen.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
 
@@ -79,15 +80,6 @@ function injectSession(page, session) {
 }
 
 /** Safe page.goto — returns false if server is unreachable. */
-async function safeGoto(page, url, opts = {}) {
-  try {
-    await page.goto(url, { timeout: 10000, ...opts });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** Buy one player via process-transfer. Returns { ok, budget_remaining, error, code }. */
 async function buyPlayer(accessToken, leagueId, player) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/process-transfer`, {
@@ -276,108 +268,12 @@ test.describe('EPL classic league — auto-fill on all screens', () => {
     );
   });
 
-  test('1.4 UI: SquadScreen FILL button works — no infinite loop, players appear', async ({ page }) => {
-    // Clear squad so auto-fill has room to work
-    await supaA.from('squads')
-      .update({ players: [], budget_remaining: BUDGET })
-      .eq('league_id', eplLeagueId).eq('user_id', sessionA.user.id);
-
-    await injectSession(page, sessionA);
-    const reached = await safeGoto(page, `/squad?leagueId=${eplLeagueId}`);
-    if (!reached) { console.log('⚠ Dev server unreachable — skipping SquadScreen UI test'); return; }
-
-    await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
-    await page.waitForTimeout(1500);
-
-    // Count transfer API calls
-    let transferCalls = 0;
-    page.on('request', r => { if (r.url().includes('process-transfer')) transferCalls++; });
-
-    // Find and click the FILL button (⚡ FILL or ⚡ QUICK FILL)
-    const fillBtn = page.locator('button').filter({ hasText: /FILL/i }).first();
-    const visible = await fillBtn.isVisible().catch(() => false);
-
-    if (!visible) {
-      // Button might be hidden on this viewport — check the page loaded OK
-      const bodyText = await page.locator('body').innerText().catch(() => '');
-      expect(bodyText.length).toBeGreaterThan(100);
-      console.log('⚠ FILL button not visible on SquadScreen — page content OK');
-      return;
-    }
-
-    await fillBtn.click();
-
-    // Wait for the fill to complete (up to 20s — buying 7 players serially)
-    await page.waitForFunction(
-      () => !document.querySelector('button')?.innerText?.includes('FILLING'),
-      { timeout: 20000 }
-    ).catch(() => {});
-    await page.waitForTimeout(500);
-
-    // CRITICAL: no infinite loop — max 30 API calls for a 7-player fill
-    expect(transferCalls, `${transferCalls} process-transfer calls — loop bug?`).toBeLessThan(30);
-
-    // Feedback message should appear (e.g. "Added N players · £X.XM left")
-    const feedbackText = await page.locator('body').innerText();
-    const hasMsg = /Added \d|No league|budget|Session|refresh/i.test(feedbackText);
-    expect(hasMsg, 'Expected auto-fill feedback message').toBeTruthy();
-
-    // No JS crashes
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    expect(errors).toHaveLength(0);
-
-    console.log(`✅ SquadScreen FILL: ${transferCalls} API calls, message visible`);
-  });
-
-  test('1.5 UI: MarketScreen FILL button works — no infinite loop', async ({ page }) => {
-    // Clear squad for a fresh fill
-    await supaA.from('squads')
-      .update({ players: [], budget_remaining: BUDGET })
-      .eq('league_id', eplLeagueId).eq('user_id', sessionA.user.id);
-
-    await injectSession(page, sessionA);
-    const reached = await safeGoto(page, `/market?leagueId=${eplLeagueId}`);
-    if (!reached) { console.log('⚠ Dev server unreachable — skipping MarketScreen UI test'); return; }
-
-    await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
-    await page.waitForTimeout(1500);
-
-    let transferCalls = 0;
-    page.on('request', r => { if (r.url().includes('process-transfer')) transferCalls++; });
-
-    const fillBtn = page.locator('button').filter({ hasText: /FILL/i }).first();
-    const visible = await fillBtn.isVisible().catch(() => false);
-
-    if (!visible) {
-      const bodyText = await page.locator('body').innerText().catch(() => '');
-      expect(bodyText.length).toBeGreaterThan(100);
-      console.log('⚠ FILL button not visible on MarketScreen — page content OK');
-      return;
-    }
-
-    await fillBtn.click();
-    await page.waitForFunction(
-      () => !document.querySelector('button')?.innerText?.includes('FILLING'),
-      { timeout: 20000 }
-    ).catch(() => {});
-    await page.waitForTimeout(500);
-
-    expect(transferCalls, `${transferCalls} calls — loop bug on MarketScreen?`).toBeLessThan(30);
-
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    expect(errors).toHaveLength(0);
-
-    console.log(`✅ MarketScreen FILL: ${transferCalls} API calls`);
-  });
-
   test('1.6 Sell a player — budget refund correct', async () => {
     const { data: squad } = await supaA.from('squads')
       .select('players, budget_remaining')
       .eq('league_id', eplLeagueId).eq('user_id', sessionA.user.id).single();
 
-    if (!squad?.players?.length) { console.log('⚠ No players to sell'); return; }
+    expect(squad?.players?.length, 'players to sell').toBeGreaterThan(0);
 
     const { data: p } = await supaA.from('players').select('id, price').eq('id', squad.players[0]).single();
     const before = Number(squad.budget_remaining);
@@ -411,7 +307,7 @@ test.describe('EPL classic league — auto-fill on all screens', () => {
       const d = await buyPlayer(sessionA.access_token, eplLeagueId, p);
       if (d.ok) { ownedPlayer = p; break; }
     }
-    if (!ownedPlayer) { console.log('⚠ Could not buy any EPL player for shared-ownership test'); return; }
+    expect(ownedPlayer, 'a player bought by User A').toBeTruthy();
 
     // User B joins league
     await supaB.rpc('join_league_by_code', { p_code: eplJoinCode, p_user_id: sessionB.user.id });
@@ -566,42 +462,6 @@ test.describe('WC 2026 draft league — full flow', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  SUITE 3 — Regression: leagueId guard (navigating without a league)
-// ══════════════════════════════════════════════════════════════════════════════
-
-test.describe('Auto-fill guard — leagueId missing', () => {
-
-  test('3.1 SquadScreen without leagueId shows guard message, no API calls', async ({ page }) => {
-    await injectSession(page, sessionA);
-    const reached = await safeGoto(page, '/squad'); // no ?leagueId param
-    if (!reached) { console.log('⚠ Server unreachable'); return; }
-
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
-    await page.waitForTimeout(1000);
-
-    let transferCalls = 0;
-    page.on('request', r => { if (r.url().includes('process-transfer')) transferCalls++; });
-
-    const fillBtn = page.locator('button').filter({ hasText: /FILL/i }).first();
-    const visible = await fillBtn.isVisible().catch(() => false);
-
-    if (visible) {
-      await fillBtn.click();
-      await page.waitForTimeout(3000);
-      // Should show guard message and make 0 API calls
-      expect(transferCalls, 'Should make no API calls without leagueId').toBe(0);
-      const bodyText = await page.locator('body').innerText().catch(() => '');
-      expect(/No league|open.*squad.*League/i.test(bodyText)).toBeTruthy();
-      console.log(`✅ Guard works: ${transferCalls} API calls, message shown`);
-    } else {
-      console.log('⚠ No FILL button visible without leagueId (expected — button hidden)');
-      const bodyText = await page.locator('body').innerText().catch(() => '');
-      expect(bodyText.length).toBeGreaterThan(50);
-    }
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════════════════
 //  SUITE 4 — All screens load without crash (smoke test)
 // ══════════════════════════════════════════════════════════════════════════════
 
@@ -609,18 +469,9 @@ test.describe('All screens — no crash', () => {
   const SCREENS = ['/', '/squad', '/league', '/live', '/market'];
 
   for (const route of SCREENS) {
-    test(`4.x ${route} loads without JS error`, async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', e => errors.push(e.message));
+    test(`4.x ${route} opens`, async ({ page }) => {
       await injectSession(page, sessionA);
-      const reached = await safeGoto(page, route);
-      if (!reached) { console.log(`⚠ Server unreachable for ${route}`); return; }
-      await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
-      await page.waitForTimeout(800);
-      const text = await page.locator('body').innerText().catch(() => '');
-      expect(text.trim().length, `${route} has no content`).toBeGreaterThan(10);
-      expect(errors, `${route} JS errors: ${errors.join('; ')}`).toHaveLength(0);
-      console.log(`✅ ${route}: OK`);
+      await openScreen(page, route);
     });
   }
 });

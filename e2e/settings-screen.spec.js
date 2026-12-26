@@ -50,15 +50,6 @@ function injectSession(page, session) {
   }, { k: key, v: value });
 }
 
-async function safeGoto(page, url, opts = {}) {
-  try {
-    await page.goto(url, { timeout: 10000, ...opts });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 let sessionA;
 
 test.beforeAll(async () => {
@@ -71,8 +62,7 @@ test.describe('Settings screen', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await injectSession(page, sessionA);
-    const reached = await safeGoto(page, '/settings');
-    if (!reached) { console.log('⚠ Server unreachable for /settings'); return; }
+    await page.goto('/settings');
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1200);
 

@@ -47,6 +47,15 @@ const openBets = async (p) => {
   await expect(p.page.getByLabel('Who you are betting').locator('option', { hasText: 'TEST_' }).first()).toBeAttached();
 };
 
+test('someone who is not signed in gets the login page', async () => {
+  await openSite(ana);
+  for (const screen of ['/league', '/squad', '/wallet']) {
+    await ana.page.goto(screen);
+    await expect(ana.page.locator('#auth-signin-email')).toBeVisible();
+    await expect(ana.page.getByTestId('main-content')).toHaveCount(0);
+  }
+});
+
 test('a wrong password is refused', async () => {
   await openSite(ana);
   await typeLogin(ana, 'not-the-password');

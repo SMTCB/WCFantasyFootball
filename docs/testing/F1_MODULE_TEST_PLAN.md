@@ -289,7 +289,7 @@ At 375 px: no sideways scroll, the pick form fits, sheets close with the back ge
 |---|---|
 | Points table, 14 cases | `tests/unit/f1-scoring-logic.test.js` |
 | OpenF1 matching (race by date, surname to pick name, final top 3), 13 cases | `tests/unit/f1-openf1-logic.test.js` |
-| 7 routes load, pick submit, join by code, save result + score + trophy | `e2e/f1-screens.spec.js` (local stack, CI job `e2e-tier3`) |
+| 7 routes load, pick submit, join by code, save result + score + trophy | `e2e/f1-screens.spec.js` (local stack, CI job `E2E Tests (journeys)`) |
 | Screens render in demo mode | `e2e/platform.spec.js` |
 
 Not automated: scenarios 1.3 to 1.5, 2.2 to 2.6, 3.7 to 3.9, all of module 4, 5.2 to 5.4, all of module 6, 7.2 to 7.4.

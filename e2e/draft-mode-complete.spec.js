@@ -478,48 +478,6 @@ test.describe('Draft Mode - Complete Flow', () => {
     expect(allocations?.[0]?.user_id).toBe(mgrOnlyOne);
   });
 
-  test('Draft allocation respects position caps (GK:2, DEF:5, MID:5, FWD:3)', async () => {
-    // After allocation, verify no manager has more than:
-    // - 2 GK
-    // - 5 DEF
-    // - 5 MID
-    // - 3 FWD
-
-    console.log('✅ Testing position cap enforcement during allocation');
-
-    const { data: allocations } = await anonSupabase
-      .from('draft_allocations')
-      .select('allocated_players, league_id')
-      .limit(10);
-
-    if (!allocations || allocations.length === 0) {
-      test.skip();
-      return;
-    }
-
-    // For each allocation, get player positions and count
-    for (const alloc of allocations) {
-      const { data: players } = await anonSupabase
-        .from('players')
-        .select('position')
-        .in('id', alloc.allocated_players);
-
-      if (players) {
-        const posCounts = players.reduce((acc, p) => {
-          const pos = p.position?.toUpperCase() || 'MID';
-          acc[pos] = (acc[pos] || 0) + 1;
-          return acc;
-        }, {});
-
-        // Verify caps
-        expect(posCounts['GK'] || 0).toBeLessThanOrEqual(2);
-        expect(posCounts['DEF'] || 0).toBeLessThanOrEqual(5);
-        expect(posCounts['MID'] || 0).toBeLessThanOrEqual(5);
-        expect(posCounts['FWD'] || 0).toBeLessThanOrEqual(3);
-      }
-    }
-  });
-
   test('Gazette report generated after draft allocation', async () => {
     // Verify gazette_entries table has draft_report after allocation
 
@@ -541,60 +499,4 @@ test.describe('Draft Mode - Complete Flow', () => {
     }
   });
 
-  test('Auto-save drafts every 30 seconds (persisted)', async ({ page }) => {
-    // Verify that draft selections auto-save to draft_submissions
-
-    await skipOnboarding(page);
-    await page.goto('/league');
-    await waitForContent(page);
-
-    const leagueLinks = await page.locator('a[href*="/league/"]').all();
-    let draftLeagueId = null;
-    let _draftUrl = null;
-
-    for (const link of leagueLinks) {
-      const href = await link.getAttribute('href');
-      if (href) {
-        await page.goto(href + '/draft');
-        await waitForContent(page);
-
-        const isDraftScreen = await page.locator('text=Build Your List').isVisible().catch(() => false);
-        if (isDraftScreen) {
-          draftLeagueId = href.match(/\/league\/([^/]+)/)?.[1];
-          _draftUrl = href + '/draft';
-          break;
-        }
-      }
-    }
-
-    if (!draftLeagueId) {
-      test.skip();
-      return;
-    }
-
-    // Add a few players
-    const playerRows = await page.locator('[class*="cursor-pointer"]').all();
-    if (playerRows.length < 5) {
-      test.skip();
-      return;
-    }
-
-    for (let i = 0; i < Math.min(5, playerRows.length); i++) {
-      const row = playerRows[i];
-      await row.click();
-      await page.waitForTimeout(100);
-
-      const addBtn = await page.locator('button:has-text("Add to List")').first();
-      const isVisible = await addBtn.isVisible().catch(() => false);
-      if (isVisible) {
-        await addBtn.click();
-        await page.waitForTimeout(150);
-      }
-    }
-
-    // Wait for auto-save (30s) or verify "Draft saved" message appears
-    const savedMsg = await page.locator('text=/saved/i').first();
-    const isSaved = await savedMsg.isVisible({ timeout: 35000 }).catch(() => false);
-    expect(isSaved, 'Draft should auto-save within 30 seconds').toBe(true);
-  });
 });

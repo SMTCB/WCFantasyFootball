@@ -279,8 +279,8 @@ Reading order for a new session: this file, then [BACKLOG.md](BACKLOG.md), then 
 npm run dev              # Dev server (http://localhost:5173)
 npm run build            # Production build → dist/
 npm run lint             # ESLint (CI-enforced)
-npx playwright test      # CI spec only: platform.spec.js (64 tests × 2 browsers = 128, ~4 min)
-                         # Full suite (all 9 specs, requires live DB): npx playwright test e2e/
+npm run test:e2e:local -- screens    # every screen, 138 checks, throwaway local database (needs Docker)
+npm run test:e2e:local -- journeys   # the other specs, same kind of database. Both run in CI on every PR
 npm run build && npx cap sync   # Build + sync to native projects
 npx cap open ios         # Open Xcode
 npx cap open android     # Open Android Studio
@@ -384,7 +384,7 @@ iOS deployment target: 15.0 · Android minSdk: 26 (Android 8.0) · targetSdk: 36
 ### DevOps & CI/CD
 - **Hosting**: Vercel (auto-deploys from `main` branch, ~30s deployment)
 - **CI Pipeline**: GitHub Actions (lint → build → E2E test)
-- **Testing**: Playwright (E2E browser automation — `platform.spec.js` runs in CI; 8 other integration specs run manually against live DB)
+- **Testing**: Playwright. On every PR against a throwaway Supabase (`screens` and `journeys`); after every deployment the live battery plays a small season on the real site ([LIVE_BATTERY.md](docs/testing/LIVE_BATTERY.md))
 - **Git Workflow**: Feature branches (`claude/*`) → PR → merge → delete → main stays stable
 
 ### Vercel CLI Access (set up 2026-06-01)
@@ -430,7 +430,7 @@ vercel inspect wc-fantasy-football.vercel.app  # deployment details
 - **Player Status**: Injury alerts, suspension tracking, injury history
 - **Design**: Editorial Brandmark, tactical navigation icons, dark theme with gold accents
 - **Mobile**: Capacitor wrapper for iOS/Android, responsive layout at 375px+
-- **E2E Tests**: `platform.spec.js` (64 tests × 2 browsers = 128) in CI; 8 additional integration specs run manually against live Supabase data
+- **E2E Tests**: see [TESTING_STRATEGY.md](docs/testing/TESTING_STRATEGY.md) for what runs where
 
 ### 🚧 In Progress / Planned
 - **Trade System**: Submit/approve player swap requests between managers
@@ -444,7 +444,7 @@ vercel inspect wc-fantasy-football.vercel.app  # deployment details
 
 ### 🔴 Known Issues & Debt
 - **Android Build**: Gradle/signing issues in CI (mobile builds pending local debug)
-- **E2E Coverage**: `platform.spec.js` (36 UI tests) green in CI. Integration specs (draft, scoring, bets) run manually — they query live production data and are not suitable for automated CI.
+- **E2E Coverage**: no real-login scenario yet for a scored round, drafts, sign-up, F1 or tennis (TEST-LIVE-2)
 - **Capacitor Sync**: Native projects not yet built for store submission
 
 ---
@@ -472,7 +472,7 @@ vercel inspect wc-fantasy-football.vercel.app  # deployment details
 4. **Test before pushing:**
    ```bash
    npm run lint
-   npx playwright test  # platform.spec.js must stay green
+   npm run test:e2e:local -- screens  # must stay green (needs Docker; CI runs it too)
    npm run build         # Rolldown TDZ check — must produce zero errors
    ```
 
@@ -529,7 +529,7 @@ grep -n "^import" src/screens/LeagueScreen.jsx
 
 `supabase.channel(name)` returns the already-subscribed channel when the name is reused, and adding `.on()` to it throws. A hook that opens a channel must put a per-mount random suffix in the name (`${name}:${Math.random().toString(36).slice(2)}`), because two components often call the same hook at once. A fixed name crashed every Clubhouse on 2026-11-14 (PR #1169).
 
-- **E2E**: `platform.spec.js` must stay green — CI runs it automatically on every PR (64 tests × 2 browsers = 128, ~4 min). Integration specs (draft/scoring/bets) run manually: `npx playwright test e2e/<spec>.spec.js`
+- **E2E**: the two `E2E Tests` jobs must stay green on every PR. Never point `platform.spec.js` or the other specs at production. A new test must fail when the feature is broken: break it on purpose once before merging
 - **Mobile-first**: All UI tested at 375px viewport minimum (use DevTools device emulation)
 - **RLS**: Never bypass Supabase Row Level Security — always filter by `auth.uid()`
 - **Secrets**: Never commit `.env.local` or credentials — use `.env.example` as template
@@ -697,4 +697,4 @@ Where docs live and how to find them: [DOCS_MAP.md](DOCS_MAP.md). Rules:
 5. **No duplicated content.** Link instead of copying. No new files in the repo root without a line in DOCS_MAP.md.
 6. Naming: `{FEATURE}_{TYPE}.md` for design docs, `{ACTION}_{SUBJECT}.md` for runbooks, `{TOPIC}_STRATEGY.md` for strategy.
 
-Last Updated: **2026-12-25**
+Last Updated: **2026-12-26**

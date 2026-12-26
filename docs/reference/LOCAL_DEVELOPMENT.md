@@ -91,9 +91,9 @@ npm run lint -- --fix
 
 ### Run Tests
 
-**CI-enforced test** (platform.spec.js):
+**Screens** (also run in CI, needs Docker):
 ```bash
-npx playwright test e2e/tests/platform.spec.js
+npm run test:e2e:local -- screens
 ```
 
 **All integration tests**:
@@ -364,7 +364,7 @@ npm run dev -- --no-hmr
 
 1. **Read the project structure** in [CONVENTIONS.md](CONVENTIONS.md)
 2. **Check active tasks** in [../BACKLOG.md](../BACKLOG.md)
-3. **Run tests locally** to verify setup: `npx playwright test e2e/tests/platform.spec.js`
+3. **Run tests locally** to verify setup: `npm run test:e2e:local -- screens`
 4. **Start a feature branch** and begin development
 
 ---

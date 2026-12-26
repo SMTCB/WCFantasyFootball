@@ -16,9 +16,39 @@ concurrency:
 # ─── Jobs ────────────────────────────────────────────────────────────────────
 jobs:
 
+  # ── 0. Has this exact code been tested already? ────────────────────────────
+  # A merge puts the code of a pull request on main. If those are the very same
+  # files, and the checks passed on them, running everything again proves nothing.
+  # Any doubt (direct push, main had moved on, an error) means: run the tests.
+  once:
+    name: Already tested?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      repeat: ${{ steps.look.outputs.repeat }}
+    steps:
+      - id: look
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: repos/${{ github.repository }}
+        run: |
+          head=$(gh api "$R/commits/$GITHUB_SHA/pulls" --jq 'map(select(.merged_at)) | .[0].head.sha // empty') || exit 0
+          [ -n "$head" ] || exit 0
+          merged=$(gh api "$R/commits/$GITHUB_SHA" --jq .commit.tree.sha) || exit 0
+          tested=$(gh api "$R/commits/$head" --jq .commit.tree.sha) || exit 0
+          passed=$(gh api "$R/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request" --jq '[.workflow_runs[] | select(.conclusion == "success")] | length') || exit 0
+          echo "merged files $merged, tested files $tested, passed runs $passed"
+          if [ "$merged" = "$tested" ] && [ "$passed" -gt 0 ]; then echo "repeat=true" >> "$GITHUB_OUTPUT"; fi
+
   # ── 1. Security ────────────────────────────────────────────────────────────
   security:
     name: Security
+    needs: once
+    if: needs.once.outputs.repeat != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +99,8 @@ jobs:
   # ── 2. Lint ────────────────────────────────────────────────────────────────
   lint:
     name: Lint
+    needs: once
+    if: needs.once.outputs.repeat != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +123,8 @@ jobs:
   # ── 3. Build ───────────────────────────────────────────────────────────────
   build:
     name: Build
+    needs: once
+    if: needs.once.outputs.repeat != 'true'
     runs-on: ubuntu-latest
     env:
       VITE_SUPABASE_URL:      ${{ secrets.VITE_SUPABASE_URL }}
@@ -110,23 +144,16 @@ jobs:
       - name: Vite build
         run: npm run build
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-          retention-days: 7
-
   # ── 4. Unit / integration tests (B2 — TEST-1) ─────────────────────────────
   # Runs the RPC regression tests against an ephemeral Postgres — no prod reads.
-  # Parallel to security + lint; gated before E2E.
   # NOTE: these tests require supabase/schema.sql to exist (Phase A1).
   # Until A1 is done the job is skipped (schema.sql absent → setup.js exits 1
   # but we catch that gracefully).
   unit-tests:
     name: Unit Tests
+    needs: once
+    if: needs.once.outputs.repeat != 'true'
     runs-on: ubuntu-latest
-    needs: [security, lint]
     services:
       postgres:
         image: postgres:15-alpine
@@ -189,8 +216,9 @@ jobs:
   # session.
   schema-rehearsal:
     name: Schema Rehearsal
+    needs: once
+    if: needs.once.outputs.repeat != 'true'
     runs-on: ubuntu-latest
-    needs: [security, lint]
     services:
       postgres:
         image: postgres:15-alpine
@@ -309,85 +337,22 @@ jobs:
         if: steps.changes.outputs.has_changes != 'true'
         run: echo "No files under supabase/migrations/ changed in this PR — schema rehearsal skipped."
 
-  # ── 6. Playwright E2E ──────────────────────────────────────────────────────
+  # ── 6. End-to-end tests ────────────────────────────────────────────────────
+  # scripts/e2e-local.mjs starts a throwaway Supabase (database, sign-in, live
+  # updates, Edge Functions), fills it from supabase/schema.sql and seed.sql,
+  # builds the app against it and runs Playwright. The two halves run side by
+  # side on a copy each. Nothing here touches production.
+  # See docs/testing/TESTING_STRATEGY.md.
   e2e:
-    name: E2E Tests
+    name: E2E Tests (${{ matrix.part }})
+    needs: once
+    if: needs.once.outputs.repeat != 'true'
     runs-on: ubuntu-24.04  # Playwright does not support ubuntu-26.04 yet (ubuntu-latest moved)
-    needs: [security, lint, build, unit-tests]   # Only run if all prior gates pass
-    timeout-minutes: 60    # Browser install (~10 min) + platform.spec.js x2 projects (~25 min)
-    env:
-      VITE_SUPABASE_URL:      ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-      VITE_AUTH_ENABLED:      false
-      CI:                     true
-      SKIP_BUILD:             true   # dist/ downloaded below; skip redundant rebuild in playwright.config.js
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
-
-      # Cache Playwright Chromium binary by Playwright version (keyed by package-lock.json).
-      # System-level deps (libgtk etc.) are installed separately and always fresh.
-      - name: Cache Playwright Chromium binary
-        uses: actions/cache@v4
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: playwright-chromium-${{ runner.os }}-
-
-      - name: Install Playwright system dependencies
-        run: npx playwright install-deps chromium
-
-      - name: Install Playwright Chromium browser
-        run: npx playwright install chromium
-
-      - name: Run Playwright tests
-        run: npx playwright test --project=desktop-chrome --project=mobile-chrome
-
-      - name: Upload test report
-        if: always()   # Upload even on failure so you can inspect what broke
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: e2e-report/
-          retention-days: 14
-
-      - name: Upload screenshots on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-screenshots
-          path: test-results/
-          retention-days: 7
-
-  # ── 7. Tier 3 Local Full-Stack E2E (informational — not yet required) ─────
-  # Runs npm run test:e2e:local (scripts/e2e-local.mjs): boots a local
-  # `supabase start` Postgres+Auth+Realtime stack, loads supabase/schema.sql +
-  # supabase/seed.sql directly (not a migration replay — see that script's
-  # header comment), then runs every e2e/*.spec.js except platform.spec.js
-  # (which the `e2e` job above already covers in demo mode) across both
-  # desktop-chrome and mobile-chrome. See docs/testing/TESTING_STRATEGY.md
-  # (Tier 3). Deliberately NOT added to branch protection's required checks
-  # yet — land it first as informational so real CI timing/stability can be
-  # observed for a few runs before it's made merge-blocking.
-  e2e-tier3:
-    name: Tier 3 Local Full-Stack E2E
-    runs-on: ubuntu-24.04  # Playwright does not support ubuntu-26.04 yet (ubuntu-latest moved)
-    needs: [security, lint]
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [screens, journeys]
     steps:
       - uses: actions/checkout@v4
 
@@ -405,29 +370,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Real Chrome channel — playwright.config.js's projects use
-      # channel: 'chrome', not the Chromium binary the `e2e` job above caches.
+      # Real Chrome: playwright.config.js uses channel 'chrome'.
       - name: Install Playwright Chrome browser
         run: npx playwright install --with-deps chrome
 
-      # supabase/functions/.env is gitignored (never committed — see that
-      # file's own header comment) since it's a local/test-only flag, not a
-      # secret: MOCK_PAYMENTS=true activates purchase-coins' Stripe-free mock
-      # path for e2e/wallet-screen.spec.js, and the function itself refuses
-      # to start if MOCK_PAYMENTS=true is ever combined with a real
-      # STRIPE_SECRET_KEY. `npx supabase start`'s Edge Runtime loads this
-      # path automatically, so it must exist before that command runs below.
+      # supabase/functions/.env is gitignored: a test-only flag, not a secret.
+      # MOCK_PAYMENTS=true gives purchase-coins its Stripe-free path, and the
+      # function refuses to start if a real STRIPE_SECRET_KEY is set as well.
+      # `supabase start` reads the file, so it has to exist before that.
       - name: Provision local Edge Function env (MOCK_PAYMENTS)
         run: echo "MOCK_PAYMENTS=true" > supabase/functions/.env
 
-      - name: Run Tier 3 local full-stack E2E
-        run: npm run test:e2e:local
+      - name: Run the ${{ matrix.part }} tests
+        run: npm run test:e2e:local -- ${{ matrix.part }}
 
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-tier3
+          name: playwright-report-${{ matrix.part }}
           path: e2e-report/
           retention-days: 14
 
@@ -435,6 +396,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-screenshots-tier3
+          name: playwright-screenshots-${{ matrix.part }}
           path: test-results/
           retention-days: 7

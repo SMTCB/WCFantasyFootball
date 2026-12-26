@@ -14,33 +14,33 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 | Screen | Address | Parts | Tests |
 |---|---|---|---|
-| [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen, multi-league-and-bets |
+| [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
 | [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 5 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
-| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 114 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, draft-and-scoring, draft-mode-complete, features, multi-league-and-bets, platform, scoring-pipeline |
-| [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 11 | draft-allocation-e2e, draft-and-scoring, draft-mode-complete |
+| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 114 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, scoring-pipeline |
+| [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 11 | draft-allocation-e2e, draft-list, draft-mode-complete |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 10 | **none** |
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 25 | **none** |
-| [LiveScreen](#livescreen) | `/live` | 16 | autofill-draft-classic, features, platform, scoring |
+| [LiveScreen](#livescreen) | `/live` | 16 | autofill-draft-classic, platform, scoring |
 | [RecapScreen](#recapscreen) | `/recap` | 5 | platform |
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
 | [AdminSeedScreen](#adminseedscreen) | `/admin` | 6 | **none** |
 | [SettingsScreen](#settingsscreen) | `/settings` | 10 | platform, settings-screen |
-| [WalletScreen](#walletscreen) | `/wallet` | 6 | wallet-screen |
+| [WalletScreen](#walletscreen) | `/wallet` | 6 | platform, wallet-screen |
 | [BetsScreen](#betsscreen) | `/bets` | 23 | platform |
-| [ChallengeScreen](#challengescreen) | `/challenges` | 21 | challenge-screen |
-| [MyBetsScreen](#mybetsscreen) | `/my-bets` | 11 | **none** |
-| [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 21 | f1-screens |
+| [ChallengeScreen](#challengescreen) | `/challenges` | 21 | challenge-screen, platform |
+| [MyBetsScreen](#mybetsscreen) | `/my-bets` | 11 | platform |
+| [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 21 | f1-screens, platform |
 | [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 22 | f1-screens |
 | [F1SeasonBetsScreen](#f1seasonbetsscreen) | `/f1/:paddockId/season` | 9 | f1-screens |
 | [F1StandingsScreen](#f1standingsscreen) | `/f1/:paddockId/standings` | 9 | f1-screens |
 | [F1ReportScreen](#f1reportscreen) | `/f1/:paddockId/report` | 9 | f1-screens |
 | [F1AdminScreen](#f1adminscreen) | `/f1/:paddockId/admin` | 6 | f1-screens |
-| [TennisHomeScreen](#tennishomescreen) | `/tennis` | 22 | tennis-screens |
-| [PlayerBoxScreen](#playerboxscreen) | `/tennis/box` | 17 | tennis-screens |
+| [TennisHomeScreen](#tennishomescreen) | `/tennis` | 22 | platform, tennis-screens |
+| [PlayerBoxScreen](#playerboxscreen) | `/tennis/box` | 17 | platform, tennis-screens |
 | [TennisTournamentScreen](#tennistournamentscreen) | `/tennis/tournament/:id` | 9 | tennis-screens |
-| [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 10 | tennis-screens |
-| [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 5 | tennis-screens |
+| [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 10 | platform, tennis-screens |
+| [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 5 | platform, tennis-screens |
 | [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 8 | tennis-screens |
 | [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 44 | platform |
 | [HomeDashboardScreen](#homedashboardscreen) | `/home` | 30 | platform |

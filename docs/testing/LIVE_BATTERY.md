@@ -4,15 +4,16 @@ Automated tests that play a small season the way people do: the real site, the r
 
 ## What it plays
 
-1. A wrong password is refused.
-2. Ana and Ben sign in through the login page.
-3. Ana makes a league. Ben finds it in the Clubhouse and joins.
-4. Ben signs fifteen players, free of charge. They are still there after a reload.
-5. Ben swaps one player for another. While matches are on, it checks that the market refuses instead.
-6. Both are in the league table.
-7. A Room message reaches the other person live, then is deleted for both.
-8. A bet is offered, taken, declared and confirmed, and the coins move, fee included.
-9. Nothing crashed and no database call was refused on the way.
+1. Someone who is not signed in gets the login page, not the league, the team or the wallet.
+2. A wrong password is refused.
+3. Ana and Ben sign in through the login page.
+4. Ana makes a league. Ben finds it in the Clubhouse and joins.
+5. Ben signs fifteen players, free of charge. They are still there after a reload.
+6. Ben swaps one player for another. While matches are on, it checks that the market refuses instead.
+7. Both are in the league table.
+8. A Room message reaches the other person live, then is deleted for both.
+9. A bet is offered, taken, declared and confirmed, and the coins move, fee included.
+10. Nothing crashed and no database call was refused on the way.
 
 Not covered yet: match scoring, draft leagues, F1, tennis, sign-up.
 
@@ -48,7 +49,7 @@ Steps 1 and 2 change production and need the owner's approval each time (CLAUDE.
 
 ## When it fails
 
-The job's log names the step. Pictures of both screens are attached to the run for 7 days. The repo is public, so there are no traces or page dumps.
+The job's log names the step. A `500` from a database call usually means the database was too busy to answer in time: see whether something heavy was running against production at that moment before looking for a bug (on 2026-12-26 it was a second test run). Pictures of both screens are attached to the run for 7 days. The repo is public, so there are no traces or page dumps.
 
 ---
 

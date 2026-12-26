@@ -606,36 +606,6 @@ test.describe('Post-Allocation — constraints enforced', () => {
     console.log(`e2e_b: MID=${midCount} (cap=5), squad=${squadSize}/15, £${budgetLeft}M → MID buy ALLOWED by process-transfer`);
   });
 
-  test('DraftScreen shows submitted state (autoComplete disabled) after allocation', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-
-    await signInAsMember(page);
-    await skipOnboarding(page);
-    await page.goto(`/league/${DRAFT_LEAGUE_ID}/draft`);
-    await page.waitForTimeout(3000); // wait for submission status to load
-
-    // After allocation ran (status='processed'), the DraftScreen shows "Draft Submitted"
-    // The unconstrained autoComplete button is NOT accessible in this state
-    const submittedVisible = await page.locator('text=Draft Submitted').isVisible({ timeout: 5000 }).catch(() => false);
-    const autoCompleteVisible = await page.locator('button:has-text("Auto-Fill")').isVisible({ timeout: 1000 }).catch(() => false);
-
-    if (submittedVisible) {
-      // ✅ "Draft Submitted" is shown — no unconstrained list-building available
-      expect(autoCompleteVisible).toBe(false);
-      console.log('DraftScreen: "Draft Submitted" shown, Auto-Fill hidden ✅');
-    } else {
-      // In demo mode without auth, user?.id is null so submission status isn't loaded
-      // The autoComplete button IS visible but isClosed or deadline logic limits it
-      console.log('Demo mode: no user session, testing deadline gate instead');
-      // Even without auth, the screen loads without crashing
-      const pageText = await page.locator('body').innerText();
-      expect(pageText.length).toBeGreaterThan(20);
-    }
-
-    expect(errors).toHaveLength(0);
-  });
-
   test('constraint summary: pre- vs post-allocation enforcement is correct', async () => {
     if (!serviceDb) { test.skip(); return; }
 

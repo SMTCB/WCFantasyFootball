@@ -14,8 +14,7 @@
  *   1. loads supabase/schema.sql directly (the verified prod snapshot)
  *   2. loads supabase/seed.sql on top (synthetic multi-sport E2E dataset)
  *   3. reads the local stack's API URL + anon key
- *   4. execs `playwright test e2e/` (minus platform.spec.js, which has its
- *      own separate CI-required run path and needs no seeded data) with
+ *   4. execs `playwright test` on the specs of the asked part(s) with
  *      SUPABASE_URL/SUPABASE_ANON_KEY set from that for the Playwright/Node
  *      side (e2e/supabase-target.js), AND VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY
  *      set from the same creds for playwright.config.js's webServer, which
@@ -33,7 +32,8 @@
  *
  * Usage:
  *   npx supabase start     # once, if the local stack isn't already up
- *   npm run test:e2e:local
+ *   npm run test:e2e:local               # everything
+ *   npm run test:e2e:local -- screens    # one half: screens or journeys
  */
 
 import pg from 'pg';
@@ -116,21 +116,20 @@ function getStackCreds() {
   return { url: status.API_URL, anonKey: status.ANON_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
 }
 
-function gatedSpecFiles() {
-  // platform.spec.js is a separate CI-required demo-mode smoke test with its
-  // own run path — it needs no seeded data and is excluded here by name,
-  // not by grep (grep matches test titles, not filenames).
-  return readdirSync(join(REPO_ROOT, 'e2e'))
-    .filter((f) => f.endsWith('.spec.js') && f !== 'platform.spec.js')
-    .map((f) => `e2e/${f}`);
-}
+// Two halves, so CI can run them side by side on a database each.
+//   screens:  platform.spec.js, every screen in demo mode. Reads only, so its tests can overlap.
+//   journeys: all the others.
+const PARTS = {
+  screens: { files: (f) => f === 'platform.spec.js', flags: ['--fully-parallel', '--workers=3'] },
+  journeys: { files: (f) => f !== 'platform.spec.js', flags: [] },
+};
 
-function runPlaywright({ url, anonKey, serviceRoleKey }) {
-  const specs = gatedSpecFiles();
+function runPlaywright(part, { url, anonKey, serviceRoleKey }) {
+  const specs = readdirSync(join(REPO_ROOT, 'e2e')).filter((f) => f.endsWith('.spec.js') && PARTS[part].files(f)).map((f) => `e2e/${f}`);
   log(`Running Playwright against the local stack (${specs.length} specs)…`);
   const res = spawnSync(
     'npx',
-    ['playwright', 'test', ...specs],
+    ['playwright', 'test', ...PARTS[part].flags, ...specs],
     {
       cwd: REPO_ROOT,
       stdio: 'inherit',
@@ -166,14 +165,19 @@ function runPlaywright({ url, anonKey, serviceRoleKey }) {
       },
     }
   );
-  process.exit(res.status ?? 1);
+  return res.status ?? 1;
 }
 
 async function main() {
+  const asked = process.argv.slice(2);
+  const parts = asked.length ? asked : Object.keys(PARTS);
+  const unknown = parts.filter((p) => !Object.hasOwn(PARTS, p));
+  if (unknown.length) throw new Error(`Unknown part: ${unknown.join(', ')}. Use ${Object.keys(PARTS).join(' or ')}.`);
   ensureStackRunning();
   await bootstrapDb();
   const creds = getStackCreds();
-  runPlaywright(creds);
+  // The screens change nothing, so they go first on the same database.
+  process.exitCode = Math.max(...parts.sort().reverse().map((part) => runPlaywright(part, creds)));
 }
 
 main().catch((err) => {
