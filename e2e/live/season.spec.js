@@ -2,7 +2,7 @@
 // join it, build a team, make a transfer, talk, bet, settle. No mocks, no skips: a step that cannot
 // be done is a failure. Steps depend on each other, so the first failure stops the run.
 import { test, expect } from '@playwright/test';
-import { CLUBHOUSE, LEAGUE_PREFIX, coins, openBrowserFor, openSite, removeLeague, requireSettings, signIn, typeLogin } from './people.js';
+import { CLUBHOUSE, HELLO, LEAGUE_PREFIX, coins, openBrowserFor, openSite, removeLeague, requireSettings, signIn, typeLogin } from './people.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -67,6 +67,8 @@ test('Ana makes a league', async () => {
   await ana.page.goto('/clubhouse');
   await ana.page.getByRole('button', { name: '+', exact: true }).click();
   await ana.page.getByPlaceholder('e.g. Sunday League Redux').fill(league);
+  // The list of tournaments takes a moment on a real connection.
+  await expect(ana.page.locator('select option', { hasText: 'Loading...' })).toHaveCount(0);
   await ana.page.getByRole('button', { name: /create competition/i }).click();
   await ana.page.waitForURL(/\/league\/[0-9a-f-]{36}/);
   leagueUrl = new URL(ana.page.url()).pathname;
@@ -84,14 +86,15 @@ test('Ben finds the league in the Clubhouse and joins it', async () => {
 });
 
 test('Ben signs his first fifteen players, free, and they are still there after a reload', async () => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000); // the app signs players one by one, about two seconds each
   await ben.page.goto(leagueUrl);
   const market = await openMarket(ben);
   await market.getByRole('button', { name: /^\W*Fill$/ }).click();
-  await expect(market.getByText('15 empty')).toHaveCount(0);
+  // Fill adds players a few at a time.
+  await expect(market.getByText(/Pending transfers · 15/)).toBeVisible();
   await expect(market.getByText(/pt cost/)).toHaveCount(0);
   await market.getByRole('button', { name: 'Confirm transfers' }).click();
-  await expect(ben.page.getByText('Transfers confirmed: 15 changes.')).toBeVisible({ timeout: 60_000 });
+  await expect(ben.page.getByText('Transfers confirmed: 15 changes.')).toBeVisible({ timeout: 100_000 });
   await ben.page.reload();
   await expect(ben.page.getByText(/NO SQUAD BUILT YET/i)).toHaveCount(0);
   await expect((await openMarket(ben)).getByRole('button', { name: 'SELL', exact: true })).toHaveCount(15);
@@ -118,6 +121,8 @@ test('Ben swaps one player for another', async () => {
   if (await captainWarning.isVisible()) await captainWarning.click();
   await expect(mine()).toHaveCount(14);
 
+  // The list opens on the dearest players, who may all be out of reach.
+  await market.getByRole('switch', { name: /Only players I can sign/ }).click();
   const buy = market.locator('button:enabled', { hasText: /^BUY$/ }).first();
   const bought = await nameOf(buy);
   await buy.click();
@@ -140,7 +145,7 @@ test('both people are in the league table', async () => {
 });
 
 test('a message in the Room reaches the other person without a reload', async () => {
-  const text = `Hello from the tests ${stamp}`;
+  const text = `${HELLO}${stamp}`;
   for (const p of [ana, ben]) {
     await p.page.goto('/clubhouse');
     await p.page.getByRole('button', { name: /^The Room/ }).click();

@@ -69,7 +69,8 @@ export function useClubhouseChat(channelId) {
         const msg = payload.new;
         if (msg.thread_id) return; // bet-thread messages stay out of the Room stream
         const username = await resolveUsername(msg.user_id);
-        setMessages(prev => [...prev, {
+        // One sent while the history was loading is already in it.
+        setMessages(prev => (prev.some(m => m.id === msg.id) ? prev : [...prev, {
           id: msg.id,
           userId: msg.user_id,
           username,
@@ -78,7 +79,7 @@ export function useClubhouseChat(channelId) {
           isOwn: msg.user_id === user?.id,
           kind: msg.kind,
           betRef: msg.bet_ref,
-        }]);
+        }]));
       })
       .subscribe();
 

@@ -97,7 +97,7 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
   const [name, setName]               = useState('');
   const [format, setFormat]           = useState('classic');
   const [h2h, setH2h]                 = useState(false);
-  const [tournaments, setTournaments] = useState([]);
+  const [tournaments, setTournaments] = useState(null); // null until loaded
   const [tournamentId, setTournamentId] = useState('');
   const [showJoin, setShowJoin]       = useState(false);
   const [joinCode, setJoinCode]       = useState('');
@@ -112,6 +112,7 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
       .from('tournaments')
       .select('forza_id, name')
       .eq('available_for_league_creation', true)
+      .neq('status', 'completed') // every club is out by then, so no player could be signed
       .order('name')
       .then(({ data }) => {
         const list = data ?? [];
@@ -275,8 +276,8 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
             value={tournamentId}
             onChange={e => setTournamentId(e.target.value)}
           >
-            {tournaments.length === 0 && <option value="">Loading...</option>}
-            {tournaments.map(t => (
+            {!tournaments?.length && <option value="">{tournaments ? 'No tournament is open right now' : 'Loading...'}</option>}
+            {(tournaments ?? []).map(t => (
               <option key={t.forza_id} value={t.forza_id}>{t.name}</option>
             ))}
           </Select>
@@ -308,7 +309,7 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
 
       <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
         <Button variant="secondary" onClick={close} style={{ flex: 1 }}>Cancel</Button>
-        <Button onClick={handleCreate} disabled={loading} loading={loading} style={{ flex: 1 }}>
+        <Button onClick={handleCreate} disabled={loading || (sport === 'football' && !tournamentId)} loading={loading} style={{ flex: 1 }}>
           {loading ? 'Creating…' : 'Create competition'}
         </Button>
       </div>

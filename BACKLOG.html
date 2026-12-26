@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>94</strong><span>open</span></div>
+      <div class="total-pill"><strong>97</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (49)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (52)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">94</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">97</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">49</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">52</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -448,7 +448,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">49</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">52</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1210,17 +1210,68 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-live-1 finish switching on the live test battery updated 2026-12-26. done: the battery ([live_battery.md](docs/testing/live_battery.md)), `process-transfer` version 63 accepting previews, migration 328, and the three `test_` accounts with `test_clubhouse` and `test_league` on production. left: the owner adds the github secret `test_people_password`, then check a first run on a preview and on the live app. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-live-1 see the live test battery pass on its own updated 2026-12-26. everything is set up, secrets included. its first runs failed on two app faults and three assumptions of the test, all corrected (see the history). close this once an automatic run passes on the live app. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">Finish switching on the live test battery</h3>
-        <p class="card-summary">Updated 2026-12-26. Done: the battery (<a href="docs/testing/LIVE_BATTERY.md" target="_blank" rel="noopener">LIVE_BATTERY.md</a>), <code>process-transfer</code> version 63 accepting previews, migration 328, and the three <code>TEST_</code> accounts with <code>TEST_Clubhouse</code> and <code>TEST_League</code> on production. Left: the owner adds the GitHub secret <code>TEST_PEOPLE_PASSWORD</code>, then check a first run on a preview and on the live app.</p>
-        <div class="card-foot"><span class="foot-id">TEST-LIVE-1</span><span class="foot-effort">~5 min (owner)</span></div>
+        <h3 class="card-title">See the live test battery pass on its own</h3>
+        <p class="card-summary">Updated 2026-12-26. Everything is set up, secrets included. Its first runs failed on two app faults and three assumptions of the test, all corrected (see the history). Close this once an automatic run passes on the live app.</p>
+        <div class="card-foot"><span class="foot-id">TEST-LIVE-1</span><span class="foot-effort">~10 min</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">Finish switching on the live test battery</h2>
+      <h2 class="drawer-title">See the live test battery pass on its own</h2>
       <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Finish switching on the live test battery</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Updated 2026-12-26. Done: the battery (<a href="docs/testing/LIVE_BATTERY.md" target="_blank" rel="noopener">LIVE_BATTERY.md</a>), <code>process-transfer</code> version 63 accepting previews, migration 328, and the three <code>TEST_</code> accounts with <code>TEST_Clubhouse</code> and <code>TEST_League</code> on production. Left: the owner adds the GitHub secret <code>TEST_PEOPLE_PASSWORD</code>, then check a first run on a preview and on the live app.</p></dd></div>
+        <div class="field"><dt>Description</dt><dd><p>See the live test battery pass on its own</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Updated 2026-12-26. Everything is set up, secrets included. Its first runs failed on two app faults and three assumptions of the test, all corrected (see the history). Close this once an automatic run passes on the live app.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="market-slow-1 confirming a first team takes about 35 seconds measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. send the basket in one call (`process-transfer` and `execute_transfer_atomic`), all or nothing. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">Confirming a first team takes about 35 seconds</h3>
+        <p class="card-summary">Measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. Send the basket in one call (<code>process-transfer</code> and <code>execute_transfer_atomic</code>), all or nothing.</p>
+        <div class="card-foot"><span class="foot-id">MARKET-SLOW-1</span><span class="foot-effort">~1 d</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">Confirming a first team takes about 35 seconds</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Confirming a first team takes about 35 seconds</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. Send the basket in one call (<code>process-transfer</code> and <code>execute_transfer_atomic</code>), all or nothing.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="market-fill-1 confirming right after fill can leave players behind found 2026-12-26. fill adds players a few at a time but confirm is already active, so a quick press signed 12 of 15 and left 3 pending. keep confirm off while fill is running. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">Confirming right after Fill can leave players behind</h3>
+        <p class="card-summary">Found 2026-12-26. Fill adds players a few at a time but Confirm is already active, so a quick press signed 12 of 15 and left 3 pending. Keep Confirm off while Fill is running.</p>
+        <div class="card-foot"><span class="foot-id">MARKET-FILL-1</span><span class="foot-effort">~1 h</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">Confirming right after Fill can leave players behind</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Confirming right after Fill can leave players behind</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. Fill adds players a few at a time but Confirm is already active, so a quick press signed 12 of 15 and left 3 pending. Keep Confirm off while Fill is running.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ci-gate-1 failing tests do not block a merge found 2026-12-26. `main` needs a pull request, but no check is required, so github would merge with red tests. require lint, build, unit tests, schema rehearsal, e2e tests and tier 3. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">Failing tests do not block a merge</h3>
+        <p class="card-summary">Found 2026-12-26. <code>main</code> needs a pull request, but no check is required, so GitHub would merge with red tests. Require Lint, Build, Unit Tests, Schema Rehearsal, E2E Tests and Tier 3.</p>
+        <div class="card-foot"><span class="foot-id">CI-GATE-1</span><span class="foot-effort">~10 min (owner's decision)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">Failing tests do not block a merge</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Failing tests do not block a merge</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. <code>main</code> needs a pull request, but no check is required, so GitHub would merge with red tests. Require Lint, Build, Unit Tests, Schema Rehearsal, E2E Tests and Tier 3.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

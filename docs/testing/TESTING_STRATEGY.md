@@ -16,7 +16,7 @@ The previous version of this doc (dated 2026-06-01) had drifted from reality —
 
 | Layer | Files | Tests | Runner | CI job |
 |---|---|---|---|---|
-| Component tests | 5 in `tests/components/` | 35 | Vitest + jsdom + React Testing Library (`npm run test:components`) | `lint` (step "Component tests") |
+| Component tests | 9 in `tests/components/` | 47 | Vitest + jsdom + React Testing Library (`npm run test:components`) | `lint` (step "Component tests") |
 | Tier 1 — unit / RPC | 14 in `tests/unit/` | ~221 | `node --test` (`npm run test:unit`) | `unit-tests` |
 | Tier 2 — schema rehearsal | `scripts/rehearse-schema.sh` | one check per changed migration | psql | `schema-rehearsal` |
 | UI smoke (demo mode) | `e2e/platform.spec.js` | 64 × 2 browsers = 128 | Playwright | `e2e` |
@@ -105,7 +105,7 @@ History of how the list grew: the original six were `auction`, `coins`, `lineup`
 | `formations.test.js` | 6 | `validateFormation`, including relaxed minimums |
 | `marketSort.test.js` | 9 | Market sort options (FB-15): owned first, then price, cheapest, points, form, minutes |
 
-35 tests in total; `tests/components/setup.js` loads the jest-dom matchers. **What belongs here**: a component's behaviour as a user sees it (what renders, what a click does) and pure front-end helpers in `src/lib/`. Mock Supabase at the module boundary; anything needing a real session, RLS or Realtime is Tier 3. Still not covered (CODE-4 in BACKLOG.md): captain and vice-captain choice, commissioner confirm actions, the Joker picker, the pending-transfers Confirm.
+47 tests in total; `tests/components/setup.js` loads the jest-dom matchers. **What belongs here**: a component's behaviour as a user sees it (what renders, what a click does) and pure front-end helpers in `src/lib/`. Mock Supabase at the module boundary; anything needing a real session, RLS or Realtime is Tier 3. Still not covered (CODE-4 in BACKLOG.md): captain and vice-captain choice, commissioner confirm actions, the Joker picker, the pending-transfers Confirm.
 
 **Tests and the TDZ rule**: a test file imports modules in a different order than the app does, so a passing component test proves nothing about Rolldown's module order. `npm run build` is still the check for that (see CLAUDE.md).
 

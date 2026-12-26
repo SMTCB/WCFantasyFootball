@@ -465,6 +465,7 @@ export default function LeagueScreen() {
       .from('tournaments')
       .select('forza_id, name')
       .eq('available_for_league_creation', true)
+      .neq('status', 'completed')
       .order('name');
     if (data?.length) {
       setTournaments(data);
