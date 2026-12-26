@@ -99,6 +99,31 @@ test('they pick a captain, and the choice is kept', async () => {
   }
 });
 
+test('only the league admin changes how many transfers are free', async () => {
+  const id = league.split('/').pop();
+  for (const [name, limit, stays] of [['TEST_Ben', 9, 6], ['TEST_Ana', 1, 1]]) {
+    const { client } = await signedIn(name);
+    const setting = () => client.from('league_config').select('config_value').match({ league_id: id, config_key: 'transfers_per_round' }).single();
+    await client.from('league_config').update({ config_value: limit }).match({ league_id: id, config_key: 'transfers_per_round' });
+    expect((await setting()).data.config_value, `after ${name}`).toBe(stays);
+  }
+});
+
+test('an extra transfer shows what it costs before it is confirmed', async () => {
+  await open(ben, 'Market');
+  const market = ben.page.getByTestId('market-panel');
+  // Two from his bench: the first is free, the second costs 4 points. It comes off at the final count.
+  for (const [out, into] of [[20, 40], [37, 9]]) {
+    for (const [number, button] of [[out, 'SELL'], [into, 'BUY']]) {
+      await market.getByPlaceholder('Search player name…').fill(`Seed EPL Player ${number}`);
+      await market.getByTestId('market-row').filter({ has: ben.page.getByTestId('market-row-name').getByText(new RegExp(`Player ${number}$`, 'i')) }).getByRole('button', { name: button, exact: true }).click();
+    }
+    await expect(ben.page.getByText('-4pt cost')).toHaveCount(into === 9 ? 1 : 0);
+  }
+  await market.getByRole('button', { name: 'Confirm transfers' }).click();
+  await expect(ben.page.getByText('Transfers confirmed: 2 changes.')).toBeVisible({ timeout: 30_000 });
+});
+
 test('at kick-off the market shuts and a player on the pitch cannot become captain', async () => {
   await deadlinePasses();
   await kickOff('EF');
@@ -173,21 +198,21 @@ test('after the last match the round is settled with the right points', async ()
 
   // Ben: captain 19 (2 + 8) x 2 = 20, keeper 10 with four saves 4, 63 with a clean sheet 6, 72 booked 1,
   // and 73, 81, 82, 45, 46 and 54 with 2 each = 12. 36 did not play, nor did 55, the first on his bench,
-  // so 27 comes in: half an hour and an assist, 4. Together 47.
+  // so 27 comes in: half an hour and an assist, 4. Together 47, less 4 for the extra transfer: 43.
   // Ana: captain 28 scored and was sent off (2 + 4 - 3) x 2 = 6, the substitute 38 scored 6, nine others
   // 2 each = 18. Together 30. Her captain for the next round, 56, does not count double yet.
   await open(ben, 'My team');
-  await expect(pointsThisWeek(ben)).toHaveText('47');
+  await expect(pointsThisWeek(ben)).toHaveText('43');
   for (const p of [ana, ben]) {
     await openWeekTable(p);
-    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 47, 47], [p === ana ? 'You' : 'TEST_Ana', 30, 30]]);
+    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 43, 43], [p === ana ? 'You' : 'TEST_Ana', 30, 30]]);
   }
 });
 
 test('a correction that comes too late no longer changes the table', async () => {
   await report('EF', n => ({ 10: { ...full, saves: 4 }, 19: { ...full, goals: 5 }, 27: { minutes_played: 30, assists: 1 } })[n] ?? full);
   await openWeekTable(ana);
-  await expectTable(ana, [['TEST_Ben', 47, 47], ['You', 30, 30]]);
+  await expectTable(ana, [['TEST_Ben', 43, 43], ['You', 30, 30]]);
 });
 
 test('nothing crashed and no database call was refused along the way', async () => {
