@@ -157,7 +157,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 - **Hooks:** `useAuth`, `useOnboarding`, `useToast`
 - **Tables:** `product_events`, `users`
-- **Database functions:** none
+- **Database functions:** `export_user_data`
 - **Edge Functions:** none
 
 ### WalletScreen
@@ -431,6 +431,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `decline_p2p_challenge` | Bets, Challenge, Clubhouse |
 | `dispute_bet_outcome` | Bets, Challenge, Clubhouse |
 | `dispute_freeform_result` | Bets, Challenge, Clubhouse |
+| `export_user_data` | Settings |
 | `generate_h2h_schedule` | League |
 | `get_bet_invite_preview` | BetInvite |
 | `get_club_cap` | League |

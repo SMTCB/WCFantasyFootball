@@ -1,6 +1,6 @@
 // Runs one of the real server functions here, with made-up answers from the data provider.
 //   node run-function.mjs <name> <request body> <{ provider path: answer, or an http status }>
-// Everything else it calls is the throwaway database, as on the server.
+// Everything else it calls is the throwaway database, as on the server; an answer can stand in for that too.
 import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import process from 'node:process';
@@ -16,7 +16,7 @@ registerHooks({
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (request, options) => {
   const to = new URL(request.url ?? request);
-  if (to.origin === new URL(env.SUPABASE_URL).origin) return realFetch(request, options);
+  if (to.origin === new URL(env.SUPABASE_URL).origin && !(to.pathname in answers)) return realFetch(request, options);
   const answer = answers[to.pathname] ?? 404;
   return typeof answer === 'number' ? new Response('', { status: answer }) : Response.json(answer);
 };

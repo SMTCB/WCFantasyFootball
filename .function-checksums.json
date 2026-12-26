@@ -23,9 +23,9 @@
   "score-f1-race": "049be867802347c7925daddf5205f53bf95685b64cb0ed7f92e1ab19a878fb4e",
   "score-tennis-tournament": "4c5084e889565966ba4b5f67ffb0dc13b929976ad951437af2f6cac8f3a007f3",
   "sync-f1-race-results": "45860c47d4c6517d256fdedb8ef6d43e676e9962212f8b11b7cf7bb6c59548bb",
-  "sync-fixtures": "040d12927defbcaa32f55e2667093a29d5499a85d7ca6df694c7504fb8ebd957",
-  "sync-player-status": "e7c3eb54d922b7be85d8135645bc1376295b67831c1d6af95c840bc8cd60f7f0",
-  "sync-players": "8bcc3802da9ed49e349bb5f3171c576405eb28cb8bddbbc8b012688e45b6668d",
+  "sync-fixtures": "fb24c9c775a10aefe37fc325fc44174defe994cbd5de2bf32c13f8f39c382972",
+  "sync-player-status": "1cf0ed861ec8833045bd63c163c6c6692706aa6553dc3e9c9119c354e5016849",
+  "sync-players": "9d25f008afb651d98a383d12eada9a9ff3814a12169eeff93b2c6735c2d6aa22",
   "sync-tennis-players": "9b006d08dc811541314e6dda3ffbf5e1d65f42e88f974829c24b79fa233a2037",
   "sync-tennis-results": "0baeb4805f1b54c5616ffec73cf3ed7bc1b7d83706ad09392b465ef610c9035a"
 }

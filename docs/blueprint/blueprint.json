@@ -727,14 +727,14 @@
       "name": "Sign-up, sign-in and account",
       "group": "Account",
       "importance": "high",
-      "what": "Creating an account, signing in, the welcome steps, settings and deleting the account.",
+      "what": "Creating an account, signing in, the welcome steps, settings, downloading your data and deleting the account.",
       "ifBreaks": "Nobody gets in. Everything else stops.",
       "code": ["screens/AuthScreen", "screens/SettingsScreen", "components/ProtectedRoute", "components/OnboardingTour", "components/OnboardingWizard", "components/TourReplayButton", "context/AuthContext", "hooks/useAuth", "hooks/useOnboarding"],
       "programs": ["erase-account"],
       "db": ["handle_new_user", "delete_user_data", "export_user_data"],
       "tables": ["users"],
       "jobs": [],
-      "tests": ["newcomer", "erase-account", "delete-user-data", "auth-screen", "authFlag", "settings-screen", "season: someone who", "season: a wrong password", "season: two people sign in"],
+      "tests": ["newcomer", "erase-account", "delete-user-data", "export-user-data", "auth-screen", "authFlag", "settings-screen", "season: someone who", "season: a wrong password", "season: two people sign in"],
       "promises": [
         {"text": "I can sign in with my email and password.", "tests": ["season: two people sign in", "round: Ana and Ben sign in"]},
         {"text": "A wrong password is refused.", "tests": ["season: a wrong password"]},
@@ -743,11 +743,12 @@
         {"text": "I can reset a forgotten password.", "tests": ["newcomer: someone who forgot"]},
         {"text": "I can delete my account and nothing personal stays.", "tests": ["erase-account: the owner erases", "delete-user-data: lets a user erase"]},
         {"text": "Nobody can delete someone else's account.", "tests": ["erase-account: refuses a caller", "delete-user-data: refuses a member"]},
-        {"text": "I can download my data.", "tests": [], "issue": "GDPR-2"}
+        {"text": "I can download my data, and only mine.", "tests": ["access: I can download my data", "export-user-data: holds nothing", "export-user-data: refuses the data", "export-user-data: covers every table"]}
       ],
       "rules": [
         {"text": "Passwords have at least 8 characters.", "where": ["screens/AuthScreen"]},
-        {"text": "Deleting an account returns coins held in open bets to the other people.", "where": ["delete_user_data"]}
+        {"text": "Deleting an account returns coins held in open bets to the other people.", "where": ["delete_user_data"]},
+        {"text": "The download holds everything stored about you, without invite codes. A new table with personal data must be added to it: a test refuses to pass otherwise.", "where": ["export_user_data"]}
       ],
       "affects": [
         {"to": "access", "why": "Who you are decides what you may see."},
@@ -835,11 +836,14 @@
         {"text": "Only clubs in the competition are loaded, not those from qualifying.", "tests": ["sync-filters: drops round-less", "sync-filters: ignores round-less"]},
         {"text": "Injuries and suspensions are kept up to date.", "tests": ["feeds: an injury is marked"]},
         {"text": "If one club's data does not arrive, its players stay as they were.", "tests": ["feeds: who left a club", "feeds: an injury is marked"]},
-        {"text": "A new season does not overwrite the last one.", "tests": [], "issue": "SEASON-1"}
+        {"text": "A new season does not overwrite the last one.", "tests": ["feeds: next year the competition", "sync-filters: keeps this season", "sync-filters: gives each season", "sync-filters: never moves a stored"]}
       ],
       "rules": [
         {"text": "Matches are fetched every 30 minutes, players and injuries every 6 hours.", "where": ["sync-active-tournaments-fixtures-30m", "sync-active-tournaments-players-6h"]},
-        {"text": "Deadline of a round: its first kick-off.", "where": ["sync-fixtures"]}
+        {"text": "Deadline of a round: its first kick-off.", "where": ["sync-fixtures"]},
+        {"text": "Every season is a tournament of its own. A match that starts more than 14 days after the last day of a season belongs to the next one.", "where": ["sync-fixtures"]},
+        {"text": "A new season gets its matches and players by itself, but opens for leagues only after its players have prices.", "where": ["sync-fixtures"]},
+        {"text": "Once a new season is there, the players of the last one stay as they were.", "where": ["sync-players"]}
       ],
       "affects": [
         {"to": "live", "why": "Without matches there is no live page."},
@@ -881,23 +885,25 @@
       "name": "Health and housekeeping",
       "group": "Behind the scenes",
       "importance": "medium",
-      "what": "Records errors, checks that timed jobs run, counts visits and cleans up test data.",
+      "what": "Records errors, checks that timed jobs run, tells the app admin what is broken, counts visits and cleans up test data.",
       "ifBreaks": "Problems stay unseen until someone complains.",
-      "code": ["components/ErrorBoundary", "lib/analytics"],
+      "code": ["components/ErrorBoundary", "components/AdminAlerts", "lib/analytics"],
       "programs": ["check-cron-health"],
-      "db": ["get_cron_failure_streaks", "report_client_error", "clean_up_my_test_run"],
+      "db": ["get_cron_failure_streaks", "get_admin_alerts", "report_client_error", "clean_up_my_test_run"],
       "tables": ["client_errors", "edge_function_errors", "error_logs", "product_events"],
       "jobs": ["check-cron-health", "prune-*"],
-      "tests": ["clean-up-test-run", "analytics", "timed-functions"],
+      "tests": ["clean-up-test-run", "analytics", "timed-functions", "cron-health", "admin-alerts", "alerts"],
       "promises": [
         {"text": "Test leagues are removed after a test, and nothing real is touched.", "tests": ["clean-up-test-run: removes her own", "clean-up-test-run: leaves leagues with any other"]},
         {"text": "A visit is counted once per person per day.", "tests": ["analytics: records one open"]},
         {"text": "Timed jobs can reach the programs they start.", "tests": ["timed-functions: every function that checks"]},
-        {"text": "You are told when a timed job keeps failing.", "tests": [], "issue": "OPS-SENTRY"},
+        {"text": "You are told when a timed job keeps failing.", "tests": ["alerts: a timed job that keeps failing", "cron-health: finds a job that failed", "admin-alerts: tells the app admin", "admin-alerts: tells about a server function"]},
+        {"text": "Alerts about the app are for its admin only.", "tests": ["admin-alerts: tells nobody else", "alerts: a timed job that keeps failing"]},
         {"text": "One broken screen does not take the whole app down.", "tests": ["home: when one screen breaks"]}
       ],
       "rules": [
-        {"text": "A job counts as failing after 3 bad runs in a row.", "where": ["check-cron-health"]}
+        {"text": "A job counts as failing after 3 bad runs in a row.", "where": ["check-cron-health"]},
+        {"text": "The app admin sees on top of every screen: jobs that keep failing (checked every hour), server functions with errors in 3 different hours of the last day, and what else needs them, such as a new season without prices.", "where": ["get_admin_alerts", "components/AdminAlerts"]}
       ],
       "affects": [],
       "docs": []

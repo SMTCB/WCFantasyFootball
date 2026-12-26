@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
   // ── 1. Check tournament exists and sync is enabled ─────────────────────────
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('forza_id, name, sync_enabled')
+    .select('forza_id, name, sync_enabled, starts_at, provider_tournament_id')
     .eq('forza_id', forza_id)
     .single();
 
@@ -64,6 +64,16 @@ Deno.serve(async (req) => {
   if (!tournament.sync_enabled) {
     return respond(403, { error: `sync_enabled = false for tournament ${forza_id}` });
   }
+
+  // Once the next season is here (sync-fixtures makes it), last season's squads stay as they were.
+  const { data: later, error: laterErr } = await supabase
+    .from('tournaments').select('forza_id')
+    .eq('provider_tournament_id', tournament.provider_tournament_id ?? forza_id)
+    .neq('forza_id', forza_id)
+    .gt('starts_at', tournament.starts_at ?? '1900-01-01')
+    .limit(1);
+  if (laterErr) return respond(500, { error: `seasons query: ${laterErr.message}` });
+  if (later.length) return respond(200, { ok: true, skipped: `season ${later[0].forza_id} has begun` });
 
   try {
     // ── 2. Extract unique real teams from fixtures ──────────────────────────

@@ -16,4 +16,4 @@ it('every button does something', () => {
   const files = readdirSync('src', { recursive: true }).filter(f => f.endsWith('.jsx'));
   expect(files.length).toBeGreaterThan(100);
   expect(files.flatMap(f => dead(readFileSync(`src/${f}`, 'utf8')).map(line => `${f}:${line}`))).toEqual([]);
-});
+}, 30_000); // reads every screen; slow when much runs at once

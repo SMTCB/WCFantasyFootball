@@ -7,6 +7,15 @@ import TextInput from '../components/TextInput';
 import { supabase } from '../lib/supabase';
 import { getStoredTheme, setTheme } from '../lib/theme';
 
+function saveFile(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000); // Safari still reads it after the click
+}
+
 export default function SettingsScreen() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -16,6 +25,7 @@ export default function SettingsScreen() {
 
   const [passwordForm, setPasswordForm] = useState({ current: '', new: '', confirm: '' });
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   // Username editing
   const [currentUsername, setCurrentUsername] = useState('');
@@ -95,6 +105,21 @@ export default function SettingsScreen() {
       showToast('Error updating username', 'error');
     } finally {
       setIsSavingUsername(false);
+    }
+  };
+
+  const handleDownloadData = async () => {
+    setIsDownloading(true);
+    try {
+      const { data, error } = await supabase.rpc('export_user_data', { p_user_id: user.id });
+      if (error) throw error;
+      saveFile(`forza-fantasy-my-data-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
+      showToast('Your data is in your downloads', 'success');
+    } catch (err) {
+      console.error('export_user_data failed', err);
+      showToast('Your data could not be collected. Please try again.', 'error');
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -349,6 +374,24 @@ export default function SettingsScreen() {
             }}
           >
             ↻ Replay tour
+          </button>
+
+          <button
+            onClick={handleDownloadData}
+            disabled={isDownloading}
+            style={{
+              fontFamily: 'Archivo Black, sans-serif',
+              fontSize: 'var(--fs-label)',
+              fontWeight: 700, minHeight: 'var(--tap)',
+              padding: '10px 16px',
+              background: 'transparent',
+              color: 'var(--paper)',
+              border: '1px solid var(--rule)',
+              borderRadius: 'var(--radius)',
+              cursor: isDownloading ? 'wait' : 'pointer',
+            }}
+          >
+            {isDownloading ? 'Collecting your data…' : '↓ Download my data'}
           </button>
 
           <button

@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useContext, useRef } from 'react';
 import { ClubhouseNotifContext } from '../context/ClubhouseNotifContext';
 import { useClubhouseContext } from '../context/ClubhouseContext';
+import AdminAlerts from './AdminAlerts';
 import BrandMark from './BrandMark';
 import SkipToContent from './SkipToContent';
 import { useAuth } from '../hooks/useAuth';
@@ -275,6 +276,8 @@ export default function AppLayout({ children }) {
             paddockId={competitionId}
           />
         )}
+
+        <AdminAlerts userId={user?.id} />
 
         <div className="animate-page-enter">
           {children}

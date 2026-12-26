@@ -8,12 +8,10 @@ All core tables (`fixtures`, `players`, `squads`, `leagues`, `scoring_rules`, `m
 
 Forza reuses the same `forza_id` for a competition's next edition (confirmed for UCL `1593`: 2025-26 and 2026-27 share the same ID) — there is no separate "season" field. If a row for this `forza_id` already exists in `tournaments`, do **not** treat this as a brand-new setup:
 
-- Running `sync-fixtures` against an already-populated `forza_id` upserts the new season's fixtures **on top of** last season's rows — you'll end up with two seasons mixed in one `tournament_id`, half of them stale.
-- Running `sync-players` at that point derives teams from *all* fixtures for that `forza_id` (see Step 3), so it will also re-populate stale clubs/players from the eliminated/finished season.
+- Since 2026-12-26 `sync-fixtures` sees the new season itself: matches that start more than 14 days after `ends_at` become a new tournament (`forza_id` = provider number + year, `provider_tournament_id` = provider number) and the app admin is told. **Do not register it by hand.** `ends_at` of the running season must be right for this to work.
 
-**If `forza_id` already exists in `tournaments`, go to [Appendix — Season Rollover / Mid-Season Onboarding Playbook](#appendix--season-rollover--mid-season-onboarding-playbook) first**, then come back and pick up at whichever step still applies (usually Step 3 onward — fixtures are already synced by the time you're pruning them). This is also the path for "start EPL/La Liga midway through its season" — see the same appendix.
+**If the new season is there, go to step R0 of the [Appendix](#appendix--season-rollover--mid-season-onboarding-playbook)**, then continue with the prices and the later steps, using the new `forza_id`.
 
-This is tracked as an open platform gap — see BACKLOG.md, "🟡 P2 — Forza tournament IDs are reused every season — no durable season-boundary handling" — for why this is still a manual playbook rather than automatic.
 
 ---
 
@@ -512,7 +510,13 @@ All six checks should return data. Any NULL or empty result = fix it before kick
 
 **Use this when**: `forza_id` already has a `tournaments` row (a competition returning for a new season, e.g. UCL `1593` 2025-26 → 2026-27), OR you want to onboard a tournament that's already partway through its season and only care about upcoming fixtures (e.g. "start EPL/La Liga midway"). Same playbook either way — the only difference is whether Step 1 (register) has already happened.
 
-This is a **manual process today** — there is no automated season-boundary detection. See BACKLOG.md P2 item "Forza tournament IDs are reused every season" for the standing platform gap this works around, and consider checking that item before repeating this by hand a third time.
+The new season itself arrives automatically (see the top of this guide). R1 to R5 below are for pruning clubs that went out in qualifying, or for joining a season that is already under way.
+
+### R0 — A new season has arrived
+
+1. Check the new row in `tournaments`: name, `slug`, `ends_at` (set to 330 days after the first match; put the real last day).
+2. Price the players, then set `available_for_league_creation = true` and `status = 'active'` on the new row.
+3. On last season's row set `available_for_league_creation = false` and `status = 'completed'`. Keep its matches and players: its leagues still show them.
 
 ### R1 — Sync fixtures first (or confirm they're already synced)
 

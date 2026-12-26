@@ -39,12 +39,12 @@ function mapReason(forza_reason, type) {
 // tournament. Forza lists those in `upcoming_matches`; match them by id against
 // our fixtures, or by an explicit tournament id when the object carries one.
 // With no match list we cannot tell, so keep the previous behaviour.
-function suspensionAppliesHere(s, tournamentId, tournamentMatchIds) {
+function suspensionAppliesHere(s, providerId, tournamentMatchIds) {
   const matches = s.upcoming_matches;
   if (!Array.isArray(matches) || matches.length === 0) return true;
   return matches.some(m => {
     const tId = m?.tournament?.id ?? m?.tournament_id;
-    if (tId != null) return String(tId) === String(tournamentId);
+    if (tId != null) return String(tId) === String(providerId);
     return tournamentMatchIds.has(String(m?.id ?? m?.match_id));
   });
 }
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
   // ── 1. Check tournament + plug ─────────────────────────────────────────────
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('forza_id, sync_enabled')
+    .select('forza_id, sync_enabled, provider_tournament_id')
     .eq('forza_id', forza_id)
     .single();
 
@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
           }
 
           for (const s of [...(data.suspensions || [])]) {
-            if (!suspensionAppliesHere(s, forza_id, tournamentMatchIds)) { skippedOtherCompetition++; continue; }
+            if (!suspensionAppliesHere(s, tournament.provider_tournament_id ?? forza_id, tournamentMatchIds)) { skippedOtherCompetition++; continue; }
             const forzaPlayerId = String(s.player?.id);
             if (!forzaPlayerId) continue;
             unavailablePlayerForzaIds.add(forzaPlayerId);
