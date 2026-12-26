@@ -48,7 +48,8 @@ export default function GazetteDraftReport({ leagueId }) {
           supabase
             .from('draft_submissions')
             .select('user_id, player_ids')
-            .eq('league_id', leagueId),
+            .eq('league_id', leagueId)
+            .eq('status', 'processed'),
         ]);
         if (cancelled) return;
 

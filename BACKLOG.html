@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>100</strong><span>open</span></div>
+      <div class="total-pill"><strong>101</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (55)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (56)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">100</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">101</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">55</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">56</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -327,17 +327,17 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="f1-lock-1 f1 picks can still be changed after the deadline found 2026-11-22 (docs-3, writing the f1 test plan). the race-pick screen locks 5 minutes before `race_at`, and the `f1_bets_race_own_insert` policy blocks a *new* pick after that time. but `f1_bets_race_own_update` only checks `not is_locked`, and nothing ever sets `is_locked` (0 of the rows in production). so anyone with a saved pick can change it after the race through the api, even after the result is in, as long as it is before score race. season bets have the same gap: the admin&#x27;s lock is `f1_year_results.is_bets_locked`, but the `f1_bets_year` policies check the row&#x27;s own `is_locked`, which is also never set. production has 16 race picks whose `updated_at` is after the race start; the ones before the f1 module shipped (22 june) were back-filled, and for the july ones the data cannot say whether they were imports or late saves, so this is not evidence that anyone cheated. **fix:** a new migration that gives the update policy the same `race_at - 5 min` / `is_manual_unlock` check as the insert policy, and makes both season-bet policies check `f1_year_results.is_bets_locked`. also worth deciding: picks are readable by everyone before the deadline (`f1_bets_race_public_read`), so a member can copy another&#x27;s picks. **approval needed** (migration). open backlog — prioritised p1 — high" style="--tab-color:#b23b3b" tabindex="0">
+      <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="f1-lock-1 f1 picks can still be changed after the deadline found 2026-11-22 (docs-3, writing the f1 test plan). the race-pick screen locks 5 minutes before `race_at`, and the `f1_bets_race_own_insert` policy blocks a *new* pick after that time. but `f1_bets_race_own_update` only checks `not is_locked`, and nothing ever sets `is_locked` (0 of the rows in production). so anyone with a saved pick can change it after the race through the api, even after the result is in, as long as it is before score race. season bets have the same gap: the admin&#x27;s lock is `f1_year_results.is_bets_locked`, but the `f1_bets_year` policies check the row&#x27;s own `is_locked`, which is also never set. production has 16 race picks whose `updated_at` is after the race start; the ones before the f1 module shipped (22 june) were back-filled, and for the july ones the data cannot say whether they were imports or late saves, so this is not evidence that anyone cheated. **fix:** a new migration that gives the update policy the same `race_at - 5 min` / `is_manual_unlock` check as the insert policy, and makes both season-bet policies check `f1_year_results.is_bets_locked`. reading others&#x27; picks early is handled by migration 329. **approval needed** (migration). open backlog — prioritised p1 — high" style="--tab-color:#b23b3b" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-bug">BUG</span></div>
         <h3 class="card-title">F1 picks can still be changed after the deadline</h3>
-        <p class="card-summary">Found 2026-11-22 (DOCS-3, writing the F1 test plan). The race-pick screen locks 5 minutes before <code>race_at</code>, and the <code>f1_bets_race_own_insert</code> policy blocks a *new* pick after that time. But <code>f1_bets_race_own_update</code> only checks <code>NOT is_locked</code>, and nothing ever sets <code>is_locked</code> (0 of the rows in production). So anyone with a saved pick can change it after the race through the API, even after the result is in, as long as it is before SCORE RACE. Season bets have the same gap: the admin's lock is <code>f1_year_results.is_bets_locked</code>, but the <code>f1_bets_year</code> policies check the row's own <code>is_locked</code>, which is also never set. Production has 16 race picks whose <code>updated_at</code> is after the race start; the ones before the F1 module shipped (22 June) were back-filled, and for the July ones the data cannot say whether they were imports or late saves, so this is not evidence that anyone cheated. <strong>Fix:</strong> a new migration that gives the update policy the same <code>race_at - 5 min</code> / <code>is_manual_unlock</code> check as the insert policy, and makes both season-bet policies check <code>f1_year_results.is_bets_locked</code>. Also worth deciding: picks are readable by everyone before the deadline (<code>f1_bets_race_public_read</code>), so a member can copy another's picks. <strong>Approval needed</strong> (migration).</p>
+        <p class="card-summary">Found 2026-11-22 (DOCS-3, writing the F1 test plan). The race-pick screen locks 5 minutes before <code>race_at</code>, and the <code>f1_bets_race_own_insert</code> policy blocks a *new* pick after that time. But <code>f1_bets_race_own_update</code> only checks <code>NOT is_locked</code>, and nothing ever sets <code>is_locked</code> (0 of the rows in production). So anyone with a saved pick can change it after the race through the API, even after the result is in, as long as it is before SCORE RACE. Season bets have the same gap: the admin's lock is <code>f1_year_results.is_bets_locked</code>, but the <code>f1_bets_year</code> policies check the row's own <code>is_locked</code>, which is also never set. Production has 16 race picks whose <code>updated_at</code> is after the race start; the ones before the F1 module shipped (22 June) were back-filled, and for the July ones the data cannot say whether they were imports or late saves, so this is not evidence that anyone cheated. <strong>Fix:</strong> a new migration that gives the update policy the same <code>race_at - 5 min</code> / <code>is_manual_unlock</code> check as the insert policy, and makes both season-bet policies check <code>f1_year_results.is_bets_locked</code>. Reading others' picks early is handled by migration 329. <strong>Approval needed</strong> (migration).</p>
         <div class="card-foot"><span class="foot-id">F1-LOCK-1</span><span class="foot-effort">~1 h plus a migration (approval needed)</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-bug">BUG</span></div>
       <h2 class="drawer-title">F1 picks can still be changed after the deadline</h2>
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>F1 picks can still be changed after the deadline</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-22 (DOCS-3, writing the F1 test plan). The race-pick screen locks 5 minutes before <code>race_at</code>, and the <code>f1_bets_race_own_insert</code> policy blocks a *new* pick after that time. But <code>f1_bets_race_own_update</code> only checks <code>NOT is_locked</code>, and nothing ever sets <code>is_locked</code> (0 of the rows in production). So anyone with a saved pick can change it after the race through the API, even after the result is in, as long as it is before SCORE RACE. Season bets have the same gap: the admin's lock is <code>f1_year_results.is_bets_locked</code>, but the <code>f1_bets_year</code> policies check the row's own <code>is_locked</code>, which is also never set. Production has 16 race picks whose <code>updated_at</code> is after the race start; the ones before the F1 module shipped (22 June) were back-filled, and for the July ones the data cannot say whether they were imports or late saves, so this is not evidence that anyone cheated. <strong>Fix:</strong> a new migration that gives the update policy the same <code>race_at - 5 min</code> / <code>is_manual_unlock</code> check as the insert policy, and makes both season-bet policies check <code>f1_year_results.is_bets_locked</code>. Also worth deciding: picks are readable by everyone before the deadline (<code>f1_bets_race_public_read</code>), so a member can copy another's picks. <strong>Approval needed</strong> (migration).</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-22 (DOCS-3, writing the F1 test plan). The race-pick screen locks 5 minutes before <code>race_at</code>, and the <code>f1_bets_race_own_insert</code> policy blocks a *new* pick after that time. But <code>f1_bets_race_own_update</code> only checks <code>NOT is_locked</code>, and nothing ever sets <code>is_locked</code> (0 of the rows in production). So anyone with a saved pick can change it after the race through the API, even after the result is in, as long as it is before SCORE RACE. Season bets have the same gap: the admin's lock is <code>f1_year_results.is_bets_locked</code>, but the <code>f1_bets_year</code> policies check the row's own <code>is_locked</code>, which is also never set. Production has 16 race picks whose <code>updated_at</code> is after the race start; the ones before the F1 module shipped (22 June) were back-filled, and for the July ones the data cannot say whether they were imports or late saves, so this is not evidence that anyone cheated. <strong>Fix:</strong> a new migration that gives the update policy the same <code>race_at - 5 min</code> / <code>is_manual_unlock</code> check as the insert policy, and makes both season-bet policies check <code>f1_year_results.is_bets_locked</code>. Reading others' picks early is handled by migration 329. <strong>Approval needed</strong> (migration).</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P1 — HIGH</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
@@ -448,7 +448,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">55</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">56</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1306,6 +1306,23 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>The armband moves before the captain is saved</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 by the round test. <code>doSetCaptain</code> in <code>SquadScreen.jsx</code> shows the new captain at once; whoever closes or reloads the app before the server answers keeps the old one without being told. Rare normally, likely when the server is slow (MARKET-SLOW-1). Show that it is being saved, and only then move the armband.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="draft-save-1 the draft list says &quot;saved&quot; even when saving failed found 2026-12-26 while writing the draft test. the three automatic saves in `draftscreen.jsx` (after 3 s, every 30 s, on leaving) never look at the error the database returns, so a refused save still shows &quot;draft saved&quot;. submit does check. check the error in all three, and test it with a refused save. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">The draft list says "saved" even when saving failed</h3>
+        <p class="card-summary">Found 2026-12-26 while writing the draft test. The three automatic saves in <code>DraftScreen.jsx</code> (after 3 s, every 30 s, on leaving) never look at the error the database returns, so a refused save still shows "Draft saved". Submit does check. Check the error in all three, and test it with a refused save.</p>
+        <div class="card-foot"><span class="foot-id">DRAFT-SAVE-1</span><span class="foot-effort">~1 h</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">The draft list says "saved" even when saving failed</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The draft list says "saved" even when saving failed</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 while writing the draft test. The three automatic saves in <code>DraftScreen.jsx</code> (after 3 s, every 30 s, on leaving) never look at the error the database returns, so a refused save still shows "Draft saved". Submit does check. Check the error in all three, and test it with a refused save.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

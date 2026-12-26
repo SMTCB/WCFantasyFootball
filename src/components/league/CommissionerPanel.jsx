@@ -1342,17 +1342,15 @@ function useDraftSubmissionTracker(leagueId, league) {
           .select('user_id, users(username)')
           .eq('league_id', leagueId)
           .order('total_points', { ascending: false }),
-        supabase
-          .from('draft_submissions')
-          .select('user_id, submitted_at, phase')
-          .eq('league_id', leagueId),
+        // Who sent a list, never what is on it: lists are private until the draft.
+        supabase.rpc('who_sent_draft_lists', { p_league_id: leagueId }),
       ]);
       if (cancelled) return;
       setDraftMembers(members || []);
       // Build a Set of user_ids who have actually submitted (not just auto-saved a
       // draft-in-progress — draft_submissions rows exist from the 3s auto-save long
       // before the manager hits Submit, so submitted_at is the only true signal).
-      const submittedSet = new Set((subs || []).filter(s => s.submitted_at).map(s => s.user_id));
+      const submittedSet = new Set((subs || []).filter(s => s.kind === 'draft' && s.submitted_at).map(s => s.user_id));
       setDraftSubmissions(submittedSet);
     })();
     return () => { cancelled = true; };
@@ -1546,14 +1544,10 @@ function useWishlistDraftAdmin(leagueId, league) {
         .select('user_id, users(username)')
         .eq('league_id', leagueId)
         .order('total_points', { ascending: false }),
-      supabase
-        .from('wishlist_draft_submissions')
-        .select('user_id')
-        .eq('league_id', leagueId)
-        .eq('round_number', st.round_number),
+      supabase.rpc('who_sent_draft_lists', { p_league_id: leagueId }),
     ]);
     setMembers(mem || []);
-    setSubmitted(new Set((subs || []).map(s => s.user_id)));
+    setSubmitted(new Set((subs || []).filter(s => s.kind === 'wishlist' && s.round_number === st.round_number).map(s => s.user_id)));
   }, [leagueId, enabled]);
 
   useEffect(() => { reload(); }, [reload]);

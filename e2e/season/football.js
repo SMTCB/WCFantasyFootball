@@ -82,3 +82,29 @@ export async function leaguePath(name) {
   const [league] = await must('league', db.from('leagues').select('id').eq('name', name));
   return `/league/${league.id}`;
 }
+
+// Their own access, as in the app: what the database refuses them here, it refuses anyone.
+async function signedIn(name) {
+  const client = createClient(url, process.env.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const { user } = await must(`sign in ${name}`, client.auth.signInWithPassword({ email: `${name.toLowerCase()}@clubhouse.test`, password: process.env.TEST_PEOPLE_PASSWORD }));
+  return { client, id: user.id };
+}
+export const readAs = async (name, table, leagueId) =>
+  must(`${name} reads ${table}`, (await signedIn(name)).client.from(table).select('*').eq('league_id', leagueId));
+
+export async function makeDraftLeague(name, owner, others) {
+  const admin = await signedIn(owner);
+  const [{ circle_id }] = await must('clubhouse', db.from('leagues').select('circle_id').eq('name', 'TEST_League'));
+  const league = await must('draft league', admin.client.rpc('create_league', {
+    p_name: name, p_format: 'noduplicate', p_user_id: admin.id, p_tournament_id: TOURNAMENT, p_h2h_enabled: false, p_circle_id: circle_id,
+  }));
+  for (const other of others) await must('join', (await signedIn(other)).client.rpc('join_league_by_code', { p_code: league.join_code }));
+  const [row] = await must('league', db.from('leagues').select('id').eq('name', name));
+  await must('draft deadline', admin.client.from('leagues').update({ draft_deadline: inHours(24) }).eq('id', row.id));
+  return row;
+}
+
+// The draft itself is checked elsewhere. Here only its last step matters: the lists have been used.
+export async function draftRuns(leagueId) {
+  await must('draft', db.from('draft_submissions').update({ status: 'processed' }).eq('league_id', leagueId));
+}

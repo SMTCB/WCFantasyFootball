@@ -687,12 +687,8 @@ export default function LeagueScreen() {
         // Only show the "submit now" banner when the deadline is still in the future.
         setDraftOpen(!(subs && subs.length) && deadlineDate > new Date());
         // Fetch total submission count for the commissioner overview banner.
-        const { count: subCount } = await supabase
-          .from('draft_submissions')
-          .select('id', { count: 'exact', head: true })
-          .eq('league_id', id)
-          .eq('phase', currentPhase);
-        setDraftSubmissionCount(subCount ?? 0);
+        const { data: sent } = await supabase.rpc('who_sent_draft_lists', { p_league_id: id });
+        setDraftSubmissionCount((sent ?? []).filter(s => s.kind === 'draft' && s.phase === currentPhase).length);
       } else {
         setDraftDeadlineDate(null);
         setDraftOpen(false);

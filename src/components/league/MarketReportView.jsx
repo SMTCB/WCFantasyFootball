@@ -238,8 +238,9 @@ export default function MarketReportView({ leagueId, members, currentUser }) {
 
       if (isDraftMode) {
         const [{ data: draftSubs }, { data: wishlistSubs }] = await Promise.all([
-          supabase.from('draft_submissions').select('player_ids').eq('league_id', leagueId),
-          supabase.from('wishlist_draft_submissions').select('target_ids').eq('league_id', leagueId),
+          // Only lists the draft has used. Others' are private until then, and your own alone would mislead.
+          supabase.from('draft_submissions').select('player_ids').eq('league_id', leagueId).eq('status', 'processed'),
+          supabase.from('wishlist_draft_submissions').select('target_ids').eq('league_id', leagueId).eq('status', 'processed'),
         ]);
         if (cancelled) return;
         for (const row of draftSubs ?? []) {
