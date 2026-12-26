@@ -30,18 +30,7 @@
     "sync-tennis-players": "Loads the players of a tennis tournament. Started by an admin.",
     "sync-tennis-results": "Fetches tennis results three times a day."
   },
-  "weakTests": [
-    {"test": "draft-allocation-e2e: process-transfer logic: full squad", "why": "Never tries to buy. It only counts the players already in the squad."},
-    {"test": "draft-allocation-e2e: process-transfer logic: GK-capped", "why": "Never tries to buy a goalkeeper. It only counts them."},
-    {"test": "draft-allocation-e2e: process-transfer logic: manager with open MID", "why": "Never tries to buy. It only looks at how many places are free."},
-    {"test": "draft-allocation-e2e: constraint summary", "why": "Says it checks transfers, but only looks at squads the draft made."},
-    {"test": "draft-allocation-e2e: allocation logic in DB: classic", "why": "Passes when there are no squads to look at."},
-    {"test": "scoring: shows live fixture with LIVE label", "why": "Looks for the word LIVE, which is always in the page title."},
-    {"test": "scoring: displays live fixture ticker", "why": "Same: the page title already contains the word."},
-    {"test": "scoring: shows match minute", "why": "Only checks when a match is live, and the test data has none."},
-    {"test": "scoring: event feed shows goal events", "why": "Looks for goals under a name the database does not use, so it never checks anything."},
-    {"test": "scoring: event feed shows card events", "why": "Same as the goals test: it never checks anything."}
-  ],
+  "weakTests": [],
   "features": [
     {
       "id": "points",
@@ -99,7 +88,7 @@
       "db": ["get_active_matchday_id"],
       "tables": ["match_events", "player_match_stats"],
       "jobs": ["ingest-match-events-live", "flip-fixtures-live"],
-      "tests": ["scoring", "platform: shows Live heading", "kick-off"],
+      "tests": ["platform: shows the Live Centre", "kick-off"],
       "promises": [
         {"text": "A goal by one of my players shows in my points when I look again.", "tests": ["round: a goal by the captain"]},
         {"text": "The Live screen shows matches being played, with score and minute.", "tests": ["round: the Live screen shows"]},
@@ -132,6 +121,7 @@
       "jobs": ["sync-squad-matchdays"],
       "tests": ["lineup", "own-team", "formations", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
       "promises": [
+        {"text": "A new team starts with the players I bought first who fit, and I see the same eleven every time.", "tests": ["platform: a new team starts with the players bought first"]},
         {"text": "My captain choice is saved.", "tests": ["round: they pick a captain"]},
         {"text": "The armband moves only when my choice is really saved.", "tests": ["round: the armband moves only"]},
         {"text": "Once a round has started, my line-up changes only by the substitution rules, also for someone going around the app.", "tests": ["own-team: once the round has started, nobody", "round: while matches are on"]},
@@ -248,7 +238,8 @@
         {"text": "My list is saved while I build it.", "tests": ["draft: a draft list is saved"]},
         {"text": "I am told when my list could not be saved.", "tests": ["draft: Ben is told when his list"]},
         {"text": "After the draft no player belongs to two managers.", "tests": ["draft: Ana runs the draft", "draft-allocation-e2e: overlap players are awarded", "autofill-draft-classic: 2.5 Allocations"]},
-        {"text": "Nobody gets more than 15 players, breaks position limits or goes over budget.", "tests": ["draft-allocation-e2e: allocation assigns", "snakeDraft: skips a target the user cannot afford"]},
+        {"text": "In a draft league nobody can sign a player another manager has, and the market stays shut until a wishlist draft has run.", "tests": ["draft: after the draft a team stays"]},
+        {"text": "Nobody gets more than 15 players, breaks position limits or goes over budget.", "tests": ["draft: after the draft a team stays", "draft-allocation-e2e: allocation assigns", "snakeDraft: skips a target the user cannot afford"]},
         {"text": "Picking order turns around each round, so it is fair.", "tests": ["snakeDraft: alternates pick direction"]},
         {"text": "The new players show in my squad.", "tests": ["draft: each of them finds", "draft-allocation-e2e: squads table is updated"]},
         {"text": "Between rounds, a wishlist run gives each released player to one manager only.", "tests": ["snakeDraft: grants a released player", "wishlistDraft: claims a scheduled window"]},

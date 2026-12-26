@@ -181,18 +181,7 @@ function runPlaywright(part, { url, anonKey, serviceRoleKey }) {
         // admin/service-role writes (e.g. trophy_ledger has no
         // client-writable policy at all) so cross-project (desktop-chrome →
         // mobile-chrome) reruns of the same admin-scoring/roster specs
-        // against this one shared local DB stay idempotent. Deliberately
-        // NOT named SUPABASE_SERVICE_ROLE_KEY: draft-mode-complete.spec.js
-        // and draft-allocation-e2e.spec.js gate real (pre-existing, broken —
-        // see e2e/draft-mode-complete.spec.js's serviceSupabase comment)
-        // run-draft-lottery-invoking test bodies behind that exact name via
-        // `if (!serviceSupabase) test.skip()`. Setting it here un-skipped
-        // those bodies and surfaced two unrelated latent bugs (wrong
-        // onConflict target on draft_submissions; run-draft-lottery invoked
-        // with a service-role JWT where it requires a real commissioner
-        // user JWT) — out of scope for this pass, logged in BACKLOG.md
-        // instead of fixed. Safe to set unconditionally: this is the
-        // ephemeral local stack's own key, never production's.
+        // against this one shared local DB stay idempotent. The draft specs stop without it.
         E2E_LOCAL_SERVICE_ROLE_KEY: serviceRoleKey,
         // Must override any VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY already
         // present (e.g. from .env.local, which points at production) —

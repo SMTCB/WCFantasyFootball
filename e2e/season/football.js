@@ -258,6 +258,10 @@ export async function runFeed(name, tournament, answers = {}) {
 export const planWishlistRound = league =>
   must('wishlist round', db.rpc('create_wishlist_draft_round', { p_league_id: league, p_round: ROUND, p_round_ended_at: inHours(-20), p_first_kickoff: inHours(46) }));
 
+/** A wishlist draft that has run opens the market of its league. */
+export const openMarket = league_id =>
+  must('market', db.from('transfer_windows').insert({ league_id, round_number: ROUND - 1, opens_at: inHours(-0.1), closes_at: inHours(2) }));
+
 /** A newspaper for a Clubhouse, as the timed job stores it. */
 export const printPaper = (circle_id, headline, edition_date = new Date().toISOString().slice(0, 10)) =>
   must('paper', db.from('frontpage_editions').insert({ circle_id, headline, edition_date, deck: 'TEST_deck' }));

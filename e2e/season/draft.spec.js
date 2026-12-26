@@ -3,7 +3,7 @@
 // the same first two players and runs the draft.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { makeDraftLeague, planWishlistRound, readAs } from './football.js';
+import { makeDraftLeague, openMarket, planWishlistRound, readAs, signedIn } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -107,6 +107,30 @@ test('each of them finds their new players in their team', async () => {
     await p.page.getByRole('tab', { name: 'My team', exact: true }).click();
     await expect(p.page.getByTestId('my-team-view').getByRole('button', { name: /(^|\s)(28|19) (—|SEE|FWD)/ }).filter({ visible: true }).first()).toBeVisible();
   }
+});
+
+test('after the draft a team stays at fifteen, and a player another manager has cannot be signed', async () => {
+  const { client, id } = await signedIn('TEST_Ben');
+  const team = async who => (await readAs('TEST_Ben', 'squads', league.id)).find(t => (t.user_id === id) === (who === 'Ben'));
+  const transfer = async (action, player_id) => {
+    const { data, error } = await client.functions.invoke('process-transfer', { body: { action, player_id, league_id: league.id } });
+    return error ? (await error.context.json()).error : data.ok;
+  };
+  const before = await team('Ben');
+  const taken = [before, await team('Ana')].flatMap(t => t.players);
+  const { data: all } = await client.from('players').select('id, position').eq('tournament_id', '426').like('name', 'Seed EPL Player %');
+  const midfielder = mine => all.find(p => p.position === 'MID' && mine(p.id)).id;
+  const mine = midfielder(p => before.players.includes(p));
+  const anas = midfielder(p => taken.includes(p) && !before.players.includes(p));
+  const free = midfielder(p => !taken.includes(p));
+
+  expect(await transfer('buy', free), 'closed until a wishlist draft has run').toMatch(/window closed/i);
+  await openMarket(league.id);
+  expect(await transfer('buy', free)).toMatch(/full/i);
+  expect(await transfer('sell', mine)).toBe(true);
+  expect(await transfer('buy', anas)).toMatch(/already owned by TEST_Ana/);
+  expect(await transfer('buy', mine)).toBe(true);
+  expect((await team('Ben')).players.toSorted()).toEqual(before.players.toSorted());
 });
 
 test('once the draft has run, the league can read every list', async () => {

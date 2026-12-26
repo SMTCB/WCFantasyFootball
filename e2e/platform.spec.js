@@ -233,6 +233,17 @@ test.describe('My team — Replace and Confirm transfers', () => {
     await page.setViewportSize({ width: 375, height: 812 });
   });
 
+  for (const backwards of [false, true]) {
+    test(`a new team starts with the players bought first${backwards ? ', whatever order the database lists them in' : ''}`, async ({ page }) => {
+      await openMyTeam(page, { xi: [], backwards });
+      const started = page.locator('[data-testid^="mobile-pitch-token-"]');
+      await expect(started).toHaveCount(11);
+      const ids = await started.evaluateAll(shirts => shirts.map(s => s.dataset.testid.replace('mobile-pitch-token-', '')).sort());
+      // Bought first: one keeper, then the first who fit, and the first forward for the last defender.
+      expect(ids).toEqual(['p1', 'p10', 'p11', 'p12', 'p13', 'p3', 'p4', 'p5', 'p6', 'p8', 'p9']);
+    });
+  }
+
   test('replace one player, then confirm', async ({ page }) => {
     test.setTimeout(45000);
     const calls = await openMyTeam(page);
@@ -648,9 +659,8 @@ test.describe('LiveScreen', () => {
     await waitForContent(page);
   });
 
-  test('shows Live heading or live content', async ({ page }) => {
-    const body = await page.locator('body').innerText();
-    expect(body.toUpperCase()).toContain('LIVE');
+  test('shows the Live Centre heading', async ({ page }) => {
+    await expect(page.getByTestId('main-content').getByText('Live Centre', { exact: true }).filter({ visible: true })).toBeVisible();
   });
 });
 

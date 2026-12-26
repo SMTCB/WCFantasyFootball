@@ -432,10 +432,7 @@ test.describe('WC 2026 draft league — full flow', () => {
     const { data: allocations, error } = await supaA.from('draft_allocations')
       .select('user_id, allocated_players, unresolved_slots').eq('league_id', draftLeagueId);
 
-    if (error || !allocations) {
-      console.log(`⚠ Can't read draft_allocations: ${error?.message}`);
-      return;
-    }
+    expect(error).toBeNull();
     expect(allocations.length).toBe(2);
 
     for (const alloc of allocations) {

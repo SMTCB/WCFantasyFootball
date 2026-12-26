@@ -21,7 +21,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 12 | draft-allocation-e2e, draft-list, draft-mode-complete |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 11 | **none** |
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 25 | **none** |
-| [LiveScreen](#livescreen) | `/live` | 16 | autofill-draft-classic, platform, scoring |
+| [LiveScreen](#livescreen) | `/live` | 16 | autofill-draft-classic, platform |
 | [RecapScreen](#recapscreen) | `/recap` | 5 | platform |
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
 | [AdminSeedScreen](#adminseedscreen) | `/admin` | 6 | **none** |
