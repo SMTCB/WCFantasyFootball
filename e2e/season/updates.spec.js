@@ -71,15 +71,19 @@ test('a new bet appears in the list, and my coins follow', async () => {
   await expect(chip).toContainText(String(before - 10));
 });
 
-test('the table changes when a league bet settles', async () => {
+test('the table changes when a league bet settles, places too', async () => {
   const { client, id } = await signedIn('TEST_Ben');
   const { data: team } = await client.from('squads').select('id').match({ user_id: id, league_id: league.id }).single();
   await call('TEST_Ben', 'submit_bet', { p_instance_id: league.bet, p_answer: 'yes', p_squad_id: team.id });
   await look(`/league/${league.id}?tab=table`);
   const mine = shown(ben.page.getByRole('button', { name: /TEST_Ben You/ }));
   await expect(mine).toHaveAccessibleName(/ 0$/);
+  const ana = shown(ben.page.getByRole('button', { name: /TEST_Ana/ })); // the row starts with the place
+  await expect(ana).not.toHaveAccessibleName(/^2 /);
   await call('TEST_Ana', 'resolve_bet', { p_instance_id: league.bet, p_answers: ['yes'] });
   await expect(mine).toHaveAccessibleName(/ 5$/);
+  await expect(mine).toHaveAccessibleName(/^1 /);
+  await expect(ana).toHaveAccessibleName(/^2 /);
 });
 
 test('nothing crashed and no database call was refused', () => {

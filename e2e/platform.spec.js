@@ -824,6 +824,253 @@ test.describe('LeagueScreen', () => {
   });
 });
 
+// Written before the screen was split into parts (SPLIT-1), so the parts have to keep doing this.
+test.describe('League — list, joining and tabs', () => {
+  test.beforeEach(async ({ page }) => {
+    await skipOnboarding(page);
+    await page.addInitScript(() => localStorage.setItem('forzakit_tour_bets_done', 'true'));
+    await page.setViewportSize({ width: 375, height: 812 });
+  });
+  const LEAGUE = `/league/${MOCK_LEAGUE_ID}`;
+  const open = async (page, path, opts) => {
+    const calls = await mockMyTeam(page, opts);
+    await page.goto(path);
+    await waitForContent(page);
+    return calls;
+  };
+  const sent = (calls, name) => calls.filter(c => c.name === name).map(c => c.args);
+  const seen = (page, text) => page.getByText(text).filter({ visible: true });
+  const tab = (page, name) => page.getByRole('tab', { name }).filter({ visible: true });
+  const DEMO = '00000000-0000-0000-0000-000000000000';
+  const inHours = h => new Date(Date.now() + h * 36e5).toISOString();
+  const SQUAD = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15'];
+
+  test('my leagues are listed with my place, and archived ones only when I ask', async ({ page }) => {
+    const mine = (id, name, more) => ({ league_id: id, user_id: DEMO, rank: 2, total_points: 412, role: 'member', leagues: { id, name, format: 'classic', archived: false, ...more } });
+    await open(page, '/league', { rows: { league_members: [mine(MOCK_LEAGUE_ID, 'TEST_Zebra'), mine('L2', 'TEST_Alpha', { format: 'noduplicate' }), mine('L3', 'TEST_Old', { archived: true })] } });
+    const row = page.getByRole('button', { name: /^.*TEST_/ }).filter({ visible: true });
+    await expect(row).toHaveCount(2);
+    await expect(row.first()).toContainText('TEST_Alpha');
+    await expect(row.first()).toContainText('412');
+    await page.getByLabel('Show archived (1)').filter({ visible: true }).check();
+    await expect(row).toHaveCount(3);
+    await row.last().click();
+    await expect(page).toHaveURL(new RegExp(LEAGUE));
+  });
+
+  test('an invite link fills in the code, a wrong code says so, a right one opens the league', async ({ page }) => {
+    let answer = { error: 'LEAGUE_NOT_FOUND' };
+    const calls = await open(page, '/join?code=test01', { answers: { join_league_by_code: () => answer } });
+    const code = page.getByPlaceholder('XXXXXX').filter({ visible: true });
+    await expect(code).toHaveValue(/test01/i);
+    const join = page.getByRole('button', { name: 'Join →' }).filter({ visible: true });
+    for (const [error, says] of [['LEAGUE_NOT_FOUND', /no league found with that code/i], ['LEAGUE_FULL', /league is full/i], ['INSUFFICIENT_BALANCE', /not enough coins/i]]) {
+      answer = { error };
+      await join.click();
+      await expect(seen(page, says)).toBeVisible();
+    }
+    answer = { success: true, league_id: MOCK_LEAGUE_ID };
+    await join.click();
+    await expect(page).toHaveURL(new RegExp(LEAGUE));
+    await expect(page.getByTestId('mobile-pitch-token-p1')).toBeVisible();
+    expect(sent(calls, 'join_league_by_code').at(-1)).toEqual({ p_code: 'TEST01' });
+  });
+
+  test('a league I have not joined asks me to join before showing anything', async ({ page }) => {
+    const rows = {};
+    const joined = { league_id: MOCK_LEAGUE_ID, user_id: DEMO, rank: 1, total_points: 0, users: { username: 'Demo Manager' } };
+    rows.league_members = [{ league_id: MOCK_LEAGUE_ID, user_id: 'u2', rank: 1, total_points: 430, users: { username: 'Priya' } }];
+    await open(page, LEAGUE, { league: { join_code: 'TEST01' }, rows, answers: { join_league_by_code: () => { rows.league_members.push(joined); return { success: true, league_id: MOCK_LEAGUE_ID }; } } });
+    await expect(seen(page, /not a member of this league yet/i)).toBeVisible();
+    await expect(seen(page, 'TEST_Sunday League')).toBeVisible();
+    await expect(page.getByTestId('mobile-pitch-token-p1')).toHaveCount(0);
+    await expect(page.getByPlaceholder('XXXXXX')).toHaveValue('TEST01');
+    await page.getByRole('button', { name: 'Join →' }).click();
+    await expect(page.getByTestId('mobile-pitch-token-p1')).toBeVisible();
+  });
+
+  test('a league that is gone says so, and one that could not be loaded can be tried again', async ({ page }) => {
+    await open(page, '/league/GONE');
+    await expect(seen(page, /league isn't available/i)).toBeVisible();
+    let down = true;
+    await open(page, LEAGUE, { refuse: (method, table) => down && table === 'leagues' });
+    await expect(seen(page, /could not load/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/league isn't available/i)).toHaveCount(0);
+    down = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByTestId('mobile-pitch-token-p1')).toBeVisible();
+  });
+
+  test('the header shows my place and how far I am behind', async ({ page }) => {
+    await open(page, LEAGUE);
+    await expect(page.getByRole('heading', { name: 'TEST_Sunday League' }).filter({ visible: true })).toBeVisible();
+    await expect(seen(page, '3 members')).toBeVisible();
+    await expect(seen(page, /#2 rank · 412 points · −18 behind 1st/)).toBeVisible();
+  });
+
+  test('the tabs fit the kind of league, and an address with a tab opens it', async ({ page }) => {
+    await open(page, `${LEAGUE}?tab=table`);
+    await expect(tab(page, 'Table')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Trading')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'H2H fixtures' })).toHaveCount(0);
+    await tab(page, 'Stats').click();
+    await expect(page).toHaveURL(/tab=stats/);
+    await page.reload();
+    await expect(tab(page, 'Stats')).toHaveAttribute('aria-selected', 'true');
+
+    await open(page, `${LEAGUE}?tab=table`, { draft: true, league: { h2h_enabled: true } });
+    await expect(tab(page, 'Trading')).toBeVisible();
+    await page.getByRole('button', { name: 'H2H fixtures' }).click();
+    await expect(page).toHaveURL(/tab=h2h/);
+    await expect(tab(page, 'Table')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('only the league admin gets the admin page, and it stays open after a reload', async ({ page }) => {
+    await open(page, LEAGUE, { league: { created_by: 'u2' } });
+    await expect(page.getByRole('heading', { name: 'TEST_Sunday League' }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'League admin' })).toHaveCount(0);
+    await open(page, LEAGUE, { league: { created_by: DEMO } });
+    const admin = page.getByRole('button', { name: 'League admin' }).filter({ visible: true });
+    await admin.click();
+    await expect(admin).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(admin).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  const STATUS = [
+    ['draft open for days', { deadline: 72, sent: false }, /draft is open — submit your ranked list/i],
+    ['draft closing', { deadline: 30.5, sent: false }, /draft closes in 30h/i],
+    ['draft closing today', { deadline: 5.5, sent: false }, /draft closes in 5h — submit your ranked list now/i],
+    ['my list is in, I am the admin', { deadline: 72, sent: true, admin: true }, /draft submissions 2\/3 managers · deadline/i],
+    ['deadline passed, I am the admin', { deadline: -1, sent: true, admin: true }, /draft submissions 2\/3 managers — deadline passed/i],
+    ['no deadline yet, I am the admin', { admin: true }, /set a draft deadline/i],
+    ['draft done, nobody signed yet', { drafted: true, squad: null }, /no squad yet — head to the market/i],
+    ['draft done, too small a team', { drafted: true, squad: SQUAD.slice(0, 9) }, /squad too small — 9\/11 players\. need 2 more/i],
+    ['draft done, one place empty', { drafted: true, squad: SQUAD.slice(0, 14) }, /squad incomplete — 14\/15 players\. 1 empty slot\./i],
+  ];
+  for (const [when, { deadline, sent: sentList, admin, drafted, squad }, says] of STATUS) {
+    test(`one status line at a time — ${when}`, async ({ page }) => {
+      await open(page, `${LEAGUE}?tab=table`, {
+        draft: true, owned: squad === undefined ? SQUAD : squad,
+        league: { created_by: admin ? DEMO : 'u2', draft_deadline: deadline ? inHours(deadline) : null },
+        rows: {
+          draft_allocations: drafted ? [{ id: 'A1', league_id: MOCK_LEAGUE_ID, user_id: DEMO, allocated_players: ['p1'] }] : [],
+          draft_submissions: sentList ? [{ id: 'D1', league_id: MOCK_LEAGUE_ID, user_id: DEMO, phase: 'group' }] : [],
+        },
+        answers: { who_sent_draft_lists: [{ kind: 'draft', phase: 'group' }, { kind: 'draft', phase: 'group' }, { kind: 'wishlist', phase: 'group' }] },
+      });
+      const line = page.getByRole('status').filter({ hasText: /draft|squad/i });
+      await expect(line).toHaveText(says);
+      await expect(line).toHaveCount(1);
+    });
+  }
+  test('no status line in a classic league with a full team', async ({ page }) => {
+    await open(page, `${LEAGUE}?tab=table`, { league: { created_by: DEMO } });
+    await expect(tab(page, 'Table')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('status').filter({ hasText: /draft|squad/i })).toHaveCount(0);
+  });
+
+  const manager = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}, place`) }).filter({ visible: true });
+  test('tapping a manager shows their players from keeper to forward, or that they have none', async ({ page }) => {
+    await open(page, `${LEAGUE}?tab=table`, { rivals: [['u2', ['m1', 'm5', 'p2', 'm6']]] });
+    await manager(page, 'Priya').click();
+    const sheet = page.getByRole('dialog', { name: "Priya's squad" });
+    await expect(sheet).toContainText('1st · 430 pts');
+    await expect(sheet).toContainText(/Pickford.*Munoz.*Wharton.*Watkins/s);
+    await expect(sheet.getByRole('button', { name: 'Trade' })).toHaveCount(0); // draft leagues only
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await manager(page, 'Tom').click();
+    await expect(page.getByRole('dialog', { name: "Tom's squad" })).toContainText(/no players yet/i);
+  });
+
+  test('a trade is offered from the table: same position only, and a refusal is explained', async ({ page }) => {
+    let answer = { ok: false, error: 'INSUFFICIENT_BUDGET' };
+    const calls = await open(page, `${LEAGUE}?tab=table`, { draft: true, rivals: [['u2', ['m1', 'm5']], ['u3', ['m2']]], answers: { submit_trade_proposal: () => answer } });
+    await manager(page, 'Priya').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Trade' }).first().click(); // Wharton, a midfielder
+    const sheet = page.getByRole('dialog', { name: 'Trade with Priya' });
+    const send = sheet.getByRole('button', { name: 'Broadcast Proposal' });
+    await expect(sheet.getByLabel('Their player')).toHaveValue('m5');
+    await send.click();
+    await expect(sheet).toContainText('Select a player from each squad');
+    await expect(sheet.getByLabel('My player').locator('option', { hasText: 'Haaland' })).toBeDisabled();
+    await sheet.getByLabel('My player').selectOption('p12');
+    await sheet.getByLabel('Cash sweetener').fill('2');
+    await send.click();
+    await expect(sheet).toContainText('Not enough budget');
+    answer = { ok: true };
+    await send.click();
+    await expect(page.getByText('Trade proposal sent!')).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    expect(sent(calls, 'submit_trade_proposal').at(-1)).toEqual({ p_league_id: MOCK_LEAGUE_ID, p_proposer_squad_id: 'TEST_S1', p_target_squad_id: 'S-u2', p_proposer_player_id: 'p12', p_target_player_id: 'm5', p_cash_sweetener: 2, p_points_sweetener: 0 });
+  });
+
+  test('a trade I closed does not follow me to the next manager', async ({ page }) => {
+    await open(page, `${LEAGUE}?tab=table`, { draft: true, rivals: [['u2', ['m5']], ['u3', ['m2']]] });
+    await manager(page, 'Priya').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Trade' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Trade with' });
+    await sheet.getByLabel('My player').selectOption('p12');
+    await sheet.getByLabel('Points penalty').fill('20');
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await manager(page, 'Tom').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Trade' }).click();
+    await expect(sheet.getByLabel('Their player')).toHaveValue('m2');
+    await expect(sheet.getByLabel('My player')).toHaveValue('');
+    await expect(sheet).toContainText('0 pts');
+  });
+
+  test('a new league is made in the Clubhouse I pick, and its invite code comes right after', async ({ page }) => {
+    let refused = true;
+    const calls = await open(page, '/league', {
+      rows: {
+        circle_members: [{ user_id: DEMO, role: 'admin', circles: { id: 'C1', name: 'TEST_Club', archived: false } }, { user_id: DEMO, role: 'member', circles: { id: 'C2', name: 'TEST_Other', archived: false } }],
+        tournaments: [{ forza_id: 'T1', name: 'TEST_Cup', available_for_league_creation: true, status: 'active' }],
+      },
+      refuse: (method, table) => refused && table === 'create_league',
+      answers: { create_league: { id: MOCK_LEAGUE_ID, name: 'TEST_New', format: 'noduplicate', join_code: 'NEW123', max_members: 20, tournament_id: 'T1' } },
+    });
+    await page.getByRole('button', { name: /create (a )?league/i }).filter({ visible: true }).first().click();
+    const next = page.getByRole('button', { name: 'Continue' });
+    await expect(next).toBeDisabled();
+    await page.getByRole('button', { name: /TEST_Other/ }).click();
+    await next.click();
+    const start = page.getByRole('button', { name: 'Start Season' });
+    await expect(start).toBeDisabled();
+    await page.getByPlaceholder(/league/i).fill('TEST_New');
+    await page.getByText('Draft + H2H', { exact: false }).first().click();
+    await start.click();
+    await expect(page.getByText(/could not create league/i)).toBeVisible();
+    refused = false;
+    await start.click();
+    await expect(page.getByText('NEW123').first()).toBeVisible();
+    expect(sent(calls, 'create_league').at(-1)).toMatchObject({ p_name: 'TEST_New', p_format: 'noduplicate', p_h2h_enabled: true, p_tournament_id: 'T1', p_circle_id: 'C2' });
+  });
+
+  test('a link to another tab of the league I am in opens that tab', async ({ page }) => {
+    await open(page, `${LEAGUE}?tab=table`);
+    await expect(tab(page, 'Table')).toHaveAttribute('aria-selected', 'true');
+    await page.evaluate(to => { window.history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, `${LEAGUE}?tab=stats`);
+    await expect(tab(page, 'Stats')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Table')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  test('a notice opens the right place, and only a bet notice puts a dot on Bets', async ({ page }) => {
+    const notice = (id, notification_type, title) => ({ id, league_id: MOCK_LEAGUE_ID, notification_type, title, is_read: false, created_at: inHours(-2) });
+    const dot = tab(page, /^Bets/).getByLabel('new');
+    const calls = await open(page, `${LEAGUE}?tab=table`, { draft: true, rows: { league_notifications: [notice('n1', 'trade_proposed', 'TEST_An offer')] }, answers: { get_unread_notification_count: 1 } });
+    await page.getByRole('button', { name: 'Notifications, 1 unread' }).filter({ visible: true }).click();
+    await expect(seen(page, '2h ago')).toBeVisible();
+    await expect(dot).toHaveCount(0);
+    await seen(page, 'TEST_An offer').click();
+    await expect(tab(page, 'Trading')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => sent(calls, 'mark_notification_read')).toEqual([{ p_notification_id: 'n1' }]);
+
+    await open(page, `${LEAGUE}?tab=table`, { rows: { league_notifications: [notice('n2', 'bet_opened', 'TEST_A bet')] }, answers: { get_unread_notification_count: 1 } });
+    await expect(dot).toBeVisible();
+  });
+});
+
 // ── 7. Live Screen ────────────────────────────────────────────────────────────
 test.describe('LiveScreen', () => {
   test.beforeEach(async ({ page }) => {

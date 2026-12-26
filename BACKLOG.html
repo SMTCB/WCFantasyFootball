@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>90</strong><span>open</span></div>
+      <div class="total-pill"><strong>89</strong><span>open</span></div>
       <div class="total-pill"><strong>2</strong><span>closed</span></div>
     </div>
   </div>
@@ -172,7 +172,7 @@
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
 <span class="chip" data-filter-priority="p2">P2 — MEDIUM (44)</span>
-<span class="chip" data-filter-priority="p3">P3 — LOW (35)</span>
+<span class="chip" data-filter-priority="p3">P3 — LOW (34)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
     <span class="chip active" data-filter-kind="all">All closed</span>
@@ -185,14 +185,14 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">90</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">89</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">2</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
 <div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">44</span></div>
-<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">35</span></div>
+<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">34</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
       <h3>Jump to category</h3>
@@ -1195,7 +1195,7 @@
     </section>
 
     <section class="item-group" id="group-p3" data-group="p3">
-      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">35</span></h2>
+      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">34</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="code-2 typescript migration **still makes sense, but not as stated — recommend rescoping or closing.** `src/` is ~100% plain jsx today, so a wholesale migration is a multi-week rewrite touching every file, with real rolldown/tdz regression risk (see claude.md&#x27;s tdz rule — three past production crashes) and near-zero user-visible benefit. **the honest cost/benefit**: the bugs this codebase actually ships are data-shape and ordering bugs at the db/rpc boundary (`bug-rb1`, the `uuid = text` drift in `dd-p2-2`, `null is not an object` in the historic error logs) — and those are precisely the ones ts *would* catch, but only if the supabase types are generated. **recommendation**: replace this item with a much smaller one — run `supabase gen types typescript` into a checked-in `database.types.ts`, type the `src/lib/` and `src/hooks/` boundary layer only (~15 files), and leave screens/components as jsx (`allowjs: true`, no `strict`). that captures most of the defect-prevention value for ~1 week. if that slice isn&#x27;t wanted, close this item rather than carrying a 4–6 week &quot;typescript migration&quot; line that will never be scheduled. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
@@ -1690,23 +1690,6 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="split-1 split the biggest files step 5 of the quality plan. a file is split only once tests protect it, and no behaviour changes in the same step. done: `commissionerpanel` (3,339 lines, now 15 files) and `betkit` (2,175 lines, now 9 files with 1,380), both 2026-12-26. `calculate-scores` (1,230 lines, now 6 files with 973) the same day. `squadscreen` (2,253 lines, now 396 plus 15 small files) the same day. next: `leaguescreen` (1,958), one big function that needs care. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">Split the biggest files</h3>
-        <p class="card-summary">Step 5 of the quality plan. A file is split only once tests protect it, and no behaviour changes in the same step. Done: <code>CommissionerPanel</code> (3,339 lines, now 15 files) and <code>BetKit</code> (2,175 lines, now 9 files with 1,380), both 2026-12-26. <code>calculate-scores</code> (1,230 lines, now 6 files with 973) the same day. <code>SquadScreen</code> (2,253 lines, now 396 plus 15 small files) the same day. Next: <code>LeagueScreen</code> (1,958), one big function that needs care.</p>
-        <div class="card-foot"><span class="foot-id">SPLIT-1</span><span class="foot-effort">~2-4 h each</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">Split the biggest files</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Split the biggest files</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Step 5 of the quality plan. A file is split only once tests protect it, and no behaviour changes in the same step. Done: <code>CommissionerPanel</code> (3,339 lines, now 15 files) and <code>BetKit</code> (2,175 lines, now 9 files with 1,380), both 2026-12-26. <code>calculate-scores</code> (1,230 lines, now 6 files with 973) the same day. <code>SquadScreen</code> (2,253 lines, now 396 plus 15 small files) the same day. Next: <code>LeagueScreen</code> (1,958), one big function that needs care.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
       <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="elim-1 clubs that wait for the next draw would be marked &quot;eliminated&quot; found 2026-12-26 by reading. in leagues without a draft, a club counts as out when it has no match left. in the champions league the first eight clubs skip the play-off round of february, so while only the play-off matches are known, those eight would be marked as out on my team and in the market. nothing is blocked by the mark. draft leagues use a list of their own, which only changes when an admin or a job does it. hook `useeliminatedclubs`. a club is really out when it lost a knockout tie, or when the league phase is over and it finished below 24th place. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-bug">BUG</span></div>
         <h3 class="card-title">Clubs that wait for the next draw would be marked "Eliminated"</h3>
@@ -1893,7 +1876,7 @@
 <ol>
 <li><strong>Migration (next free number 301+)</strong>: new <code>league_config</code> key <code>max_lineup_subs</code> (null = unlimited; seeded 5 for new draft leagues only); updated <code>create_league</code> seeding / league-creation path to take <code>squad_size</code> 15|20 and set <code>squad_size</code>, <code>position_limits</code>, <code>draft_position_caps</code>, <code>draft_list_size</code> (≈3× squad size — see migrations 159/160 for the prior mismatch) and <code>budget_total</code> accordingly. Needs the pre-migration backup and an explicit "yes, run it" before applying.</li>
 <li><strong><code>set_lineup</code></strong> (latest version: migration 214): after the existing validations, if the round's first kickoff has passed and <code>max_lineup_subs</code> is set, count this squad's post-kickoff <code>lineup_swap</code> events for the matchday (<code>squad_events</code>, migration 183) and reject at the cap with a clear error code; otherwise log the swap as usual. Server-authoritative, so it cannot be bypassed from the client.</li>
-<li><strong>Hardcoded 15s to remove</strong>: <code>process-transfer/index.js:278</code> (<code>currentPlayers.length &lt; 15</code>), <code>LeagueScreen.jsx</code> (~1446–1454), <code>GazetteDraftReport.jsx:267</code>, <code>CommissionerPanel.jsx</code> copy (lines ~118, 2195, 3031), <code>ScoringInfoModal.jsx:79</code>, <code>OnboardingWizard.jsx:25</code> fallback. Default <code>15</code> fallbacks in <code>useLeagueConfig</code>, <code>wishlistDraft.ts</code>, <code>claim_draft_player</code> and the auction functions are fine as fallbacks.</li>
+<li><strong>Hardcoded 15s to remove</strong>: <code>process-transfer/index.js:278</code> (<code>currentPlayers.length &lt; 15</code>), <code>src/lib/leagueStatus.js</code>, <code>GazetteDraftReport.jsx:267</code>, <code>CommissionerPanel.jsx</code> copy (lines ~118, 2195, 3031), <code>ScoringInfoModal.jsx:79</code>, <code>OnboardingWizard.jsx:25</code> fallback. Default <code>15</code> fallbacks in <code>useLeagueConfig</code>, <code>wishlistDraft.ts</code>, <code>claim_draft_player</code> and the auction functions are fine as fallbacks.</li>
 <li><strong>UI</strong>: squad-size option in <code>NewCompetitionFlow.jsx</code> (draft only); <code>SquadScreen</code>/<code>LiveScreen</code> bench list sized for 9; "Subs used n/5" counter, swap disabled at 5 and toast on server rejection.</li>
 <li><strong>Docs/tests</strong>: update <code>ScoringInfoModal</code> and <code>docs/architecture/DRAFT_SYSTEM_DESIGN.md</code>; add <code>platform.spec.js</code>/unit coverage for the cap and a 20-player draft dry run.</li>
 <li><strong>Edge Functions</strong>: only redeploy if a function file changes (likely <code>process-transfer</code>); Vercel does not auto-deploy them.</li>

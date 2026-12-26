@@ -4,8 +4,7 @@ import Card from '../ui/Card';
 
 // LEAGUE-SHEET-1: a manager's squad, opened from the league table. Moved out of
 // LeagueScreen so it can use the shared BottomSheet (focus trap, Escape, one look).
-// LeagueScreen already imports ClubCrest and LoadingRows directly, so they come in
-// as props rather than imports here (Rolldown TDZ rule, CLAUDE.md).
+// ManagerTeam loads the players: `roster` is null until then.
 
 const POS_COLOR = { GK: 'var(--purple)', DEF: 'var(--accent)', MID: 'var(--gold-text)' };
 
@@ -37,8 +36,9 @@ export default function ManagerTeamSheet({
         </div>
       )}
       <div className="flex-1 overflow-y-auto no-scrollbar" style={{ padding: '16px 20px 20px' }}>
-        {!roster.length && <Loading rows={3} />}
-        {roster.length > 0 && (
+        {!roster && <Loading rows={3} />}
+        {roster?.length === 0 && <p style={{ margin: 0, padding: '24px 0', textAlign: 'center', fontSize: 'var(--fs-body)', color: 'var(--mute)' }}>No players yet.</p>}
+        {roster?.length > 0 && (
           <Card padded={false} style={{ overflow: 'hidden' }}>
             {roster.map((p, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '8px 14px', borderBottom: i < roster.length - 1 ? '1px solid var(--rule)' : 'none' }}>

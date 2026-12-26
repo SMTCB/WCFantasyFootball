@@ -290,15 +290,16 @@
       "importance": "low",
       "what": "Managers swap players with each other or sell one to the highest bidder.",
       "ifBreaks": "A player ends up with the wrong manager, or money does not add up.",
-      "code": ["components/league/TradingView", "components/league/TradeBuilderSheet", "components/league/AuctionsView", "components/AuctionCard", "components/squad/AuctionButton", "hooks/useTradeProposals", "hooks/useAuctions"],
+      "code": ["components/league/TradingView", "components/league/TradeBuilderSheet", "hooks/useTradeBuilder", "components/league/AuctionsView", "components/AuctionCard", "components/squad/AuctionButton", "hooks/useTradeProposals", "hooks/useAuctions"],
       "programs": [],
       "db": ["*trade_proposal", "*auction*", "place_bid", "sell_now"],
       "tables": ["trade_listings", "trade_proposals", "auction_bids", "auction_listings"],
       "jobs": ["resolve-expired-auctions"],
-      "tests": ["auction", "trades"],
+      "tests": ["auction", "trades", "platform: a trade is offered from the table", "platform: a trade I closed"],
       "promises": [
         {"text": "An accepted trade swaps both players at once.", "tests": ["trades: an accepted trade swaps", "draft: Ana and Ben trade a defender"]},
         {"text": "From my list I can cancel an auction after a second tap, or open a player for trade, and I am told when that fails.", "tests": ["platform: in a draft league a player goes to auction", "platform: desktop — a player is opened for trade"]},
+        {"text": "I can offer a trade from the league table. A refusal says why, and every offer starts empty.", "tests": ["platform: a trade is offered from the table", "platform: a trade I closed"]},
         {"text": "Only players in the same position can be traded.", "tests": ["trades: only players in the same position", "draft: Ana and Ben trade a defender"]},
         {"text": "The highest bidder gets the player and pays the price.", "tests": ["auction: accepts a valid bid", "auction: confirms a win"]},
         {"text": "Nobody can bid on their own player.", "tests": ["auction: rejects the seller bidding"]},
@@ -326,12 +327,12 @@
       "importance": "high",
       "what": "Making and joining a league, its settings and the standings.",
       "ifBreaks": "People cannot join their friends, or the table shows the wrong leader.",
-      "code": ["screens/LeagueScreen", "components/league/LeagueDetailView", "components/league/LeagueBadgeHelpers", "components/league/LeagueBadges", "components/league/HubConstants", "components/league/HubShared", "components/league/ManagerTeamSheet", "components/league/MatchweekView", "components/league/SelectLeaguePicker", "components/league/StatsView", "components/league/CommissionerPanel", "components/league/admin/*", "components/LeagueInviteCard", "components/LeagueSelector", "hooks/useLeagueConfig", "hooks/useLeagueMatchweek", "hooks/useLeagueStats", "hooks/useCommissioner", "hooks/useMyLeaguePositions"],
+      "code": ["screens/LeagueScreen", "hooks/useLeague", "hooks/useMyLeagues", "lib/leagueTabs", "lib/leagueStatus", "lib/leagueRoster", "components/league/MyLeagues", "components/league/CreateLeague", "components/league/JoinLeague", "components/league/LeagueHeader", "components/league/LeagueStatusLine", "components/league/LeagueTours", "components/league/ManagerTeam", "components/league/LeagueDetailView", "components/league/LeagueBadgeHelpers", "components/league/LeagueBadges", "components/league/HubConstants", "components/league/HubShared", "components/league/ManagerTeamSheet", "components/league/MatchweekView", "components/league/SelectLeaguePicker", "components/league/StatsView", "components/league/CommissionerPanel", "components/league/admin/*", "components/LeagueInviteCard", "components/LeagueSelector", "hooks/useLeagueConfig", "hooks/useLeagueMatchweek", "hooks/useLeagueStats", "hooks/useCommissioner", "hooks/useMyLeaguePositions"],
       "programs": [],
       "db": ["create_league", "join_league_by_code", "is_league_member", "aggregate_league_member_points", "recompute_league_ranks", "tg_recompute_ranks", "trigger_update_league_member_points", "get_league_stats", "get_live_league_table", "sync_league_mode", "_debit_entry_fee"],
       "tables": ["leagues", "league_members", "league_config"],
       "jobs": [],
-      "tests": ["league-size", "settings", "leagueInviteCard", "newCompetition", "season", "platform: shows League heading"],
+      "tests": ["league-size", "settings", "leagueInviteCard", "newCompetition", "season", "platform: shows League heading", "platform: my leagues are listed", "platform: an invite link fills", "platform: a league I have not joined", "platform: a league that is gone", "platform: the header shows my place", "platform: the tabs fit the kind", "platform: a link to another tab", "platform: only the league admin gets", "platform: one status line at a time", "platform: no status line in a classic", "platform: tapping a manager", "platform: a new league is made"],
       "promises": [
         {"text": "I can create a league and invite people.", "tests": ["newcomer: on a slow connection", "season: Ana makes a league"]},
         {"text": "A friend can find the league and join it.", "tests": ["season: Ben finds the league"]},
@@ -343,7 +344,16 @@
         {"text": "The league admin can open and close the transfer window by hand, and sees which it is.", "tests": ["settings: the transfer window opens"]},
         {"text": "The league admin can archive a league and bring it back.", "tests": ["settings: a league is archived"]},
         {"text": "A league takes 20 people, or as many as its own limit says.", "tests": ["league-size: a new league takes 20", "league-size: a league with its own limit", "leagueInviteCard: shows how many"]},
-        {"text": "The table updates by itself when points change.", "tests": ["updates: the table changes when a league bet settles"]}
+        {"text": "My leagues are listed with my place, and archived ones only when I ask.", "tests": ["platform: my leagues are listed with my place"]},
+        {"text": "An invite link fills in the code. When I cannot join, I am told why.", "tests": ["platform: an invite link fills in the code"]},
+        {"text": "A league I am not in asks me to join before showing anything.", "tests": ["platform: a league I have not joined"]},
+        {"text": "A league that could not be loaded can be tried again. It is not called removed.", "tests": ["platform: a league that is gone"]},
+        {"text": "The address keeps the tab I am on, also after a reload and in a link.", "tests": ["platform: the tabs fit the kind of league", "platform: a link to another tab"]},
+        {"text": "Only the league admin sees the admin page.", "tests": ["platform: only the league admin gets the admin page"]},
+        {"text": "One line tells me the most urgent thing about the draft or my squad.", "tests": ["platform: one status line at a time", "platform: no status line in a classic"]},
+        {"text": "Tapping a manager shows their players, or says there are none yet.", "tests": ["platform: tapping a manager"]},
+        {"text": "The invite code of a new league comes right after I make it.", "tests": ["platform: a new league is made"]},
+        {"text": "The table updates by itself when points change, places too.", "tests": ["updates: the table changes when a league bet settles"]}
       ],
       "rules": [
         {"text": "A league always belongs to a Clubhouse, and its maker is the admin.", "where": ["create_league"]},
@@ -737,9 +747,11 @@
       "db": ["*notification*", "trg_notice_bet_offered"],
       "tables": ["league_notifications", "clubhouse_notifications"],
       "jobs": [],
+      "tests": ["platform: a notice opens the right place"],
       "promises": [
         {"text": "A bet offered to me shows in the bell.", "tests": ["notices: a bet offered to me"]},
         {"text": "Opening a notice takes me to the right place.", "tests": ["notices: a bet offered to me", "notices: a notice about the paper", "notices: a notice about a league bet", "draft: Ana and Ben trade a defender"]},
+        {"text": "The dot on the Bets tab means a new bet notice, not any notice.", "tests": ["platform: a notice opens the right place"]},
         {"text": "New notices appear without reloading.", "tests": ["updates: a new notice raises the number on the bell"]}
       ],
       "rules": [

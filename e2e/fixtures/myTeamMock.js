@@ -11,6 +11,10 @@
 // (true makes that call fail). Writes are recorded too, as 'PATCH squads', and transfers
 // and changes to the squad stay, as they would in the database.
 
+// For the league screen: `league` (changes to the league row), `mine` (false: I have not joined),
+// `rivals` (their squads), `rows` (extra tables, or other rows for one) and `answers` (what an RPC
+// returns, or a function of its arguments).
+
 export const MOCK_LEAGUE_ID = 'TEST_L1';
 const DEMO = '00000000-0000-0000-0000-000000000000';
 const future = d => new Date(Date.now() + d * 864e5).toISOString();
@@ -39,12 +43,12 @@ const league = {
 
 // `draft` (S32): a draft (no-duplicate) league whose lottery has run, with the
 // market locked for the wishlist window, so free buys are not allowed.
-function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map(p => p.id), locks = [], auctions = [], budget = 3.5, sentOff = [], next = null } = {}) {
-  const lg = draft ? { ...league, format: 'noduplicate', league_mode: 'draft' } : league;
+function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map(p => p.id), locks = [], auctions = [], budget = 3.5, sentOff = [], next = null, league: changes = {}, mine = true, rivals = [], rows = {} } = {}) {
+  const lg = { ...league, ...(draft ? { format: 'noduplicate', league_mode: 'draft' } : {}), ...changes };
   return {
     draft_allocations: draft ? [{ id: 'TEST_DA1', league_id: MOCK_LEAGUE_ID, user_id: DEMO, allocated_players: PLAYERS.map(p => p.id) }] : [],
     league_members: [
-      { league_id: MOCK_LEAGUE_ID, user_id: DEMO, rank: 2, total_points: 412, leagues: lg, users: { username: 'Demo Manager' } },
+      ...(!mine ? [] : [{ league_id: MOCK_LEAGUE_ID, user_id: DEMO, rank: 2, total_points: 412, leagues: lg, users: { username: 'Demo Manager' } }]),
       { league_id: MOCK_LEAGUE_ID, user_id: 'u2', rank: 1, total_points: 430, leagues: lg, users: { username: 'Priya' } },
       { league_id: MOCK_LEAGUE_ID, user_id: 'u3', rank: 3, total_points: 388, leagues: lg, users: { username: 'Tom' } },
     ],
@@ -53,7 +57,7 @@ function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map
       id: 'TEST_S1', user_id: DEMO, league_id: MOCK_LEAGUE_ID, matchday_id: 'M1', players: owned,
       starting_xi: xi, captain_id: 'p10', budget_remaining: budget, is_triple_captain: false, lineup_locks: { M1: locks },
       created_at: '2026-11-20T00:00:00Z',
-    }],
+    }, ...rivals.map(([user_id, players]) => ({ id: `S-${user_id}`, user_id, league_id: MOCK_LEAGUE_ID, matchday_id: 'M1', players, starting_xi: [], created_at: '2026-11-19T00:00:00Z' }))],
     players: backwards ? [...PLAYERS, ...MARKET].reverse() : [...PLAYERS, ...MARKET],
     player_status: [
       { player_id: 'p8', status: 'injured', reason: 'Hamstring', confidence: 90 },
@@ -71,10 +75,11 @@ function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map
     ],
     auction_listings: auctions.map(a => ({ status: 'open', league_id: MOCK_LEAGUE_ID, seller_id: 'TEST_S1', starting_bid: 5, current_bid: 5, highest_bidder_id: null, deadline_at: future(1), ...a })),
     matchday_deadlines: [{ deadline_at: future(2), matchday_id: 'M1', tournament_id: 'T1' }],
+    ...rows,
   };
 }
 
-function rpcs({ window = 'open', joker = 'used', draft = false, lineup = { ok: true } } = {}) {
+function rpcs({ window = 'open', joker = 'used', draft = false, lineup = { ok: true }, answers = {} } = {}) {
   const windowType = draft ? 'wishlist' : 'unlimited';
   return {
     get_my_chips: { round: 'M1', disabled: false, chips: { triple_captain: { status: 'available' }, joker: { status: joker }, max_cap: { status: 'available' } } },
@@ -84,6 +89,7 @@ function rpcs({ window = 'open', joker = 'used', draft = false, lineup = { ok: t
     get_club_cap: 3,
     set_captain: { ok: true },
     set_lineup: lineup,
+    ...answers,
   };
 }
 
@@ -119,7 +125,8 @@ export async function mockMyTeam(page, opts = {}) {
     }
     if (!isRpc && name === 'squads' && req.method() === 'PATCH') Object.assign(TABLE.squads[0], req.postDataJSON());
     const single = (req.headers()['accept'] || '').includes('pgrst.object');
-    let body = isRpc ? (RPC[name] ?? null) : (TABLE[name] ?? []);
+    const answer = RPC[name];
+    let body = isRpc ? ((typeof answer === 'function' ? answer(req.postDataJSON()) : answer) ?? null) : (TABLE[name] ?? []);
     if (name === 'player_match_stats' && url.searchParams.has('red_cards')) body = body.filter(row => row.red_cards > 0);
     if (!isRpc && Array.isArray(body)) {
       for (const [k, v] of url.searchParams) {
