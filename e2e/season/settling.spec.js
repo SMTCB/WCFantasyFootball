@@ -80,7 +80,7 @@ test('someone whose captain did not play is told once that the double moved', as
 });
 
 test('who already changed the team for the next round is scored with the team that played', async () => {
-  await league.team('TEST_Ana', { captain_id: 'ts-f1' });
+  await league.team('TEST_Ana', { captain_id: 'ts-d1' });
   await league.kickOff(2, ['two', 'three']);
   await league.numbers('two', { ...everybody, f1: { minutes_played: 90, goals: 1 }, new: { minutes_played: 90, goals: 3 } });
   await league.numbers('three', { m5: played });
@@ -98,8 +98,8 @@ test('who already changed the team for the next round is scored with the team th
   await league.numbers('two', { ...everybody, f1: { minutes_played: 90, goals: 1 }, new: { minutes_played: 90, goals: 3 } });
   for (const match of ['two', 'three']) await league.fullTime(match);
   await league.pass('three');
-  // Everybody 32 as in round one. Cleo loses 1 + 2 + 4 + 4.
-  expect(await totals(2)).toEqual({ TEST_Ana: 32, TEST_Ben: 32, TEST_Cleo: 21 });
+  // The eleven 26, and the captain once more: d1 2 for Ana, f1 6 for Ben. Max Cap picks f1 for Cleo, who pays 1 + 2 + 4 + 4.
+  expect(await totals(2)).toEqual({ TEST_Ana: 28, TEST_Ben: 32, TEST_Cleo: 21 });
   expect((await league.total('TEST_Cleo', 2)).points_breakdown).toMatchObject({ is_max_cap: true, effective_captain_id: 'ts-f1', transfer_penalty_deduction: 11 });
 });
 
@@ -108,11 +108,14 @@ test('a team without a line-up gets a valid one: one goalkeeper and somebody in 
   await league.team('TEST_Ana', { players: twoKeepersFirst, starting_xi: [], captain_id: 'ts-gk1' });
   await league.kickOff(3, ['four']);
   await league.numbers('four', everybody);
+  const eleven = async kind => (await league.total('TEST_Ana', 3)).points_breakdown[kind].map(p => p.slice(3)).sort();
+  const valid = ['d1', 'd2', 'd3', 'd4', 'd5', 'f1', 'gk1', 'm1', 'm2', 'm3', 'm4'];
+  await league.pass('four'); // while the match is on
+  expect(await eleven('live_xi')).toEqual(valid);
   await league.fullTime('four');
   await league.pass('four');
-  const { total, points_breakdown } = await league.total('TEST_Ana', 3);
-  expect(total).toBe(24);
-  expect(points_breakdown.effective_xi.map(p => p.slice(3)).sort()).toEqual(['d1', 'd2', 'd3', 'd4', 'd5', 'f1', 'gk1', 'm1', 'm2', 'm3', 'm4']);
+  expect(await eleven('effective_xi')).toEqual(valid);
+  expect((await league.total('TEST_Ana', 3)).total).toBe(24);
 });
 
 test('a match without numbers from the feed is scored from its events', async () => {
