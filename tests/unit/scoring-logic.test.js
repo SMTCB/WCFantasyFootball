@@ -13,7 +13,7 @@ import {
   calcBPS, assignBonus, scorePlayer, buildBreakdown,
   isValidFormation, applyAutoSubs,
   topScorer, resolveEffectiveCaptain, scoreSquadTotal,
-  roundReadyToFreeze, STATS_FEED_WINDOW_MS,
+  roundReadyToFreeze, STATS_FEED_WINDOW_MS, STANDARD_POINTS, STANDARD_UNIVERSAL,
 } from '../../supabase/functions/calculate-scores/scoring-logic.js';
 
 const POINTS = {
@@ -34,6 +34,23 @@ const UNIVERSAL = {
   shootout_missed: -1,
   shootout_saved:  0.5,
 };
+
+describe('the standard rules, used when a tournament has none or they cannot be read', () => {
+  // The rules of the live Champions League and World Cup, by hand: playing an hour is 2.
+  const points = (position, stats) => scorePlayer({ minutes_played: 90, ...stats }, position, STANDARD_POINTS, STANDARD_UNIVERSAL);
+  it('give the same points as the live rules', () => {
+    const goals = { GK: 10, DEF: 8, MID: 7, FWD: 6 };
+    const threeLetIn = { GK: 1, DEF: 1, MID: 2, FWD: 2 };
+    const cleanSheet = { GK: 6, DEF: 6, MID: 3, FWD: 2 };
+    for (const position of ['GK', 'DEF', 'MID', 'FWD']) {
+      assert.equal(points(position, { goals: 1 }), goals[position], `${position} scores`);
+      assert.equal(points(position, { goals_conceded: 3 }), threeLetIn[position], `${position} lets in three`);
+      assert.equal(points(position, { clean_sheet: true }), cleanSheet[position], `${position} clean sheet`);
+      // Two tackles 1, two interceptions 0.5, four key passes 1, two big chances 1.
+      assert.equal(points(position, { tackles_won: 2, interceptions: 2, key_passes: 4, big_chances_created: 2 }), 5.5, `${position} in play`);
+    }
+  });
+});
 
 describe('calcBPS', () => {
   it('weighs goals, assists, minutes, defensive actions, and pass completion', () => {

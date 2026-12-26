@@ -2223,7 +2223,7 @@ Note: several transfers have `matchday_id = null` in `squad_events` — expected
 
 **BI-02 now resolved** (PR #604, migration 190): `calculate-scores` writes an automated `round_backups` row at every `roundComplete` — squads, fantasy_points, leaderboard all captured. BI-01 closed (do not implement — see P2 table). BI-03 (squad event log) ✅ done (migration 183, PR #589).
 
-**Backup coverage verified 2026-06-19**: All 57 managers across 9 real leagues confirmed — 55 with full 11-player XI + bench + captain, 2 partial squads (expected: Chris_crimmins + miguelcastrocarrapatoso@gmail.com never completed their squads). Username labels in backup JSON differ slightly from DB usernames (different join path) — always use `squad_id` for identification, not the name label. RTrocado correction (Draft Mundial 26 → 60) confirmed correct in live DB.
+**Backup coverage verified 2026-06-19**: All 57 managers across 9 real leagues confirmed — 55 with full 11-player XI + bench + captain, 2 partial squads (expected: Chris_crimmins + (address removed) never completed their squads). Username labels in backup JSON differ slightly from DB usernames (different join path) — always use `squad_id` for identification, not the name label. RTrocado correction (Draft Mundial 26 → 60) confirmed correct in live DB.
 
 **`squad_matchday_snapshots` known limitation**: captures XI/bench/captain at the **first fixture kickoff** of the round only. Mid-matchday bench swaps between fixtures (legal — `set_lineup` only locks players whose own fixture has started) are not captured here. The full mid-matchday audit trail is now available via `squad_events` (BI-03, migration 183) — every `set_lineup`, `set_captain`, transfer, auction, draft, and trade call writes an event row. Together with `squad_matchday_snapshots` (start state) and `points_breakdown.effective_xi` (end state), this gives a complete timeline of every lineup state during a round.
 
@@ -2917,7 +2917,7 @@ Found during the 2026-09-06 pilot feedback coverage audit (`FORZA Feeback Implem
   - Fix: tokens always call `onPlayerClick`; removed the now-unused `swapMode` prop from `PitchView` and its usage in `SquadScreen`.
 
 - **PR #491 — clear stale 429-r1 lineup_locks for squad missed by migration 162's backfill**
-  - One squad in Mundial do Eder (xavierazcue@gmail.com) still carried a pre-existing `lineup_locks->'429-r1'` entry that migration 162's backfill missed — same symptom as Bug A but for stale data rather than newly-created locks.
+  - One squad in Mundial do Eder ((address removed)) still carried a pre-existing `lineup_locks->'429-r1'` entry that migration 162's backfill missed — same symptom as Bug A but for stale data rather than newly-created locks.
   - Migration 165 cleared it. Database-wide check across all tournaments/leagues confirmed no other squad has a `lineup_locks` entry for a round that hasn't started — issue fully closed.
 
 ---
@@ -6960,5 +6960,10 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **Fill puts all its players in the basket at once (2026-12-26, MARKET-FILL-1):** they came in four batches, and a quick Confirm signed only the first ones.
 - **The ATP Finals screen shows the points the server gives (2026-12-26, TEN-FINALS-1):** 3 per group match, 5 per semi-final, 8 for the final, and what you have so far.
 - **A bet on a match has to close before the match (2026-12-26, part of BET-DEADLINE-1),** with the reason next to the button. The round test also checks that injured players are marked.
+- **Injured players shown as fit (2026-12-26, `sync-player-status`):** someone who plays in two tournaments has a row in each, and the injury could land on the other one. Ten Champions League players were wrong that day, in three teams. The feed now only looks in the tournament it runs for.
+- **One club's failed answer no longer changes its players (2026-12-26, `sync-players` and `sync-player-status`):** a club whose list did not arrive lost all its players from the market until the next run, and its injured players were marked fit.
+- **Making the duel calendar again keeps decided rounds (2026-12-26, H2H-REGEN-1, migration 334):** it added a second duel to each of them. Nobody was affected.
+- **Tests for the match data feeds (2026-12-26):** `e2e/season/feeds.spec.js` runs the real functions with made-up answers from the data provider: new matches, moved kick-offs, the round deadline, squads and injuries.
+- **The standard scoring rules are the live ones (2026-12-26, FALLBACK-1, `calculate-scores`):** the values used when a tournament has no rules, or they cannot be read, were an older set (a goalkeeper's goal gave 5 instead of 8, goals let in cost nothing). The season tests now score the way the live site does.
 
 Last Updated: 2026-12-26

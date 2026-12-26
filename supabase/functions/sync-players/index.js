@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
     let totalPlayers = 0;
     const errors = [];
     const activeForzaPlayerIds = new Set();
+    const teamsWithSquad = new Set();
 
     for (let i = 0; i < teamEntries.length; i += BATCH) {
       const batch = teamEntries.slice(i, i + BATCH);
@@ -129,6 +130,7 @@ Deno.serve(async (req) => {
           const data = await forza(`/v1/teams/${teamId}/squad`);
           const squad = data?.players ?? data?.squad ?? [];
           if (!squad.length) return;
+          teamsWithSquad.add(String(teamId));
 
           const playerRows = squad.map(p => {
             const name = p.nickname
@@ -169,19 +171,28 @@ Deno.serve(async (req) => {
     }
 
     // ── 5. Soft-delete players no longer in Forza's squad lists ──────────────
-    // Only runs if we got a meaningful response (guards against API outages
-    // wiping everyone as inactive when Forza returns empty).
+    // A club whose list did not arrive keeps its players: one failed call must not
+    // take the whole club off the market.
     let deactivated = 0;
     if (totalPlayers > 0 && activeForzaPlayerIds.size > 0) {
-      const { data: dbPlayers } = await supabase
-        .from('players')
-        .select('forza_player_id')
-        .eq('tournament_id', forza_id)
-        .eq('is_active', true);
+      const teamsWithoutSquad = new Set(Object.keys(teamMap).filter(id => !teamsWithSquad.has(id)));
+      const dbPlayers = [];
+      for (let from = 0; ; from += 1000) { // the database gives a thousand rows at a time
+        const { data: page, error } = await supabase
+          .from('players')
+          .select('forza_player_id, forza_team_id')
+          .eq('tournament_id', forza_id)
+          .eq('is_active', true)
+          .order('id')
+          .range(from, from + 999);
+        if (error) throw new Error(`players query: ${error.message}`);
+        dbPlayers.push(...page);
+        if (page.length < 1000) break;
+      }
 
-      const toDeactivate = (dbPlayers ?? [])
-        .map(p => p.forza_player_id)
-        .filter(id => !activeForzaPlayerIds.has(id));
+      const toDeactivate = dbPlayers
+        .filter(p => !activeForzaPlayerIds.has(p.forza_player_id) && !teamsWithoutSquad.has(p.forza_team_id))
+        .map(p => p.forza_player_id);
 
       if (toDeactivate.length > 0) {
         const { error: deactErr } = await supabase

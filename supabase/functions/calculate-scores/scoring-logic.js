@@ -2,6 +2,23 @@
 // calculate-scores/index.js (CODE-7). No DB/network calls; safe to unit-test
 // directly with Node's test runner and to import unchanged from the Deno function.
 
+// ─── Standard rules ────────────────────────────────────────────────────────────
+// Used when a tournament has no rows in scoring_rules, or they cannot be read. The same values
+// as the rows of the live tournaments: change both together, or one failed read changes the points.
+
+export const STANDARD_POINTS = {
+  GK:  { goal: 8, assist: 3, clean_sheet: 4, conceded_2plus_penalty: -0.5, penalty_saved: 5, penalty_scored: 3, save: 0.5, tackle: 0.5, interception: 0.25, key_pass: 0.25, shot_on_target: 0.5,  big_chance_created: 0.5 },
+  DEF: { goal: 6, assist: 3, clean_sheet: 4, conceded_2plus_penalty: -0.5, penalty_saved: 0, penalty_scored: 3, save: 0,   tackle: 0.5, interception: 0.25, key_pass: 0.25, shot_on_target: 0.5,  big_chance_created: 0.5 },
+  MID: { goal: 5, assist: 3, clean_sheet: 1, conceded_2plus_penalty: 0,    penalty_saved: 0, penalty_scored: 3, save: 0,   tackle: 0.5, interception: 0.25, key_pass: 0.25, shot_on_target: 0.25, big_chance_created: 0.5 },
+  FWD: { goal: 4, assist: 3, clean_sheet: 0, conceded_2plus_penalty: 0,    penalty_saved: 0, penalty_scored: 3, save: 0,   tackle: 0.5, interception: 0.25, key_pass: 0.25, shot_on_target: 0.25, big_chance_created: 0.5 },
+};
+
+export const STANDARD_UNIVERSAL = {
+  appearance: 1, minutes_60_bonus: 1, own_goal: -2, yellow_card: -1, red_card: -3, penalty_missed: -2,
+  shootout_scored: 1, shootout_missed: -1,
+  shootout_saved: 0.5, // goalkeeper, per save
+};
+
 // ─── BPS ranking ───────────────────────────────────────────────────────────────
 
 export function calcBPS(stats) {

@@ -1,4 +1,4 @@
-/** Head-to-head: the calendar is fair. */
+/** Head-to-head: the calendar is fair, and it can be made again without losing results. */
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { getClient, closeClient, beginTx, rollbackTx, callRpc, query, queryOne } from './helpers.js';
@@ -30,9 +30,12 @@ describe('duels', () => {
         VALUES ($1, 'TEST_429', $2, $3, 'England', 'France', now() + $4::interval, 'Test World Cup 2026', 'scheduled')`,
       [`test-duel-${r}`, `TEST_429-r${r}`, r, `${r} weeks`]);
     }
+    return make();
+  }
+  const make = async () => {
     await callRpc('generate_h2h_schedule', { p_league_id: LEAGUE, p_start_matchday_id: 'TEST_429-r1' }, { actingUserId: admin });
     return query('SELECT * FROM h2h_schedule WHERE league_id = $1 ORDER BY matchday_id', [LEAGUE]);
-  }
+  };
   const pairs = (duels) => duels.filter((d) => !d.is_bye).map((d) => [d.home_user_id, d.away_user_id].sort().join());
   const inRound = (duels, r) => duels.filter((d) => d.matchday_id === `TEST_429-r${r}`).flatMap((d) => (d.is_bye ? [d.bye_user_id] : [d.home_user_id, d.away_user_id]));
 
@@ -51,5 +54,13 @@ describe('duels', () => {
     assert.equal(new Set(pairs(duels)).size, 10);
     assert.equal(new Set(duels.filter((d) => d.is_bye).map((d) => d.bye_user_id)).size, 5);
     for (let r = 1; r <= 5; r++) assert.equal(new Set(inRound(duels, r)).size, 5, `round ${r}: everyone plays or rests`);
+  });
+
+  it('making the calendar again keeps the duels already decided, and adds no second one', async () => {
+    const [first] = (await calendar(2, 3)).filter((d) => d.matchday_id === 'TEST_429-r1');
+    await query('UPDATE h2h_schedule SET resolved_at = now(), home_h2h_pts = 5, away_h2h_pts = 0 WHERE id = $1', [first.id]);
+    const again = await make();
+    assert.ok(again.some((d) => d.id === first.id && d.home_h2h_pts === 5), 'the result is kept');
+    assert.equal(again.length, 3, 'one duel a round');
   });
 });

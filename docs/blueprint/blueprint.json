@@ -63,7 +63,7 @@
         {"text": "A starter who did not play is replaced by the first bench player who keeps the team valid.", "tests": ["round: after the last match", "scoring-logic: replaces a DNP starter"]},
         {"text": "A round is settled about three hours after the last kick-off and never changes afterwards.", "tests": ["round: a correction that comes too late", "scoring-logic: is false at the final whistle"]},
         {"text": "Every extra transfer costs the points shown in the market.", "tests": ["round: an extra transfer shows", "round: after the last match"]},
-        {"text": "If the scoring rules cannot be read, the app still scores the same way.", "tests": [], "issue": "FALLBACK-1"},
+        {"text": "If the scoring rules cannot be read, the app still scores the same way.", "tests": ["scoring-logic: give the same points as the live rules", "round: after the last match"]},
         {"text": "Two people with the same team, captain and bench get the same total.", "tests": ["round: after the last match the round"]}
       ],
       "rules": [
@@ -355,6 +355,7 @@
       "tests": ["cup-elimination", "duels"],
       "promises": [
         {"text": "Every manager meets every other manager in turn.", "tests": ["duels: everybody meets everybody", "duels: with an odd number"]},
+        {"text": "Making the calendar again leaves rounds already decided alone.", "tests": ["duels: making the calendar again"]},
         {"text": "The better round total wins the duel and gets the duel points.", "tests": ["round: the better team wins the duel"]},
         {"text": "A club that lost its knockout tie is marked as out.", "tests": ["cup-elimination: eliminates a club on a clear loss", "cup-elimination: eliminates a club that drew"]},
         {"text": "A club is never marked out while it still has a match to play.", "tests": ["cup-elimination: does not eliminate a club that still has"]},
@@ -804,12 +805,13 @@
       "db": ["cron_sync_active_tournaments", "derive_fixture_round_number", "load_wc_teams", "sync_wc_players", "trigger_wc2026_sync"],
       "tables": ["tournaments", "fixtures", "matchday_deadlines", "teams", "players", "player_status", "club_logos"],
       "jobs": ["sync-active-tournaments-*", "sync-ucl-fixtures-30m"],
-      "tests": ["sync-filters"],
+      "tests": ["feeds", "sync-filters"],
       "promises": [
-        {"text": "New matches and changed kick-off times arrive by themselves.", "tests": []},
-        {"text": "The round deadline is the first kick-off of the round.", "tests": []},
+        {"text": "New matches and changed kick-off times arrive by themselves.", "tests": ["feeds: new matches and changed"]},
+        {"text": "The round deadline is the first kick-off of the round.", "tests": ["feeds: new matches and changed"]},
         {"text": "Only clubs in the competition are loaded, not those from qualifying.", "tests": ["sync-filters: drops round-less", "sync-filters: ignores round-less"]},
-        {"text": "Injuries and suspensions are kept up to date.", "tests": []},
+        {"text": "Injuries and suspensions are kept up to date.", "tests": ["feeds: an injury is marked"]},
+        {"text": "If one club's data does not arrive, its players stay as they were.", "tests": ["feeds: who left a club", "feeds: an injury is marked"]},
         {"text": "A new season does not overwrite the last one.", "tests": [], "issue": "SEASON-1"}
       ],
       "rules": [
