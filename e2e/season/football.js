@@ -205,6 +205,10 @@ export async function makeDuelLeague(name, owner, other) {
   await must('draft done', db.from('draft_allocations').insert(teams.map(t => ({ league_id: league.id, user_id: t.user_id, allocated_players: t.players }))));
 }
 
+/** What the injury feed says about a player. */
+export const injured = (number, status, reason) =>
+  must('injury', db.from('player_status').upsert({ player_id: `seed-epl-p-${number}`, status, reason, confidence: 100 }, { onConflict: 'player_id' }));
+
 /** A long conversation, one message a minute. */
 export async function fillRoom(clubhouse, writer, messages) {
   const { id: circle_id } = await stored('clubhouse', 'circles', 'name', clubhouse);

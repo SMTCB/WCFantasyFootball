@@ -519,9 +519,12 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
     }
   }, [template, selectedFixture, ouLine, selectedPlayers, freeOptions]);
 
+  // Nobody may answer once the match is on.
+  const tooLate = !!selectedFixture && !!deadline && new Date(deadline) > new Date(selectedFixture.kickoff_at);
+
   // ── Can create? ──────────────────────────────────────────────────────────
   const canCreate = useMemo(() => {
-    if (saving || commLoading || !template || !deadline || !title.trim()) return false;
+    if (saving || commLoading || !template || !deadline || tooLate || !title.trim()) return false;
     const panel = template.configPanel;
     const opts  = computedOptions;
     if (panel === 'fixture_3way' || panel === 'fixture_2way' || panel === 'winning_margin') return !!selectedFixture && opts.length >= 2;
@@ -531,7 +534,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
     if (panel === 'player_pick')  return selectedPlayers.length >= 2;
     if (panel === 'free_text')    return opts.length >= 2;
     return false;
-  }, [template, selectedFixture, computedOptions, selectedPlayers, deadline, title, saving, commLoading]);
+  }, [template, selectedFixture, computedOptions, selectedPlayers, deadline, tooLate, title, saving, commLoading]);
 
   // ── Create ───────────────────────────────────────────────────────────────
   const handleCreate = async () => {
@@ -920,6 +923,7 @@ export default function BetCreatorPanel({ leagueId, tournamentId, onCreated, com
             {!canCreate && (
               <div style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 7 }}>
                 {!deadline && '· Set a deadline  '}
+                {tooLate && '· Set the deadline before the match starts  '}
                 {!title.trim() && '· Add a title  '}
                 {template.needsFixture && !selectedFixture && '· Select a match  '}
                 {template.configPanel === 'player_pick' && selectedPlayers.length < 2 && '· Select at least 2 players  '}

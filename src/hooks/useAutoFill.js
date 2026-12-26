@@ -183,7 +183,7 @@ export function useAutoFill(leagueId, squadData, fetchSquad, takenMap = {}, addT
       }
 
       // ── Fill each position ───────────────────────────────────────────────
-      let added        = 0;
+      const picks      = []; // into the basket together: a half-filled one could be confirmed
       let anyPoolFound = false;
       const POS_ORDER  = ['GK', 'DEF', 'MID', 'FWD'];
 
@@ -222,10 +222,8 @@ export function useAutoFill(leagueId, squadData, fetchSquad, takenMap = {}, addT
           if (bought >= need[pos]) break;
           if (candidate.price > budgetLeft) continue;
 
-          // Add to basket — no DB write
-          addToBasket(candidate);
+          picks.push(candidate);
           bought++;
-          added++;
           budgetLeft -= candidate.price;
           myIds.add(candidate.id);
           have[pos]++;
@@ -233,8 +231,10 @@ export function useAutoFill(leagueId, squadData, fetchSquad, takenMap = {}, addT
         }
       }
 
-      if (added > 0) {
-        setAutoFillMsg(`Added ${added} player${added !== 1 ? 's' : ''} to basket — review and confirm`);
+      picks.forEach(addToBasket); // no DB write
+
+      if (picks.length > 0) {
+        setAutoFillMsg(`Added ${picks.length} player${picks.length !== 1 ? 's' : ''} to basket — review and confirm`);
       } else if (!anyPoolFound) {
         if (budgetLeft < 4.5) {
           setAutoFillMsg('Budget too low — sell a player to free up funds');

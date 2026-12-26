@@ -99,10 +99,9 @@ test('Ben signs his first fifteen players, free, and they are still there after 
   await ben.page.goto(leagueUrl);
   const market = await openMarket(ben);
   await market.getByRole('button', { name: /^\W*Fill$/ }).click();
-  // Fill adds players a few at a time.
-  await expect(market.getByText(/Pending transfers · 15/)).toBeVisible();
-  await expect(market.getByText(/pt cost/)).toHaveCount(0);
+  // At once, without waiting for the list to be complete: it must never be there in part.
   await market.getByRole('button', { name: 'Confirm transfers' }).click();
+  await expect(market.getByText(/pt cost/)).toHaveCount(0);
   await expect(ben.page.getByText('Transfers confirmed: 15 changes.')).toBeVisible({ timeout: 100_000 });
   await ben.page.reload();
   await expect(ben.page.getByText(/NO SQUAD BUILT YET/i)).toHaveCount(0);

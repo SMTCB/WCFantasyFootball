@@ -716,16 +716,11 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
   const doSetCaptain = async (player) => {
     try {
       setSaving(true);
-      const prevCaptainId = squadData.captainId;
-      setSquadData({ ...squadData, captainId: player.id });
       const { data: result, error } = await supabase.rpc('set_captain', {
         p_squad_id: squadData.squadId,
         p_player_id: player.id,
       });
       if (error || !result?.ok) {
-        // Persisting the armband failed — revert the optimistic update so the UI
-        // doesn't show a captain that won't actually score.
-        setSquadData(prev => ({ ...prev, captainId: prevCaptainId }));
         const code = result?.code ?? '';
         const msg  = result?.error ?? error?.message ?? 'Failed to set captain — please try again.';
         if (code === 'FIXTURE_STARTED') {
@@ -733,7 +728,10 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
         } else {
           showToast(msg, 'error');
         }
+        return;
       }
+      // Only now: whoever closes the app before the answer must not have seen a captain that is not saved.
+      setSquadData(prev => ({ ...prev, captainId: player.id }));
     } finally { setSaving(false); setSelectedPlayer(null); }
   };
 

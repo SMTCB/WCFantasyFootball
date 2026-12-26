@@ -133,7 +133,7 @@
       "tests": ["lineup", "own-team", "formations", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
       "promises": [
         {"text": "My captain choice is saved.", "tests": ["round: they pick a captain"]},
-        {"text": "The armband moves only when my choice is really saved.", "tests": [], "issue": "CAPTAIN-SAVE-1"},
+        {"text": "The armband moves only when my choice is really saved.", "tests": ["round: the armband moves only"]},
         {"text": "Once a round has started, my line-up changes only by the substitution rules, also for someone going around the app.", "tests": ["own-team: once the round has started, nobody", "round: while matches are on"]},
         {"text": "A player whose match has started cannot be made captain.", "tests": ["round: at kick-off the market shuts"]},
         {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player"]},
@@ -141,7 +141,7 @@
         {"text": "Benching a player costs only the points that player had.", "tests": ["lineup: benching a player costs only"]},
         {"text": "Only valid formations are accepted.", "tests": ["formations: accepts a normal 4-4-2", "formations: rejects a second goalkeeper"]},
         {"text": "The team and captain I had when the round ended are the ones that are scored, substitutions included, whatever I pick for the next round.", "tests": ["round: after the last match", "round: a player whose match is still to come"]},
-        {"text": "Injured or suspended players are marked.", "tests": []}
+        {"text": "Injured or suspended players are marked.", "tests": ["round: injured players are marked"]}
       ],
       "rules": [
         {"text": "A squad has 15 players: 2 goalkeepers, 5 defenders, 5 midfielders, 3 forwards.", "where": ["process-transfer", "run-draft-lottery"]},
@@ -169,7 +169,7 @@
       "db": ["execute_transfer_atomic", "enforce_position_limit", "enforce_transfer_window", "get_transfer_window_status", "get_active_transfer_window", "get_club_cap", "get_league_market_events"],
       "tables": ["transfers", "transfer_windows", "club_cap_rules"],
       "jobs": ["auto-open-transfer-window"],
-      "tests": ["transfer", "marketSort", "platform: replace ", "platform: a full club", "platform: a failed transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
+      "tests": ["autoFill", "transfer", "marketSort", "platform: replace ", "platform: a full club", "platform: a failed transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
       "promises": [
         {"text": "My first fifteen players are free of transfer costs and stay after a reload.", "tests": ["season: Ben signs his first fifteen", "round: Ana and Ben sign in and build a team"]},
         {"text": "I can swap one player for another.", "tests": ["season: Ben swaps one player", "platform: replace one player, then confirm"]},
@@ -180,7 +180,7 @@
         {"text": "Nobody can own more than 15 players or go over the limit for a position.", "tests": ["round: nobody gets a sixteenth"]},
         {"text": "If one transfer in a list fails, the rest wait and nothing is lost.", "tests": ["platform: a failed transfer stops"]},
         {"text": "Confirming a first team is quick.", "tests": [], "issue": "MARKET-SLOW-1"},
-        {"text": "Confirming right after Fill signs every player shown.", "tests": [], "issue": "MARKET-FILL-1"}
+        {"text": "Confirming right after Fill signs every player shown.", "tests": ["autoFill: puts all fifteen", "season: Ben signs his first fifteen"]}
       ],
       "rules": [
         {"text": "Budget: 100 million for the whole squad.", "where": ["process-transfer", "leagues"]},
@@ -246,7 +246,7 @@
       "promises": [
         {"text": "I can rank as many players as the league allows, whatever their position or price.", "tests": ["draft-allocation-e2e: draft screen loads with 30-slot", "draft-list: draft list: no position caps"]},
         {"text": "My list is saved while I build it.", "tests": ["draft: a draft list is saved"]},
-        {"text": "I am told when my list could not be saved.", "tests": [], "issue": "DRAFT-SAVE-1"},
+        {"text": "I am told when my list could not be saved.", "tests": ["draft: Ben is told when his list"]},
         {"text": "After the draft no player belongs to two managers.", "tests": ["draft: Ana runs the draft", "draft-allocation-e2e: overlap players are awarded", "autofill-draft-classic: 2.5 Allocations"]},
         {"text": "Nobody gets more than 15 players, breaks position limits or goes over budget.", "tests": ["draft-allocation-e2e: allocation assigns", "snakeDraft: skips a target the user cannot afford"]},
         {"text": "Picking order turns around each round, so it is fair.", "tests": ["snakeDraft: alternates pick direction"]},
@@ -393,7 +393,8 @@
         {"text": "I can change my answer until the deadline.", "tests": ["bet: re-submit changes the stored answer"]},
         {"text": "Match-result bets are settled by themselves when the match ends.", "tests": []},
         {"text": "Cancelling a bet leaves everyone's points right.", "tests": [], "issue": "BET-VOID-1"},
-        {"text": "A deadline cannot be set after the match has started.", "tests": [], "issue": "BET-DEADLINE-1"}
+        {"text": "A bet on a match closes before that match starts.", "tests": ["round: a bet on a match cannot"]},
+        {"text": "A bet on a whole round closes before its first match.", "tests": [], "issue": "BET-DEADLINE-1"}
       ],
       "rules": [
         {"text": "A bet pays either league points or transfer budget. Budget never counts as points.", "where": ["aggregate_league_member_points", "resolve_bet"]},
@@ -453,7 +454,7 @@
       "db": ["*tennis*", "*atp_finals*", "*player_box*", "admin_complete_tournament", "admin_enter_round_results", "admin_open_qf_window", "admin_open_tournament", "admin_seed_tournament_players", "admin_set_champion", "admin_start_tournament", "issue_season_ace_cards"],
       "tables": ["tennis_*", "player_boxes", "player_box_members", "circle_player_boxes"],
       "jobs": ["sync-tennis-results", "tennis-stale-tournament-sweep"],
-      "tests": ["tennis-scoring-logic", "tennis-screens"],
+      "tests": ["atpFinals", "tennis-scoring-logic", "tennis-screens"],
       "promises": [
         {"text": "My seven players are saved.", "tests": ["tennis-screens: 2.1 submit a 7-slot roster"]},
         {"text": "I can name a captain when the captain window opens.", "tests": ["tennis-screens: 3.1 pick QF"]},
@@ -463,7 +464,7 @@
         {"text": "Squads lock when the countdown ends.", "tests": [], "issue": "TEN-LOCK-1"},
         {"text": "The standings explain correctly which score is dropped.", "tests": [], "issue": "TEN-DROP-1"},
         {"text": "ATP Finals picks can be made in the right order.", "tests": [], "issue": "TEN-FINALS-2"},
-        {"text": "The ATP Finals screen shows the real points.", "tests": [], "issue": "TEN-FINALS-1"}
+        {"text": "The ATP Finals screen shows the real points.", "tests": ["atpFinals: shows the real points"]}
       ],
       "rules": [
         {"text": "Seven players: 1 from tier 1, and 2 from each of tiers 2, 3 and 4.", "where": ["submit_tennis_roster"]},

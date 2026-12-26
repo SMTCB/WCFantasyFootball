@@ -4,13 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAtpFinalsPicks } from '../../hooks/tennis/useAtpFinalsPicks';
 import { TenHeader, PlayerName, CheckIcon, XIcon } from '../../components/tennis/TennisKit';
 
-const SCORE_TIERS = [
-  { range: [1, 5],   label: 'Unforced Error',     pts: 250 },
-  { range: [6, 9],   label: 'Deuce',              pts: 750 },
-  { range: [10, 12], label: 'Match Point',        pts: 1800 },
-  { range: [13, 14], label: 'Championship Point', pts: 3500 },
-  { range: [15, 15], label: 'The Perfect Slate',  pts: 7500 },
-];
+// The same as MATCH_PTS in supabase/functions/score-atp-finals.
+const MATCH_PTS = { group: 3, sf: 5, final: 8 };
+const POINTS = [['group', 'Each group match', 12], ['sf', 'Each semi-final', 2], ['final', 'The final', 1]];
+const MOST = POINTS.reduce((sum, [type, , matches]) => sum + MATCH_PTS[type] * matches, 0);
 
 export default function TennisAtpFinalsScreen() {
   const navigate = useNavigate();
@@ -42,7 +39,9 @@ export default function TennisAtpFinalsScreen() {
 
   const all = [...groupMatches, ...knockoutMatches];
   const decided = all.filter(m => m.winner_player_id);
-  const correct = decided.filter(m => myPickMap[m.match_number] === m.winner_player_id).length;
+  const right = decided.filter(m => myPickMap[m.match_number] === m.winner_player_id);
+  const correct = right.length;
+  const points = right.reduce((sum, m) => sum + (MATCH_PTS[m.match_type] ?? 0), 0);
 
   async function submit(e, matches, draft, save, clear) {
     e.preventDefault();
@@ -143,19 +142,13 @@ export default function TennisAtpFinalsScreen() {
 
           <div className="sport-aside ten-col">
             <div className="ten-card">
-              <div className="ten-card-head"><span className="ten-eb">Correct picks</span><span className="ten-eb">Pts</span></div>
-              {SCORE_TIERS.map((t, i) => {
-                const hit = decided.length === all.length && all.length > 0 && correct >= t.range[0] && correct <= t.range[1];
-                return (
-                  <div key={t.label} className={`ten-tr${i === 0 ? ' first' : ''}${hit ? ' me' : ''}`} style={{ gridTemplateColumns: '68px minmax(0,1fr) auto' }}>
-                    <span className="ten-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--text-2)', fontWeight: 600 }}>
-                      {t.range[0] === t.range[1] ? `${t.range[0]}` : `${t.range[0]}–${t.range[1]}`}/15
-                    </span>
-                    <span className="ten-clip" style={{ fontWeight: 700 }}>{t.label}</span>
-                    <span className="ten-num">{t.pts.toLocaleString()}</span>
-                  </div>
-                );
-              })}
+              <div className="ten-card-head"><span className="ten-eb">Each right pick</span><span className="ten-eb">Pts</span></div>
+              {[...POINTS.map(([type, label]) => [label, MATCH_PTS[type]]), ['All 15 right', MOST], ...(decided.length > 0 ? [['You so far', points]] : [])].map(([label, pts], i) => (
+                <div key={label} className={`ten-tr${i === 0 ? ' first' : ''}${label === 'You so far' ? ' me' : ''}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+                  <span className="ten-clip" style={{ fontWeight: 700 }}>{label}</span>
+                  <span className="ten-num">{pts}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
