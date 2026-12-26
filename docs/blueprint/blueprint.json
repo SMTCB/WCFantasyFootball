@@ -159,7 +159,7 @@
       "db": ["execute_transfer_atomic", "enforce_position_limit", "enforce_transfer_window", "get_transfer_window_status", "get_active_transfer_window", "get_club_cap", "get_league_market_events"],
       "tables": ["transfers", "transfer_windows", "club_cap_rules"],
       "jobs": ["auto-open-transfer-window"],
-      "tests": ["autoFill", "transfer", "marketSort", "platform: replace ", "platform: a full club", "platform: a failed transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
+      "tests": ["autoFill", "transfer", "oldIphones", "marketSort", "platform: replace ", "platform: a full club", "platform: a failed transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
       "promises": [
         {"text": "My first fifteen players are free of transfer costs and stay after a reload.", "tests": ["season: Ben signs his first fifteen", "round: Ana and Ben sign in and build a team"]},
         {"text": "I can swap one player for another.", "tests": ["season: Ben swaps one player", "platform: replace one player, then confirm"]},
@@ -170,6 +170,7 @@
         {"text": "Nobody can own more than 15 players or go over the limit for a position.", "tests": ["round: nobody gets a sixteenth"]},
         {"text": "If one transfer in a list fails, the rest wait and nothing is lost.", "tests": ["platform: a failed transfer stops"]},
         {"text": "Confirming a first team is quick.", "tests": [], "issue": "MARKET-SLOW-1"},
+        {"text": "Transfers also work on an iPhone with iOS 15.", "tests": ["oldIphones: a player can be signed"]},
         {"text": "Confirming right after Fill signs every player shown.", "tests": ["autoFill: puts all fifteen", "season: Ben signs his first fifteen"]}
       ],
       "rules": [

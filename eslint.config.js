@@ -49,6 +49,12 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/**'],
+    rules: {
+      'no-restricted-properties': ['error', { object: 'AbortSignal', property: 'timeout', message: 'iOS 15 does not have it. Use an AbortController and setTimeout.' }],
+    },
+  },
+  {
     // Vercel Edge Middleware — runs on Vercel's edge runtime, not the browser.
     files: ['middleware.js'],
     languageOptions: {
