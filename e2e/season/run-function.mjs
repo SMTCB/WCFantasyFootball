@@ -1,0 +1,27 @@
+// Runs one of the real server functions here, with made-up answers from the data provider.
+//   node run-function.mjs <name> <request body> <{ provider path: answer, or an http status }>
+// Everything else it calls is the throwaway database, as on the server.
+import { registerHooks } from 'node:module';
+import process from 'node:process';
+
+const [name, body, answers] = [process.argv[2], process.argv[3], JSON.parse(process.argv[4])];
+const key = process.env.E2E_LOCAL_SERVICE_ROLE_KEY;
+const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: key, FORZA_ACCESS_TOKEN: 'none' };
+
+registerHooks({
+  resolve: (what, context, next) => (what.startsWith('https://esm.sh/@supabase/supabase-js')
+    ? next('@supabase/supabase-js', { ...context, parentURL: import.meta.url }) : next(what, context)),
+});
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (request, options) => {
+  const to = new URL(request.url ?? request);
+  if (to.origin === new URL(env.SUPABASE_URL).origin) return realFetch(request, options);
+  const answer = answers[to.pathname] ?? 404;
+  return typeof answer === 'number' ? new Response('', { status: answer }) : Response.json(answer);
+};
+let handle;
+globalThis.Deno = { env: { get: k => env[k] }, serve: h => { handle = h; } };
+await import(`../../supabase/functions/${name}/index.js`);
+const answer = await handle(new Request('http://localhost', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body }));
+process.stdout.write(`\n${JSON.stringify({ status: answer.status, ...(await answer.json()) })}`);
+process.exit(0);

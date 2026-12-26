@@ -3,7 +3,7 @@
 //
 // The points below are worked out by hand from the scoring rules, not with the app's own code:
 //   playing 1, an hour or more 1 extra, goal by a forward 4, assist 3, clean sheet for a defender 4,
-//   two saves 1, yellow card -1, red card -3. The captain counts double.
+//   two saves 1, yellow card -1, red card -3, for a defender half a point off per goal let in after the first. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
 import { deadlinePasses, fullTime, injured, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, signedIn } from './football.js';
@@ -315,7 +315,7 @@ test('after the last match the round is settled with the right points', async ()
   for (const match of ['EF', 'AB', 'CD', 'GH', 'IJ']) await fullTime(match);
   const everybody = () => full;
   await report('AB', everybody);
-  await report('CD', n => (n === 72 ? { ...full, yellow_cards: 1 } : full));
+  await report('CD', n => (n === 72 ? { ...full, yellow_cards: 1, goals_conceded: 3 } : full));
   await report('EF', n => ({
     10: { ...full, saves: 4 }, 19: { ...full, goals: 2 }, 27: { minutes_played: 30, assists: 1 },
   })[n] ?? full);
@@ -326,28 +326,28 @@ test('after the last match the round is settled with the right points', async ()
   await makeCaptain(ana, 56); // for the next round
   await settleRound();
 
-  // Ben: captain 19 (2 + 8) x 2 = 20, keeper 10 with four saves 4, 63 with a clean sheet 6, 72 booked 1,
+  // Ben: captain 19 (2 + 8) x 2 = 20, keeper 10 with four saves 4, 63 with a clean sheet 6, 72 booked and three goals let in 0,
   // and 73, 81, 82, 45, 46 and 54 with 2 each = 12. 36 did not play, nor did 55, the first on his bench,
-  // so 27 comes in: half an hour and an assist, 4. Together 47, less 4 for the extra transfer,
-  // and his Joker 28 (Ana's captain) adds 3 x 2 = 6: 49. Cleo has the same team without either: 47.
+  // so 27 comes in: half an hour and an assist, 4. Together 46, less 4 for the extra transfer,
+  // and his Joker 28 (Ana's captain) adds 3 x 2 = 6: 48. Cleo has the same team without either: 46.
   // Ana: captain 28 scored and was sent off (2 + 4 - 3) x 3 = 9 with Triple Captain, the substitute 38 scored 6, nine others
   // 2 each = 18. Together 33. Her captain for the next round, 56, does not count double yet.
   await open(ben, 'My team');
-  await expect(pointsThisWeek(ben)).toHaveText('49');
+  await expect(pointsThisWeek(ben)).toHaveText('48');
   for (const p of [ana, ben]) {
     await openWeekTable(p);
-    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 49, 49], ['TEST_Cleo', 47, 47], [p === ana ? 'You' : 'TEST_Ana', 33, 33]]);
+    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 48, 48], ['TEST_Cleo', 46, 46], [p === ana ? 'You' : 'TEST_Ana', 33, 33]]);
   }
 });
 
 test('the better team wins the duel and gets the five points', async () => {
-  // Ben 47, as above without the extra transfer and the Joker. Ana 26: her captain only doubles (6),
+  // Ben 46, as above without the extra transfer and the Joker. Ana 26: her captain only doubles (6),
   // and 21 (2) stayed in where 38 came on in the other league; nine others 2 each = 18.
   await ben.page.goto(duels);
-  await expect(ben.page.getByText('You lead by 21')).toBeVisible();
+  await expect(ben.page.getByText('You lead by 20')).toBeVisible();
   await ben.page.getByRole('tab', { name: 'Table', exact: true }).click();
   await ben.page.getByRole('button', { name: 'H2H fixtures' }).click();
-  await expect(ben.page.getByText(/^(47 – 26|26 – 47)$/)).toBeVisible();
+  await expect(ben.page.getByText(/^(46 – 26|26 – 46)$/)).toBeVisible();
   const standings = ben.page.getByTestId('h2h-standing');
   await expect(standings).toHaveCount(2);
   await expect(standings.nth(0)).toHaveText(/TEST_Ben1-0-05$/);
@@ -357,7 +357,7 @@ test('the better team wins the duel and gets the five points', async () => {
 test('a correction that comes too late no longer changes the table', async () => {
   await report('EF', n => ({ 10: { ...full, saves: 4 }, 19: { ...full, goals: 5 }, 27: { minutes_played: 30, assists: 1 } })[n] ?? full);
   await openWeekTable(ana);
-  await expectTable(ana, [['TEST_Ben', 49, 49], ['You', 33, 33]]);
+  await expectTable(ana, [['TEST_Ben', 48, 48], ['You', 33, 33]]);
 });
 
 test('a chip that was played is gone for the rest of the tournament', async () => {

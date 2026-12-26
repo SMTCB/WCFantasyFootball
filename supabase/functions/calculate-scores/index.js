@@ -35,6 +35,7 @@ import {
   calcBPS, assignBonus, scorePlayer, buildBreakdown,
   isValidFormation, applyAutoSubs, pickValidStarters,
   resolveEffectiveCaptain, scoreSquadTotal, roundReadyToFreeze,
+  STANDARD_POINTS, STANDARD_UNIVERSAL,
 } from './scoring-logic.js';
 
 const supabase = createClient(
@@ -43,30 +44,6 @@ const supabase = createClient(
 );
 
 const logError = (severity, message, context = {}) => _logError('calculate-scores', severity, message, context);
-
-// ─── Hard-coded fallback scoring (used only if scoring_rules table is empty) ───
-// Baseline ruleset — kept in step with the scoring_rules rows for tournaments 429/1593
-// (v3 revision) so a tournament with no DB rows doesn't inherit a stale/divergent ruleset.
-
-const FALLBACK_POINTS = {
-  GK:  { goal: 5, assist: 3, clean_sheet: 4, conceded_per_goal: 0, penalty_saved: 5, save: 0.5,  tackle: 0,   interception: 0,    penalty_scored: 3, key_pass: 0,    shot_on_target: 0,    big_chance_created: 0 },
-  DEF: { goal: 5, assist: 3, clean_sheet: 4, conceded_per_goal: 0, penalty_saved: 0, save: 0,    tackle: 0.5, interception: 0.25, penalty_scored: 3, key_pass: 0,    shot_on_target: 0,    big_chance_created: 0 },
-  MID: { goal: 4, assist: 3, clean_sheet: 0, conceded_per_goal: 0, penalty_saved: 0, save: 0,    tackle: 0,   interception: 0,    penalty_scored: 3, key_pass: 0.25, shot_on_target: 0.5,  big_chance_created: 0 },
-  FWD: { goal: 4, assist: 3, clean_sheet: 0, conceded_per_goal: 0, penalty_saved: 0, save: 0,    tackle: 0,   interception: 0,    penalty_scored: 3, key_pass: 0,    shot_on_target: 0.25, big_chance_created: 1.0 },
-};
-
-const FALLBACK_UNIVERSAL = {
-  appearance:        1,
-  minutes_60_bonus:  1,
-  own_goal:          -2,
-  yellow_card:       -1,
-  red_card:          -3,
-  penalty_missed:    -2,
-  // Penalty shootout — scored differently from regular in-match penalties
-  shootout_scored:   1,
-  shootout_missed:   -1,
-  shootout_saved:    0.5,   // GK only (applied per save, not per miss — ingest sets correct count)
-};
 
 // ─── Load scoring rules from DB ────────────────────────────────────────────────
 
@@ -77,18 +54,18 @@ async function loadScoringRules(tournament_id) {
     .eq('tournament_id', tournament_id);
 
   if (error || !rows?.length) {
-    console.warn(`[calculate-scores] No scoring_rules found for tournament ${tournament_id} — using fallback constants`);
-    return { POINTS: FALLBACK_POINTS, UNIVERSAL: FALLBACK_UNIVERSAL };
+    console.warn(`[calculate-scores] No scoring_rules for tournament ${tournament_id} (${error?.message ?? 'none stored'}): using the standard rules`);
+    return { POINTS: STANDARD_POINTS, UNIVERSAL: STANDARD_UNIVERSAL };
   }
 
-  const POINTS    = { ...FALLBACK_POINTS };
-  let   UNIVERSAL = { ...FALLBACK_UNIVERSAL };
+  const POINTS    = { ...STANDARD_POINTS };
+  let   UNIVERSAL = { ...STANDARD_UNIVERSAL };
 
   for (const row of rows) {
     if (row.position === 'UNIVERSAL') {
-      UNIVERSAL = { ...FALLBACK_UNIVERSAL, ...row.rules };
+      UNIVERSAL = { ...STANDARD_UNIVERSAL, ...row.rules };
     } else if (['GK', 'DEF', 'MID', 'FWD'].includes(row.position)) {
-      POINTS[row.position] = { ...FALLBACK_POINTS[row.position], ...row.rules };
+      POINTS[row.position] = { ...STANDARD_POINTS[row.position], ...row.rules };
     }
   }
 

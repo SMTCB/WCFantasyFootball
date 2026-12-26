@@ -115,6 +115,7 @@ Deno.serve(async (req) => {
     const unavailablePlayerForzaIds = new Set();
     // Raw absence/suspension records before player ID resolution
     const rawStatusEntries = [];
+    const teamsWithoutAnswer = new Set(); // nothing is known about their players today
     let debugFeed = null;
     let skippedOtherCompetition = 0;
     const BATCH = 5;
@@ -164,6 +165,7 @@ Deno.serve(async (req) => {
             });
           }
         } catch (e) {
+          teamsWithoutAnswer.add(String(team.forza_team_id));
           console.error(`sync-player-status: team ${team.name} failed:`, e.message);
         }
       }));
@@ -173,9 +175,11 @@ Deno.serve(async (req) => {
     const allForzaIds = [...unavailablePlayerForzaIds];
     const playerIdMap = {};
     if (allForzaIds.length) {
+      // Someone in two tournaments has a row in each: only the one asked for.
       const { data: playerRows } = await supabase
         .from('players')
         .select('id, forza_player_id')
+        .eq('tournament_id', forza_id)
         .in('forza_player_id', allForzaIds);
       for (const p of playerRows ?? []) {
         if (p.forza_player_id) playerIdMap[p.forza_player_id] = p.id;
@@ -215,14 +219,14 @@ Deno.serve(async (req) => {
     // but did NOT appear in today's Forza unavailability feed → mark as fit.
     const { data: allUnavailableInDb } = await supabase
       .from('player_status')
-      .select('player_id, players!inner(forza_player_id, tournament_id)')
+      .select('player_id, players!inner(forza_player_id, forza_team_id, tournament_id)')
       .neq('status', 'fit')
       .eq('players.tournament_id', forza_id);
 
     const toReset = (allUnavailableInDb || [])
       .filter(row => {
         const forzaId = row.players?.forza_player_id;
-        return forzaId && !unavailablePlayerForzaIds.has(forzaId);
+        return forzaId && !unavailablePlayerForzaIds.has(forzaId) && !teamsWithoutAnswer.has(String(row.players.forza_team_id));
       })
       .map(row => row.player_id);
 

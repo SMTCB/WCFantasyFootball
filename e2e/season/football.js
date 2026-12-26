@@ -2,6 +2,9 @@
 // The part of the world the app does not make itself: the calendar and what happens in the matches.
 // In production a feed writes these rows. Here the test does, with a key that only exists on the
 // throwaway database, and then calls the real scoring function the way the feed does.
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 
 const url = process.env.SUPABASE_URL ?? '';
@@ -83,7 +86,7 @@ export async function report(match, playerStats) {
     .in('club', [...match].map(c => `Seed FC ${c}`)));
   const rows = players.map(({ id, name }) => ({
     fixture_id: `round-${match}`, forza_match_id: `round-${match}`, player_id: id,
-    minutes_played: 0, goals: 0, assists: 0, yellow_cards: 0, red_cards: 0, saves: 0, clean_sheet: false,
+    minutes_played: 0, goals: 0, assists: 0, yellow_cards: 0, red_cards: 0, saves: 0, clean_sheet: false, goals_conceded: 0,
     ...playerStats(Number(name.match(/\d+$/)?.[0])),
   }));
   await must('numbers', db.from('player_match_stats').upsert(rows, { onConflict: 'fixture_id,player_id' }));
@@ -233,4 +236,15 @@ export async function resetLink(email) {
   const { properties } = await must('reset link', db.auth.admin.generateLink({ type: 'recovery', email }));
   const answer = await fetch(properties.action_link, { redirect: 'manual' });
   return `/${new URL(answer.headers.get('location')).hash}`;
+}
+
+/** A tournament of its own for the feeds, so they do not touch the round the others play. */
+export const makeFeedTournament = id =>
+  must('tournament', db.from('tournaments').upsert({ forza_id: id, name: id, slug: id.toLowerCase(), sync_enabled: true, status: 'active' }, { onConflict: 'forza_id' }));
+export const feedRow = (table, id, column = 'id') => must(table, db.from(table).select('*').eq(column, id).maybeSingle());
+export const feedRows = (table, tournament) => must(table, db.from(table).select('*').eq('tournament_id', tournament));
+export async function runFeed(name, tournament, answers) {
+  const { stdout } = await promisify(execFile)('node', ['--no-warnings', fileURLToPath(new URL('run-function.mjs', import.meta.url)), name, JSON.stringify({ forza_id: tournament }), JSON.stringify(answers)]);
+  const answer = JSON.parse(stdout.trim().split('\n').at(-1));
+  if (answer.status !== 200) throw new Error(`${name}: ${JSON.stringify(answer)}`);
 }
