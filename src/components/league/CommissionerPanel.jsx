@@ -440,7 +440,7 @@ function VoidConfirmModal({ bet, onConfirm, onCancel }) {
   );
 }
 
-function ResolvePendingBets({ openBets, resolutionBetsLoading, setSelectedBetForResolution, betResolutionAnswers, toggleBetResolutionAnswer, setBetResolutionAnswers, betSubmissions, answerGrouped, fetchBetSubmissions, resolveBet, resolveNoWinner, voidBet, commLoading, commMsg, memberCount = 0 }) {
+function ResolvePendingBets({ openBets, resolutionBetsLoading, setSelectedBetForResolution, betResolutionAnswers, toggleBetResolutionAnswer, setBetResolutionAnswers, betSubmissions, answerGrouped, betPickCount = 0, fetchBetSubmissions, resolveBet, resolveNoWinner, voidBet, commLoading, commMsg, memberCount = 0 }) {
   const [expandedId, setExpandedId] = useState(null);
   const [askConfirm, confirmDialog] = useConfirmDialog();
   const [voidConfirmBet, setVoidConfirmBet] = useState(null); // {id, title} | null
@@ -451,6 +451,8 @@ function ResolvePendingBets({ openBets, resolutionBetsLoading, setSelectedBetFor
   const pending  = (openBets || []).filter(b => b.status !== 'resolved' && b.status !== 'cancelled');
   const resolved = (openBets || []).filter(b => b.status === 'resolved');
   const allActionable = [...pending, ...resolved];
+  // While a bet is open the others' answers are private, also for the admin, who may be playing too.
+  const answersHidden = betPickCount > betSubmissions.length;
 
   const toggleCard = (betId) => {
     if (expandedId === betId) {
@@ -552,8 +554,13 @@ function ResolvePendingBets({ openBets, resolutionBetsLoading, setSelectedBetFor
                       This bet was resolved as <b>{resolvedLabel?.toUpperCase() ?? b.correct_answer}</b>. Selecting a different answer will override the result — points already awarded will be reversed and recalculated.
                     </div>
                   )}
+                  {answersHidden && (
+                    <div style={{ fontFamily: BODY, fontSize: 'var(--fs-label)', color: 'var(--mute)', lineHeight: 1.5 }}>
+                      {betPickCount} of {memberCount} have picked. You see who picked what when the bet closes.
+                    </div>
+                  )}
                   {/* Who picked what */}
-                  {Object.keys(answerGrouped).length > 0 && (
+                  {!answersHidden && Object.keys(answerGrouped).length > 0 && (
                     <div>
                       <span style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>WHO PICKED WHAT · {betSubmissions.length}/{memberCount}</span>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
@@ -587,7 +594,7 @@ function ResolvePendingBets({ openBets, resolutionBetsLoading, setSelectedBetFor
                         const optKey   = opt.key ?? opt;
                         const optLabel = opt.label ?? opt;
                         const picked   = currentAnswers.includes(optKey);
-                        const subCount = answerGrouped[optKey]?.length ?? 0;
+                        const subCount = answersHidden ? 0 : answerGrouped[optKey]?.length ?? 0;
                         return (
                           <button key={optKey} onClick={() => toggleBetResolutionAnswer(optKey)} style={{
                             padding: '7px 11px', cursor: 'pointer',
@@ -692,7 +699,7 @@ function ResolvePendingBets({ openBets, resolutionBetsLoading, setSelectedBetFor
                                 {b.reward_type === 'budget'
                                   ? `+€${b.reward_value}M BUDGET`
                                   : `+${b.reward_value} PTS`}
-                              </b> TO {totalWinners} MGR{totalWinners !== 1 ? 'S' : ''}</>
+                              </b> TO {answersHidden ? 'EVERYONE WHO PICKED IT' : `${totalWinners} MGR${totalWinners !== 1 ? 'S' : ''}`}</>
                             : <span style={{ color: 'var(--mute)' }}>Select a winner or use no winner →</span>}
                         </span>
                         <span style={{ flex: 1 }} />
@@ -983,8 +990,14 @@ function BettingHistory({ allBets, allBetsLoading, fetchAllBets, memberCount = 0
                     </div>
                   )}
 
+                  {stats.hidden > 0 && (
+                    <div style={{ fontFamily: BODY, fontSize: 'var(--fs-label)', color: 'var(--mute)', lineHeight: 1.5 }}>
+                      {stats.total} {stats.total === 1 ? 'person has' : 'people have'} picked. You see who picked what when the bet closes.
+                    </div>
+                  )}
+
                   {/* Pick breakdown — who chose what */}
-                  {stats.total > 0 && opts.length > 0 && (
+                  {!stats.hidden && stats.total > 0 && opts.length > 0 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <span style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>
                         PICK BREAKDOWN · {stats.total} SUBMISSION{stats.total !== 1 ? 'S' : ''}
@@ -2917,7 +2930,7 @@ export default function CommissionerPanel({ commissioner, leagueId, tournamentId
     allBets, allBetsLoading, fetchAllBets,
     setSelectedBetForResolution,
     betResolutionAnswers, setBetResolutionAnswers, toggleBetResolutionAnswer,
-    betSubmissions, answerGrouped,
+    betSubmissions, answerGrouped, betPickCount,
     fetchOpenBets, fetchBetSubmissions, resolveBet, resolveNoWinner, voidBet,
   } = commissioner;
 
@@ -3213,6 +3226,7 @@ export default function CommissionerPanel({ commissioner, leagueId, tournamentId
           setBetResolutionAnswers={setBetResolutionAnswers}
           betSubmissions={betSubmissions}
           answerGrouped={answerGrouped}
+          betPickCount={betPickCount}
           fetchBetSubmissions={fetchBetSubmissions}
           resolveBet={resolveBet}
           resolveNoWinner={resolveNoWinner}
@@ -3298,6 +3312,7 @@ export default function CommissionerPanel({ commissioner, leagueId, tournamentId
         setBetResolutionAnswers={setBetResolutionAnswers}
         betSubmissions={betSubmissions}
         answerGrouped={answerGrouped}
+        betPickCount={betPickCount}
         fetchBetSubmissions={fetchBetSubmissions}
         resolveBet={resolveBet}
         resolveNoWinner={resolveNoWinner}

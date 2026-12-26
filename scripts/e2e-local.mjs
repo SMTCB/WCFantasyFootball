@@ -79,6 +79,7 @@ const PENDING_MIGRATIONS = [
   '327_frontpage_recap_bets_sections.sql',
   '328_clean_up_my_test_run.sql',
   '329_private_lists_and_picks.sql',
+  '330_picks_close_at_the_deadline.sql',
 ];
 
 async function applyPendingMigrations(client) {

@@ -92,19 +92,53 @@ async function signedIn(name) {
 export const readAs = async (name, table, leagueId) =>
   must(`${name} reads ${table}`, (await signedIn(name)).client.from(table).select('*').eq('league_id', leagueId));
 
+const testClubhouse = async () => (await must('clubhouse', db.from('leagues').select('circle_id').eq('name', 'TEST_League')))[0].circle_id;
+
+async function makeLeague(name, format, admin, others) {
+  const league = await must('league', admin.client.rpc('create_league', {
+    p_name: name, p_format: format, p_user_id: admin.id, p_tournament_id: TOURNAMENT, p_h2h_enabled: false, p_circle_id: await testClubhouse(),
+  }));
+  for (const other of others) await must('join', other.client.rpc('join_league_by_code', { p_code: league.join_code }));
+  return (await must('league', db.from('leagues').select('id').eq('name', name)))[0];
+}
+
 export async function makeDraftLeague(name, owner, others) {
   const admin = await signedIn(owner);
-  const [{ circle_id }] = await must('clubhouse', db.from('leagues').select('circle_id').eq('name', 'TEST_League'));
-  const league = await must('draft league', admin.client.rpc('create_league', {
-    p_name: name, p_format: 'noduplicate', p_user_id: admin.id, p_tournament_id: TOURNAMENT, p_h2h_enabled: false, p_circle_id: circle_id,
-  }));
-  for (const other of others) await must('join', (await signedIn(other)).client.rpc('join_league_by_code', { p_code: league.join_code }));
-  const [row] = await must('league', db.from('leagues').select('id').eq('name', name));
-  await must('draft deadline', admin.client.from('leagues').update({ draft_deadline: inHours(24) }).eq('id', row.id));
-  return row;
+  const league = await makeLeague(name, 'noduplicate', admin, await Promise.all(others.map(signedIn)));
+  await must('draft deadline', admin.client.from('leagues').update({ draft_deadline: inHours(24) }).eq('id', league.id));
+  return league;
 }
 
 // The draft itself is checked elsewhere. Here only its last step matters: the lists have been used.
 export async function draftRuns(leagueId) {
   await must('draft', db.from('draft_submissions').update({ status: 'processed' }).eq('league_id', leagueId));
 }
+
+// A league where the admin has set one bet, open for an hour. A team is needed to bet, players are not.
+export async function makeBetLeague(name, owner, other, title) {
+  const [admin, member] = await Promise.all([owner, other].map(signedIn));
+  const league = await makeLeague(name, 'classic', admin, [member]);
+  await must('teams', db.from('squads').insert([admin, member].map(p => ({ league_id: league.id, user_id: p.id, matchday_id: MATCHDAY }))));
+  const bet = await must('bet', admin.client.from('bet_instances').insert({
+    league_id: league.id, title, prompt: title, options: [{ key: 'yes', label: 'Yes', meta: {} }, { key: 'no', label: 'No', meta: {} }],
+    deadline_at: inHours(1), reward_value: 5, reward_type: 'points', scope_type: 'matchday',
+  }).select('id').single());
+  return { id: league.id, bet: bet.id };
+}
+export const betCloses = bet => must('bet', db.from('bet_instances').update({ deadline_at: inHours(-0.1) }).eq('id', bet));
+export const answersFor = async (name, bet) =>
+  (await must(`${name} reads the answers`, (await signedIn(name)).client.from('bet_submissions').select('answer').eq('bet_instance_id', bet))).map(r => r.answer);
+
+// A Formula 1 league and a race that starts in an hour.
+const RACE = { season: 2026, round_number: 9 };
+export async function makePaddock(name, owner, other) {
+  await must('race', db.from('f1_races').upsert({ ...RACE, gp_name: 'TEST Grand Prix', circuit: 'TEST', race_date: inHours(1).slice(0, 10), race_at: inHours(1), status: 'scheduled' }, { onConflict: 'season,round_number' }));
+  const [admin, member] = await Promise.all([owner, other].map(signedIn));
+  const id = await must('paddock', admin.client.rpc('create_paddock', { p_name: name, p_circle_id: await testClubhouse() }));
+  const { invite_code } = await must('paddock', db.from('paddocks').select('invite_code').eq('id', id).single());
+  await must('join', member.client.rpc('join_paddock_by_code', { p_code: invite_code }));
+  return id;
+}
+export const raceIsAboutToStart = () => must('race', db.from('f1_races').update({ race_at: inHours(0.05) }).match(RACE));
+export const racePicksFor = async name =>
+  (await must(`${name} reads the race picks`, (await signedIn(name)).client.from('f1_bets_race').select('p1').match(RACE))).map(r => r.p1);

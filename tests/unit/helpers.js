@@ -102,3 +102,16 @@ export async function queryOne(sql, params = []) {
   const rows = await query(sql, params);
   return rows[0] ?? null;
 }
+
+// ── Access rules ──────────────────────────────────────────────────────────────
+
+/** Runs a query as someone, or as a visitor when nobody is given, then becomes the owner again. */
+export async function as(person, sql, params) {
+  await query(`SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`,
+    [person ?? '', JSON.stringify(person ? { sub: person, role: 'authenticated' } : { role: 'anon' })]);
+  await query(`SET LOCAL ROLE ${person ? 'authenticated' : 'anon'}`);
+  // After an error the role comes back with the rollback; resetting it here would hide the error.
+  const rows = await query(sql, params);
+  await query('RESET ROLE');
+  return rows;
+}

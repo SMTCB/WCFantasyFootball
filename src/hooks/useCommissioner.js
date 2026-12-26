@@ -55,6 +55,7 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
   const [betResolutionAnswers,     setBetResolutionAnswers]     = useState([]);
   const [betSubmissions,           setBetSubmissions]           = useState([]);
   const [answerGrouped,            setAnswerGrouped]            = useState({});
+  const [betPickCount,             setBetPickCount]             = useState(0);
 
   // Toggle a single answer key in/out of the selection
   const toggleBetResolutionAnswer = useCallback((key) => {
@@ -263,10 +264,15 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
       if (!instances?.length) { setAllBets([]); return; }
 
       const ids = instances.map(b => b.id);
-      const { data: subs } = await supabase
-        .from('bet_submissions')
-        .select('bet_instance_id, answer, is_correct, squads!squad_id(users!user_id(username))')
-        .in('bet_instance_id', ids);
+      // Answers to an open bet are private until it closes; the counts are not.
+      const [{ data: subs }, { data: counts }] = await Promise.all([
+        supabase
+          .from('bet_submissions')
+          .select('bet_instance_id, answer, is_correct, squads!squad_id(users!user_id(username))')
+          .in('bet_instance_id', ids),
+        supabase.rpc('bet_pick_counts', { p_league_id: leagueId }),
+      ]);
+      const picks = Object.fromEntries((counts ?? []).map(c => [c.bet_instance_id, c.picks]));
 
       // Build per-bet stats: total picks, winner count, picks grouped by answer key
       const statMap = {};
@@ -283,10 +289,11 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
         statMap[s.bet_instance_id].byAnswer[s.answer].push(name);
       });
 
-      setAllBets(instances.map(b => ({
-        ...b,
-        stats: statMap[b.id] ?? { total: 0, winners: 0, byAnswer: {} },
-      })));
+      setAllBets(instances.map(b => {
+        const stats = statMap[b.id] ?? { total: 0, winners: 0, byAnswer: {} };
+        const total = picks[b.id] ?? stats.total;
+        return { ...b, stats: { ...stats, total, hidden: total - stats.total } };
+      }));
     } catch (err) {
       console.error('[fetchAllBets] failed:', err);
     } finally {
@@ -334,13 +341,17 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
 
   // ── Bet resolution ────────────────────────────────────────────────────────
   const fetchBetSubmissions = useCallback(async (betId) => {
-    if (!betId) { setBetSubmissions([]); setAnswerGrouped({}); return; }
+    if (!betId) { setBetSubmissions([]); setAnswerGrouped({}); setBetPickCount(0); return; }
     try {
-      const { data, error } = await supabase
-        .from('bet_submissions')
-        .select('answer, user_id, squads!squad_id(users!user_id(username))')
-        .eq('bet_instance_id', betId);
+      const [{ data, error }, { data: counts }] = await Promise.all([
+        supabase
+          .from('bet_submissions')
+          .select('answer, user_id, squads!squad_id(users!user_id(username))')
+          .eq('bet_instance_id', betId),
+        supabase.rpc('bet_pick_counts', { p_league_id: leagueId }),
+      ]);
       if (error) throw error;
+      setBetPickCount(counts?.find(c => c.bet_instance_id === betId)?.picks ?? data?.length ?? 0);
       setBetSubmissions(data || []);
       const grouped = {};
       (data || []).forEach(sub => {
@@ -351,7 +362,7 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
     } catch (err) {
       console.error('Failed to fetch submissions:', err);
     }
-  }, []);
+  }, [leagueId]);
 
   const voidBet = useCallback((betInstanceId) => commAction(async () => {
     const { data, error } = await supabase.rpc('void_bet', { p_instance_id: betInstanceId });
@@ -418,7 +429,7 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
     allBets, allBetsLoading, fetchAllBets,
     selectedBetForResolution, setSelectedBetForResolution,
     betResolutionAnswers, setBetResolutionAnswers, toggleBetResolutionAnswer,
-    betSubmissions, answerGrouped,
+    betSubmissions, answerGrouped, betPickCount,
     fetchOpenBets, fetchBetSubmissions, resolveBet, resolveNoWinner, voidBet,
   };
 }

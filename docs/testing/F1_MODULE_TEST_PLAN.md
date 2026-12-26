@@ -105,10 +105,10 @@ The lock time is the race start minus 5 minutes (`race_at - 5 min`), unless an a
 
 **Expected:** refused by `f1_bets_race_own_insert` (race start minus 5 minutes has passed, no manual unlock).
 
-### Scenario 2.5: The database refuses a changed pick after the deadline ❌ **fails today** (F1-LOCK-1)
+### Scenario 2.5: The database refuses a changed pick after the deadline ✅ (migration 330)
 1. Locally, as user A, update the existing round 2 pick (change P1) through the REST API.
 
-**Expected:** refused. **Today:** accepted. `f1_bets_race_own_update` checks only `auth.uid() = user_id AND NOT is_locked`, and nothing ever sets `is_locked`, so a player who knows the API can change a pick after the race. The screens hide this; the database does not stop it. 16 production rows were edited after their race started; rounds 2 to 9 were back-filled when the module launched on 2026-06-22, so they are not evidence of cheating.
+**Expected:** refused. A change follows the same rule as a new pick: open until 5 minutes before the race or while an admin has reopened it, never once the race is scored. Automated in `tests/unit/picks-close.test.js`.
 
 ### Scenario 2.6: Manual unlock ✅
 1. As admin, set `is_manual_unlock` on round 2. As user B, submit a pick.
@@ -234,10 +234,10 @@ Ten picks per player in `f1_bets_year`: driver champion, driver P2, driver P3, c
 
 **Expected:** the screen shows the locked banner and no SAVE button. In the report, other players' season picks become visible once locked.
 
-### Scenario 6.3: The database refuses a change after the lock ❌ **fails today** (F1-LOCK-1)
+### Scenario 6.3: The database refuses a change after the lock ✅ (migration 330)
 1. Locally, lock season bets, then update your own row through the REST API.
 
-**Expected:** refused. **Today:** accepted. The policies check the row's own `is_locked`, not `f1_year_results.is_bets_locked`.
+**Expected:** refused. The rule reads `f1_year_results.is_bets_locked`. Automated in `tests/unit/picks-close.test.js`.
 
 ### Scenario 6.4: Season bets are scored ❌ **not built** (F1-YEAR-1)
 1. Admin enters season results and marks them final.
@@ -301,7 +301,6 @@ Not automated: scenarios 1.3 to 1.5, 2.2 to 2.6, 3.7 to 3.9, all of module 4, 5.
 | Backlog | Issue | Fix needs |
 |---|---|---|
 | F1-SYNC-1 | Results auto-fill never worked (OpenF1 404) | Fixed and deployed 2026-11-22; rounds 14 to 22 filled by catch-up. Scored 2026-11-22; still to do: round 14 DNF, team and special answers (F1-SCORE-1), rate-limit handling (F1-SYNC-2) |
-| F1-LOCK-1 | The database does not stop a changed race pick after the deadline, or a changed season bet after the lock | Migration (approval) |
 | F1-YEAR-1 | Season bets are never scored by the app; production rows use 100/200 points per item against a promised 10 | Owner decides the points value, then code and a deploy (approval) |
 | DB-260 | `paddock_members` policy recursion | Fixed: migration 260 applied 2026-11-29 |
 | F1-SEASON-1 | Season 2026 hard-coded in the leaderboard RPC and 24 places in the screens | Migration (approval) and screen changes |
@@ -323,6 +322,6 @@ Not automated: scenarios 1.3 to 1.5, 2.2 to 2.6, 3.7 to 3.9, all of module 4, 5.
 - [TESTING_STRATEGY.md](TESTING_STRATEGY.md) — test tiers and CI jobs
 - [TENNIS_MODULE_TEST_PLAN.md](TENNIS_MODULE_TEST_PLAN.md) — the matching plan for tennis
 - [../architecture/COMPETITION_MODEL.md](../architecture/COMPETITION_MODEL.md) — how Paddocks fit the competition model
-- [../../BACKLOG.md](../../BACKLOG.md) — F1-SYNC-1, F1-LOCK-1, F1-YEAR-1, F1-SEASON-1
+- [../../BACKLOG.md](../../BACKLOG.md) — F1-SYNC-1, F1-YEAR-1, F1-SEASON-1
 
 Last Updated: 2026-11-29

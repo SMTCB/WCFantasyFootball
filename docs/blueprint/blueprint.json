@@ -378,14 +378,16 @@
       "ifBreaks": "Points are given to the wrong people, which moves the table.",
       "code": ["components/league/BetCreatorPanel", "components/BetsSection", "components/BetWidget", "components/league/BettingLeaderboardView", "hooks/useBets", "hooks/useBetSubmit", "hooks/useBettingLeaderboard", "lib/betRewards", "lib/roundBets"],
       "programs": ["resolve-bets"],
-      "db": ["submit_bet", "resolve_bet", "void_bet", "notify_league_on_bet_creation"],
+      "db": ["submit_bet", "resolve_bet", "void_bet", "bet_pick_counts", "notify_league_on_bet_creation"],
       "tables": ["bet_instances", "bet_submissions", "bet_templates"],
       "jobs": ["auto-close-bets", "resolve-finished-bets"],
-      "tests": ["bet", "bet-rewards", "bet-lifecycle"],
+      "tests": ["bet", "bet-rewards", "bet-lifecycle", "picks: while a league bet", "picks: when the bet has closed", "picks-close: answers to an open bet", "picks-close: the league can read all answers"],
       "promises": [
         {"text": "Only the league admin can create a bet.", "tests": ["bet-lifecycle: 1.1 non-commissioner"]},
         {"text": "A right answer gets the points promised.", "tests": ["bet-lifecycle: 1.2 commissioner creates", "bet: updates league_members.total_points"]},
         {"text": "No answers after the deadline.", "tests": ["bet: DEADLINE_PASSED when"]},
+        {"text": "Nobody sees my answer before the bet closes, not even the league admin. The admin sees how many have answered.", "tests": ["picks: while a league bet is open", "picks-close: answers to an open bet"]},
+        {"text": "When the bet has closed, everyone in the league can see who picked what.", "tests": ["picks: when the bet has closed", "picks-close: the league can read all answers"]},
         {"text": "I can change my answer until the deadline.", "tests": ["bet: re-submit changes the stored answer"]},
         {"text": "Match-result bets are settled by themselves when the match ends.", "tests": []},
         {"text": "Cancelling a bet leaves everyone's points right.", "tests": [], "issue": "BET-VOID-1"},
@@ -413,12 +415,13 @@
       "db": ["*paddock*"],
       "tables": ["f1_*", "paddocks", "paddock_members", "circle_paddocks"],
       "jobs": ["sync-f1-race-results"],
-      "tests": ["private-lists: race picks", "private-lists: season bets", "f1-openf1-logic", "f1-scoring-logic", "f1-screens"],
+      "tests": ["private-lists: race picks", "private-lists: season bets", "picks", "picks-close", "f1-openf1-logic", "f1-scoring-logic", "f1-screens"],
       "promises": [
         {"text": "My race picks are saved.", "tests": ["f1-screens: 2.1 submit picks"]},
         {"text": "A friend can join my Paddock with a code.", "tests": ["f1-screens: 3.1 USER_B joins"]},
         {"text": "Picks score the points in the rules.", "tests": ["f1-screens: 4.1 save round-2", "f1-scoring-logic: awards exact points", "f1-scoring-logic: applies across all five"]},
-        {"text": "Picks cannot be changed after the deadline.", "tests": [], "issue": "F1-LOCK-1"},
+        {"text": "Picks cannot be changed after the deadline, not even with the form still open.", "tests": ["picks: once picks close, Ben cannot", "picks-close: after that, a saved race pick", "picks-close: a pick for an open race cannot be moved", "picks-close: season bets can be changed until"]},
+        {"text": "Nobody can save or change my picks for me.", "tests": ["picks-close: nobody can save or change"]},
         {"text": "Others see my race picks only when picks close, and my season bets only once they are locked.", "tests": ["private-lists: race picks open to others", "private-lists: season bets open"]},
         {"text": "The podium is filled in by itself after a race.", "tests": ["f1-openf1-logic: finds the race by date"]},
         {"text": "Season bets are scored at the end of the season.", "tests": [], "issue": "F1-YEAR-1"},
@@ -427,7 +430,7 @@
       "rules": [
         {"text": "Exact podium place: winner 10, second 8, third 6. Right driver in another podium place: 3.", "where": ["score-f1-race"]},
         {"text": "Driver who does not finish: 5. Team with most points: 5. Special question: 5. Every pick right: 3 more.", "where": ["score-f1-race"]},
-        {"text": "Picks close 5 minutes before the race, unless an admin reopens them.", "where": ["f1_bets_race", "lib/f1/f1-data"]},
+        {"text": "Picks close 5 minutes before the race, unless an admin reopens them. Once the race is scored they stay closed.", "where": ["f1_bets_race", "lib/f1/f1-data"]},
         {"text": "One set of picks counts in all my Paddocks.", "where": ["get_paddock_leaderboard"]}
       ],
       "affects": [

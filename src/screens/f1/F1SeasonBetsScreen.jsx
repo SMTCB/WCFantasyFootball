@@ -89,7 +89,7 @@ export default function F1SeasonBetsScreen() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e) {
-      setErr(e.message);
+      setErr(e.code === '42501' ? 'Season bets are locked. Your last saved bets count.' : e.message);
     } finally { setSaving(false); }
   }
 
