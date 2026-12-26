@@ -12,16 +12,18 @@ The previous version of this doc (dated 2026-06-01) had drifted from reality —
 
 ---
 
-## Current state at a glance (2026-11-22)
+## Current state at a glance (2026-12-26)
 
 | Layer | Files | Tests | Runner | CI job |
 |---|---|---|---|---|
 | Component tests | 9 in `tests/components/` | 47 | Vitest + jsdom + React Testing Library (`npm run test:components`) | `lint` (step "Component tests") |
 | Tier 1 — unit / RPC | 14 in `tests/unit/` | ~221 | `node --test` (`npm run test:unit`) | `unit-tests` |
 | Tier 2 — schema rehearsal | `scripts/rehearse-schema.sh` | one check per changed migration | psql | `schema-rehearsal` |
-| UI smoke (demo mode) | `e2e/platform.spec.js` | 64 × 2 browsers = 128 | Playwright | `e2e` |
-| Tier 3 — local full stack | the other 17 specs in `e2e/` | see the job log | Playwright + `npx supabase start` | `e2e-tier3` |
+| Screens (demo mode) | `e2e/platform.spec.js` | 69 × 2 screen sizes = 138 | Playwright + `npx supabase start` (`npm run test:e2e:local -- screens`) | `E2E Tests (screens)` |
+| Tier 3 — a whole round | `e2e/season/round.spec.js` | 7 steps, about 20 s | Playwright with real sign-in (`npm run test:e2e:local -- season`) | `E2E Tests (season)` |
+| Tier 3 — local full stack | the other 15 specs in `e2e/` | see the job log | Playwright + `npx supabase start` (`npm run test:e2e:local -- journeys`) | `E2E Tests (journeys)` |
 | Tier 4 — live platform | `scripts/TEST_pilot_gate.js` | 6 read-only checks | node | never in CI |
+| Live battery | `e2e/live/season.spec.js` | 11 steps × 2 screen sizes = 22 | Playwright on the real site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) | `Live battery` (own workflow) |
 
 **No check is required by GitHub.** Branch protection on `main` blocks direct pushes but has no required status checks. The working rule is that a PR is merged only when every job above is green. "Required" and "non-blocking" further down mean that rule, not a GitHub setting.
 
@@ -33,10 +35,10 @@ The previous version of this doc (dated 2026-06-01) had drifted from reality —
 |---|---|---|---|
 | **1 — Unit / RPC** | Pure SQL-function and calculation logic | Ephemeral Postgres (GitHub Actions service container or local Docker) | Every PR |
 | **2 — Schema Rehearsal** | Does a migration apply cleanly against prod's real schema? | Ephemeral Postgres, loaded from `supabase/schema.sql` | Every PR that touches `supabase/migrations/**`; ad hoc locally before writing a migration |
-| **3 — Local Full-Stack E2E** | Auth, RLS, Realtime, multi-user flows, UI, Edge Function orchestration | `npx supabase start` (full local Supabase: Postgres + GoTrue + PostgREST + Realtime + Edge Runtime) | Every PR (`e2e-tier3`) + on demand locally |
+| **3 — Local Full-Stack E2E** | Auth, RLS, Realtime, multi-user flows, UI, Edge Function orchestration | `npx supabase start` (full local Supabase: Postgres + GoTrue + PostgREST + Realtime + Edge Runtime) | Every PR (`E2E Tests`) + on demand locally |
 | **4 — Live-Platform Verification** | Things that cannot be faked locally: real Forza API data, real wall-clock cron, post-deploy sanity | Production Supabase, explicitly targeted | Manual, pre-launch / pre-pilot gate only — never CI |
 
-Two layers sit outside the tier numbering because they touch no database at all: **component tests** (React components and pure front-end helpers, below) and the **demo-mode UI smoke** in `platform.spec.js` (every route renders, at desktop and 375px).
+Two layers sit outside the tier numbering: **component tests** (React components and pure front-end helpers, below) and the **demo-mode screens** in `platform.spec.js` (every route opens with something on it, at desktop and 375px; it reads the throwaway database, never production).
 
 Each tier is scoped so it never re-proves what an earlier tier already covers:
 
@@ -127,7 +129,7 @@ Loads `supabase/schema.sql` — a `pg_dump` snapshot of prod's *actual* live sch
 
 **Target**: `npx supabase start` — the Supabase CLI's full local Docker stack (Postgres + GoTrue Auth + PostgREST + Realtime + Storage + Edge Runtime + Studio). This is distinct from the hand-rolled `docker-compose.yml` in this repo, which only ever provided bare Postgres + a single-function Edge runner — it was never a substitute for Auth/RLS/Realtime, and was never meant to be.
 
-**Status (2026-08-28, CI wiring + 6-screen gap closed + BUG-DRAFT-SVC fixed)**: `npm run test:e2e:local` now also runs as a new, non-blocking `e2e-tier3` CI job (see CI Job Map below) in addition to on demand locally. The previously-permanent skip on the draft-lottery service-role scenarios (`BUG-DRAFT-SVC`) is fixed — those scenarios now actually execute instead of always skipping (see "BUG-DRAFT-SVC" below). 5 new smoke specs close the Wallet/Challenge/Trophy Cabinet/Settings/Auth coverage gap; Draft's own gap turned out to be `BUG-DRAFT-SVC` blocking the pre-existing `draft-mode-complete.spec.js`/`draft-allocation-e2e.spec.js` coverage, not a missing spec file. Exact current pass/skip counts are whatever the latest `npm run test:e2e:local` run reports locally or in the `e2e-tier3` CI job's artifact — see that job's log rather than relying on a number frozen in this doc. Step 4 of the build order (new coverage for F1/tennis, Wallet/Challenge/Trophy/Settings/Auth) is now **done**.
+**Status (2026-08-28, CI wiring + 6-screen gap closed + BUG-DRAFT-SVC fixed)**: `npm run test:e2e:local` now also runs in CI, today as `E2E Tests (journeys)` (see CI Job Map below) in addition to on demand locally. The previously-permanent skip on the draft-lottery service-role scenarios (`BUG-DRAFT-SVC`) is fixed — those scenarios now actually execute instead of always skipping (see "BUG-DRAFT-SVC" below). 5 new smoke specs close the Wallet/Challenge/Trophy Cabinet/Settings/Auth coverage gap; Draft's own gap turned out to be `BUG-DRAFT-SVC` blocking the pre-existing `draft-mode-complete.spec.js`/`draft-allocation-e2e.spec.js` coverage, not a missing spec file. Exact current pass/skip counts are whatever the latest `npm run test:e2e:local` run reports locally or in the CI job's artifact — see that job's log rather than relying on a number frozen in this doc. Step 4 of the build order (new coverage for F1/tennis, Wallet/Challenge/Trophy/Settings/Auth) is now **done**.
 
 What actually landed:
 - **`supabase/seed.sql`** — a committed synthetic dataset, loaded by `scripts/e2e-local.mjs` (not by `[db.seed]`/`db reset`, and not by migration replay — see next point): 2 deterministic `auth.users` accounts (`e2e_a@fantasykit.test` / `e2e_b@fantasykit.test`, password `E2ePass!99`, matching what `autofill-draft-classic.spec.js` already hardcoded — this made writing the missing `e2e-setup` Edge Function unnecessary), 1 circle with both users as members, a synthetic EPL + WC player pool sized for position-cap/budget logic to have real headroom, one finished EPL fixture with a hand-worked deterministic scoring scenario (`match_events`/`player_match_stats`, expected fantasy-point totals documented inline and asserted in `scoring-pipeline.spec.js`), a classic EPL league and a draft/`noduplicate` WC league, and a `matchday_deadlines` row for the scenario round.
@@ -146,14 +148,13 @@ What actually landed:
 **Still open** (tracked in BACKLOG.md):
 - Realtime league chat, draft lottery/wishlist-draft timing (allocation math now covered at Tier 1 via `snakeDraft.test.js`, but `run-wishlist-draft`/`WishlistDraftScreen` as UI/orchestration are referenced in zero test files today), cron-driven scoring orchestration (only the *extracted pure logic* of `calculate-scores`/`score-f1-race`/`score-tennis-tournament` is unit-tested — the functions themselves, as HTTP-invoked orchestration, are not), notification delivery, ATP Finals knockout phase, F1 Season Bets locked view.
 - **Auth screen** is smoke-only (form rendering + client-side validation, see `e2e/auth-screen.spec.js`) — a real `signInWithPassword` round-trip through the UI would need a second, dedicated `VITE_AUTH_ENABLED=true` build and is out of scope for now.
-- `e2e-tier3` was added as **non-blocking** in 2026-08 to watch its timing first. GitHub has no required checks on `main` at all (see the top of this doc), so in practice it is held to the same rule as every other job: merge only when it is green.
 
 **Build order** (tracked in BACKLOG.md, landing as separate PRs):
 1. ~~Expand `supabase/config.toml` with the sections needed for the full stack.~~ Done.
 2. ~~Write one committed synthetic seed script covering all three sports.~~ Done (`supabase/seed.sql` — EPL + WC foundation, F1/tennis added in step 4 below).
 3. ~~Retarget the 8 existing specs to the local stack by default.~~ Done.
 4. ~~Add new specs for F1/tennis UI coverage.~~ Done (2026-08-28) — see above. Remaining confirmed gaps (Realtime chat, coins/P2P, draft-timing UI, cron orchestration, notification delivery) are still open, not part of this step.
-5. ~~Wire `npm run test:e2e:local` into CI (`e2e-tier3` job, non-blocking).~~ Done.
+5. ~~Wire `npm run test:e2e:local` into CI.~~ Done.
 6. ~~Close the Wallet/Challenge/Trophy Cabinet/Draft/Settings/Auth screen coverage gap.~~ Done — 5 new smoke specs (Draft's gap was `BUG-DRAFT-SVC` blocking pre-existing coverage, not a missing file — see below).
 7. ~~Fix `BUG-DRAFT-SVC`.~~ Done (test-only fix, see below).
 
@@ -197,24 +198,24 @@ It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, an
 
 | Job | Tier | Trigger | Notes |
 |---|---|---|---|
+| `once` | — | every run | "Already tested?" After a merge, skips every job below when the merged files are exactly the ones the PR's checks passed on. Any doubt runs them |
 | `security` | — | every PR | npm audit, circular-import (Rolldown TDZ) check, UTF-8 check, Edge Function drift check (`npm run check:drift`) |
 | `lint` | — | every PR | ESLint, then the **component tests** (`npm run test:components`) |
-| `build` | — | every PR | Vite production build, uploads `dist/` |
-| `unit-tests` | 1 | every PR (`needs: [security, lint]`) | Ephemeral Postgres loaded from `tests/unit/bootstrap.sql` + `supabase/schema.sql` + `tests/unit/seed.sql`, then `tests/unit/*.test.js` |
-| `schema-rehearsal` | 2 | every PR (`needs: [security, lint]`) | Applies each changed file under `supabase/migrations/**`; a fast no-op on PRs that don't touch migrations |
-| `e2e` | — | every PR (`needs: [security, lint, build, unit-tests]`) | `npx playwright test --project=desktop-chrome --project=mobile-chrome`; `playwright.config.js`'s `testIgnore` limits it to `platform.spec.js` (59 tests × 2 = 118). Demo mode (`VITE_AUTH_ENABLED=false`), no real Supabase target, not part of the tier system above since it makes no DB calls |
-| `e2e-tier3` | 3 | every PR (`needs: [security, lint]`) | Runs `npm run test:e2e:local` end-to-end via `supabase/setup-cli@v1` + Playwright's `chrome` channel on a GH-hosted Ubuntu runner (Docker preinstalled). `timeout-minutes: 45`. See exact pass/skip/fail counts in the job's own log/artifact rather than a number frozen in this doc. |
+| `build` | — | every PR | Vite production build |
+| `unit-tests` | 1 | every PR | Ephemeral Postgres loaded from `tests/unit/bootstrap.sql` + `supabase/schema.sql` + `tests/unit/seed.sql`, then `tests/unit/*.test.js` |
+| `schema-rehearsal` | 2 | every PR | Applies each changed file under `supabase/migrations/**`; a fast no-op on PRs that don't touch migrations |
+| `e2e` | 3 | every PR | Three parts side by side, `screens`, `journeys` and `season`, each on its own throwaway Supabase: `npm run test:e2e:local -- <part>`. Until 2026-12-26 the screens part read the production database on every PR |
 
 **Other workflows** in `.github/workflows/`:
 
 | File | Runs on | What it does |
 |---|---|---|
-| `mobile.yml` | PRs and pushes | "Web Build & Cap Sync Prep", plus iOS and Android build jobs for the Capacitor projects |
+| `mobile.yml` | PRs and pushes that touch `ios/`, `android/` or what they are built from | "Web Build & Cap Sync Prep", plus iOS and Android build jobs for the Capacitor projects |
 | `live-battery.yml` | every finished Vercel deployment, or by hand | plays a season as two TEST_ people on that site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) |
 | `migrate.yml` | manual (`workflow_dispatch`) only | pushes pending migrations to production (dry run by default); never triggered by a PR, and still subject to the per-item approval rule in CLAUDE.md |
 | `whatsdown-checks.yml` | only `whatsdown/**` branches | checks for a separate project; ignore it for Clubhouse work |
 
-**Local-only, not in CI**: `scripts/rehearse-schema.sh` (Tier 2, interactive), Tier 4 verification (`scripts/TEST_pilot_gate.js`, deliberately prod-only — never CI, per the tier's own scope). `npm run test:e2e:local` (Tier 3) now also runs in CI via `e2e-tier3` above, but remains available to run locally on demand too.
+**Local-only, not in CI**: `scripts/rehearse-schema.sh` (Tier 2, interactive), Tier 4 verification (`scripts/TEST_pilot_gate.js`, deliberately prod-only — never CI, per the tier's own scope). `npm run test:e2e:local` (Tier 3) now also runs in CI via `E2E Tests` above, but remains available to run locally on demand too.
 
 ---
 
@@ -236,8 +237,9 @@ bash scripts/rehearse-schema.sh supabase/migrations/XXX_new_migration.sql
 npx supabase start   # if not already running
 npm run test:e2e:local
 
-# Demo-mode UI smoke — what the `e2e` CI job runs (no database)
-npx playwright test e2e/platform.spec.js
+# One half of it, as the two CI jobs do
+npm run test:e2e:local -- screens
+npm run test:e2e:local -- journeys
 
 # Tier 4 — live-platform verification (explicit target required, never a default)
 SUPABASE_URL=... SUPABASE_ANON_KEY=... npx playwright test e2e/<spec>.spec.js
@@ -250,8 +252,9 @@ node scripts/TEST_pilot_gate.js
 
 ## Non-Negotiable Testing Principles
 
-Carried forward unchanged from the previous version of this doc — these apply regardless of tier:
+These apply regardless of tier:
 
+0. **A test must be able to fail.** On 2026-12-26 the browser tests were pointed at a blank page: 42 of the 46 in three specs still passed, because they skipped a step when a button was missing or only checked that the page had a body. Those were removed. So: no `if (visible)`, no `.catch(() => {})` around a check, no "or nothing is shown". Open screens with `openScreen` (`e2e/screen.js`), which fails on an empty screen and on the app's own "Something went wrong". Before merging a new test, break the feature on purpose and see the test fail.
 1. **Real data over synthetic, wherever a tier has access to it.** Tier 1/2 use minimal fixture data by necessity (no Auth layer to seed through). Tier 3's seed script should mirror real shapes (real formation rules, real scoring fields) even though the specific players/circles are synthetic and `TEST_`-prefixed. Tier 4 uses only real production data.
 2. **Player price exception**: the Forza API doesn't provide prices, and a player with `price IS NULL` silently skips budget enforcement, so a budget test against unpriced players passes for the wrong reason (session 50, 2026-05-27: 1,480 unpriced WC players). The Tier 1 and Tier 3 seeds carry prices. Since 2026-10-12 (PR #1030) `sync-players` refuses and alerts on unpriced players. Before a Tier 4 budget check, confirm with a read-only query:
    ```sql
@@ -276,4 +279,4 @@ Carried forward unchanged from the previous version of this doc — these apply 
 
 ---
 
-Last Updated: **2026-12-25**
+Last Updated: **2026-12-26**

@@ -1,29 +1,14 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import { openScreen } from './screen.js';
 import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
 
-const ROUTES = ['/', '/squad', '/league', '/live', '/market', '/recap', '/bracket'];
-
-// ── Real Supabase Client ─────────────────────────────────────────────────────
-// Reuses the VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY that CI already exports
-// for the Vite build (ci.yml's `e2e` job) — no separate SUPABASE_URL/
-// SUPABASE_ANON_KEY secret to keep in sync. This spec only does a read-only
-// SELECT (see beforeAll below); no hardcoded fallback (B-12 follow-up — a
-// hardcoded prod fallback here meant every CI run silently read real prod
-// data with no way to point it elsewhere).
-
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  throw new Error(
-    '\n\n🛑 platform.spec.js requires SUPABASE_URL/SUPABASE_ANON_KEY or ' +
-    'VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY to be set (used for a read-only ' +
-    'players SELECT in beforeAll). Copy values from .env.local, e.g.:\n' +
-    '  VITE_SUPABASE_URL=... VITE_SUPABASE_ANON_KEY=... npx playwright test e2e/platform.spec.js\n'
-  );
-}
+const ROUTES = [
+  '/', '/clubhouse', '/squad', '/league', '/live', '/scores', '/market', '/recap', '/bracket', '/bets', '/my-bets',
+  '/challenges', '/wallet', '/trophy', '/settings', '/f1', '/tennis', '/tennis/box', '/tennis/leaderboard', '/tennis/finals',
+];
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -58,20 +43,9 @@ async function waitForContent(page) {
 // ── 1. All routes load without crash ─────────────────────────────────────────
 test.describe('Screen loading', () => {
   for (const route of ROUTES) {
-    test(`${route} loads without blank content or JS crash`, async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', err => errors.push(err.message));
-
+    test(`${route} opens`, async ({ page }) => {
       await skipOnboarding(page);
-      await page.goto(route);
-      await waitForContent(page);
-
-      // Page must not be blank — body should have visible text
-      const bodyText = await page.locator('body').innerText();
-      expect(bodyText.trim().length, `${route} has no text content`).toBeGreaterThan(10);
-
-      // No uncaught JS errors
-      expect(errors, `${route} threw JS errors: ${errors.join(', ')}`).toHaveLength(0);
+      await openScreen(page, route);
     });
   }
 });
@@ -149,11 +123,6 @@ test.describe('ClubhouseScreen', () => {
     expect(bodyText.toUpperCase()).toMatch(/CLUBHOUSE/);
   });
 
-  test('shows initial content', async ({ page }) => {
-    const bodyText = await page.locator('body').innerText();
-    expect(bodyText.trim().length).toBeGreaterThan(20);
-  });
-
   test('shows create or join prompt', async ({ page }) => {
     const bodyText = await page.locator('body').innerText();
     // ClubhouseLobby (no circles) shows CREATE/JOIN; active circle shows HOME tab
@@ -172,8 +141,7 @@ test.describe('ClubhouseScreen', () => {
 
   test('mobile — no horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/');
-    await waitForContent(page);
+    await openScreen(page, '/');
 
     const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
     const viewportWidth = 375;
@@ -662,12 +630,6 @@ test.describe('LeagueScreen', () => {
     const main = page.locator('[data-testid="main-content"]');
     await expect(main.getByText(/league/i).filter({ visible: true }).first()).toBeVisible();
   });
-
-  test('renders league list or standings', async ({ page }) => {
-    const body = await page.locator('body').innerText();
-    // Should show league names or member data
-    expect(body.length).toBeGreaterThan(50);
-  });
 });
 
 // ── 7. Live Screen ────────────────────────────────────────────────────────────
@@ -678,62 +640,9 @@ test.describe('LiveScreen', () => {
     await waitForContent(page);
   });
 
-  test('loads without crashing', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await page.goto('/live');
-    await waitForContent(page);
-    expect(errors).toHaveLength(0);
-  });
-
   test('shows Live heading or live content', async ({ page }) => {
     const body = await page.locator('body').innerText();
     expect(body.toUpperCase()).toContain('LIVE');
-  });
-
-  test('shows match or projection content', async ({ page }) => {
-    const body = await page.locator('body').innerText();
-    expect(body.length).toBeGreaterThan(50);
-  });
-});
-
-// ── 8. Recap Screen ───────────────────────────────────────────────────────────
-test.describe('RecapScreen', () => {
-  test('loads without crashing', async ({ page }) => {
-    await skipOnboarding(page);
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await page.goto('/recap');
-    await waitForContent(page);
-    expect(errors).toHaveLength(0);
-  });
-
-  test('shows recap content', async ({ page }) => {
-    await skipOnboarding(page);
-    await page.goto('/recap');
-    await waitForContent(page);
-    const body = await page.locator('body').innerText();
-    expect(body.trim().length).toBeGreaterThan(20);
-  });
-});
-
-// ── 9. Bracket Screen ─────────────────────────────────────────────────────────
-test.describe('BracketScreen', () => {
-  test('loads without crashing', async ({ page }) => {
-    await skipOnboarding(page);
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await page.goto('/bracket');
-    await waitForContent(page);
-    expect(errors).toHaveLength(0);
-  });
-
-  test('shows bracket content', async ({ page }) => {
-    await skipOnboarding(page);
-    await page.goto('/bracket');
-    await waitForContent(page);
-    const body = await page.locator('body').innerText();
-    expect(body.trim().length).toBeGreaterThan(20);
   });
 });
 

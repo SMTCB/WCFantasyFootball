@@ -72,15 +72,6 @@ function injectSession(page, session) {
   }, { k: key, v: value });
 }
 
-async function safeGoto(page, url, opts = {}) {
-  try {
-    await page.goto(url, { timeout: 10000, ...opts });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function betPayload(title) {
   return {
     league_id:    CLASSIC_LEAGUE,
@@ -145,8 +136,7 @@ test.describe('Bet lifecycle', () => {
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await injectSession(page, sessionA);
-      const reached = await safeGoto(page, `/league/${CLASSIC_LEAGUE}?tab=bets`);
-      if (!reached) { console.log('⚠ Server unreachable for /league?tab=bets'); test.skip(); return; }
+      await page.goto(`/league/${CLASSIC_LEAGUE}?tab=bets`);
       await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
       await page.waitForTimeout(1200);
 

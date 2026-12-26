@@ -17,15 +17,6 @@
 import { test, expect } from '@playwright/test';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js'; // eslint-disable-line no-unused-vars -- B-12 guard: fail loudly if no explicit target
 
-async function safeGoto(page, url, opts = {}) {
-  try {
-    await page.goto(url, { timeout: 10000, ...opts });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // The global OnboardingWizard overlay renders on top of every route
 // (including /auth) until this localStorage flag is set — without it, its
 // full-screen modal intercepts pointer events for any click on the page.
@@ -44,8 +35,7 @@ test.describe('Auth screen', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await skipOnboarding(page);
-    const reached = await safeGoto(page, '/auth');
-    if (!reached) { console.log('⚠ Server unreachable for /auth'); return; }
+    await page.goto('/auth');
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(800);
 
@@ -63,8 +53,7 @@ test.describe('Auth screen', () => {
 
   test('1.2 Create Account tab renders sign-up fields', async ({ page }) => {
     await skipOnboarding(page);
-    const reached = await safeGoto(page, '/auth');
-    if (!reached) { console.log('⚠ Server unreachable for /auth'); return; }
+    await page.goto('/auth');
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(800);
 
@@ -82,8 +71,7 @@ test.describe('Auth screen', () => {
 
   test('1.3 mismatched sign-up passwords show client-side validation, no backend call', async ({ page }) => {
     await skipOnboarding(page);
-    const reached = await safeGoto(page, '/auth?tab=signup');
-    if (!reached) { console.log('⚠ Server unreachable for /auth?tab=signup'); return; }
+    await page.goto('/auth?tab=signup');
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(800);
 

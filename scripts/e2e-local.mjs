@@ -14,8 +14,7 @@
  *   1. loads supabase/schema.sql directly (the verified prod snapshot)
  *   2. loads supabase/seed.sql on top (synthetic multi-sport E2E dataset)
  *   3. reads the local stack's API URL + anon key
- *   4. execs `playwright test e2e/` (minus platform.spec.js, which has its
- *      own separate CI-required run path and needs no seeded data) with
+ *   4. execs `playwright test` on the specs of the asked part(s) with
  *      SUPABASE_URL/SUPABASE_ANON_KEY set from that for the Playwright/Node
  *      side (e2e/supabase-target.js), AND VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY
  *      set from the same creds for playwright.config.js's webServer, which
@@ -33,7 +32,8 @@
  *
  * Usage:
  *   npx supabase start     # once, if the local stack isn't already up
- *   npm run test:e2e:local
+ *   npm run test:e2e:local               # everything
+ *   npm run test:e2e:local -- season     # one part: screens, journeys or season
  */
 
 import pg from 'pg';
@@ -56,23 +56,28 @@ async function runSqlFile(client, path, label) {
   log(`${label} loaded OK.`);
 }
 
-// Migrations written after supabase/schema.sql's prod snapshot was taken but
-// not yet folded into it (i.e. not yet applied to production). schema.sql is
-// NOT replaced by a full migration replay here (see file header — 75/~271
-// migration files don't replay cleanly against it), so this is a narrow,
-// explicit allowlist rather than "apply everything newer than N" — add a
-// migration's filename here only once it's been hand-verified to apply
-// cleanly on top of schema.sql, mirroring Tier 2's rehearse-schema.sh
-// "schema.sql + migration(s) under test" pattern. Remove an entry once the
-// prod snapshot is regenerated and already includes it.
+// Migrations newer than supabase/schema.sql's prod snapshot. Not a full replay (see the file
+// header), so a new migration must be added here, or the browser tests run on an older database
+// than the app's. Start the list again when the snapshot is regenerated.
 const PENDING_MIGRATIONS = [
-  '260_fix_paddock_playerbox_members_rls_recursion.sql', // 42P17 recursion fix — in prod since 2026-11-29, but schema.sql predates it; needed by F1/tennis paddock/player-box join specs
-  '281_clubhouse_archive.sql', // adds circles.archived/archived_at — schema.sql predates this (regenerated 2026-08-31, migration merged 2026-09-04); needed by useClubhouse.js/LeagueScreen.jsx circle joins
-  '318_player_boxes_member_read.sql', // player_boxes read limited to members/creator — in prod since 2026-11-29, schema.sql predates it; needs 260 above
-  '319_football_league_access.sql', // football league access rules — in prod since 2026-11-29, schema.sql predates it
-  '320_football_bet_scoring_access.sql', // bet_submissions read-only for clients, one pick per manager per bet — in prod since 2026-11-29, schema.sql predates it
-  '312_room_people_reactions_notices.sql', // adds clubhouse_reactions — schema.sql predates it; delete_user_data (321) deletes from it
-  '321_fix_delete_user_data.sql', // account erasure rewrite (GDPR-3) — schema.sql predates it
+  // schema.sql is prod as of migration 311, minus these two older ones.
+  '260_fix_paddock_playerbox_members_rls_recursion.sql',
+  '281_clubhouse_archive.sql',
+  // Everything after it, except 326: that one only schedules a job with a private key.
+  // With these, functions, access rules, triggers and indexes equal prod's (checked 2026-12-26).
+  '312_room_people_reactions_notices.sql',
+  '313_live_league_table.sql',
+  '314_wishlist_strip_owned_targets.sql',
+  '316_set_lineup_deduction_fix.sql',
+  '317_captain_bench_rule.sql',
+  '318_player_boxes_member_read.sql',
+  '319_football_league_access.sql',
+  '320_football_bet_scoring_access.sql',
+  '321_fix_delete_user_data.sql',
+  '324_score_detector_joker_double.sql',
+  '325_match_events_unique_all_rows.sql',
+  '327_frontpage_recap_bets_sections.sql',
+  '328_clean_up_my_test_run.sql',
 ];
 
 async function applyPendingMigrations(client) {
@@ -93,6 +98,8 @@ async function bootstrapDb() {
     // otherwise leaks into seed.sql on this same connection and breaks
     // unqualified calls like gen_salt()/crypt() (pgcrypto lives in `extensions`).
     await client.query('SET search_path = public, extensions;');
+    // Sign-in accounts live outside the public schema, so the reset above leaves them behind.
+    await client.query("DELETE FROM auth.users WHERE email LIKE '%@clubhouse.test'");
     await applyPendingMigrations(client);
     await runSqlFile(client, join(REPO_ROOT, 'supabase', 'seed.sql'), 'supabase/seed.sql');
   } finally {
@@ -116,21 +123,36 @@ function getStackCreds() {
   return { url: status.API_URL, anonKey: status.ANON_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
 }
 
-function gatedSpecFiles() {
-  // platform.spec.js is a separate CI-required demo-mode smoke test with its
-  // own run path — it needs no seeded data and is excluded here by name,
-  // not by grep (grep matches test titles, not filenames).
-  return readdirSync(join(REPO_ROOT, 'e2e'))
-    .filter((f) => f.endsWith('.spec.js') && f !== 'platform.spec.js')
-    .map((f) => `e2e/${f}`);
+// Separate parts, so CI can run them side by side on a database each.
+//   screens:  platform.spec.js, every screen in demo mode. Reads only, so its tests can overlap.
+//   journeys: the other specs in e2e/.
+//   season:   e2e/season, whole rounds played by the TEST_ people with real sign-in.
+const PARTS = {
+  screens: { files: (f) => f === 'platform.spec.js', flags: ['--fully-parallel', '--workers=3'] },
+  journeys: { files: (f) => f !== 'platform.spec.js', flags: [] },
+  season: { config: 'playwright.season.config.js', people: true },
+};
+
+// Makes the TEST_ accounts and their league, as a person would with the same script, and returns
+// their password. Each run makes a new one.
+function makeTestPeople({ url, anonKey, serviceRoleKey }) {
+  const out = execSync('node scripts/test-league.mjs setup --tournament 426 --yes', {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, SUPABASE_URL: url, SUPABASE_ANON_KEY: anonKey, SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey },
+  });
+  return out.match(/Password for all three: (\S+)/)[1];
 }
 
-function runPlaywright({ url, anonKey, serviceRoleKey }) {
-  const specs = gatedSpecFiles();
-  log(`Running Playwright against the local stack (${specs.length} specs)…`);
+function runPlaywright(part, { url, anonKey, serviceRoleKey }) {
+  const { files, flags, config, people } = PARTS[part];
+  const args = config ? ['--config', config]
+    : [...flags, ...readdirSync(join(REPO_ROOT, 'e2e')).filter((f) => f.endsWith('.spec.js') && files(f)).map((f) => `e2e/${f}`)];
+  const password = people ? makeTestPeople({ url, anonKey, serviceRoleKey }) : undefined;
+  log(`Running Playwright against the local stack (${part})…`);
   const res = spawnSync(
     'npx',
-    ['playwright', 'test', ...specs],
+    ['playwright', 'test', ...args],
     {
       cwd: REPO_ROOT,
       stdio: 'inherit',
@@ -163,17 +185,27 @@ function runPlaywright({ url, anonKey, serviceRoleKey }) {
         // only prefers .env.local over ambient process.env, not the reverse.
         VITE_SUPABASE_URL: url,
         VITE_SUPABASE_ANON_KEY: anonKey,
+        ...(password && { TEST_PEOPLE_PASSWORD: password }),
       },
     }
   );
-  process.exit(res.status ?? 1);
+  return res.status ?? 1;
 }
 
 async function main() {
+  const asked = process.argv.slice(2);
+  const parts = asked.length ? asked : Object.keys(PARTS);
+  const unknown = parts.filter((p) => !Object.hasOwn(PARTS, p));
+  if (unknown.length) throw new Error(`Unknown part: ${unknown.join(', ')}. Use ${Object.keys(PARTS).join(' or ')}.`);
   ensureStackRunning();
-  await bootstrapDb();
   const creds = getStackCreds();
-  runPlaywright(creds);
+  // A fresh database each time: a season plays matches the other parts do not expect.
+  let failed = 0;
+  for (const part of parts) {
+    await bootstrapDb();
+    failed = Math.max(failed, runPlaywright(part, creds));
+  }
+  process.exitCode = failed;
 }
 
 main().catch((err) => {

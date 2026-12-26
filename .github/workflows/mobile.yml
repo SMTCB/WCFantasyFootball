@@ -1,13 +1,31 @@
 name: Mobile Build
 
-# Runs on pushes to main and any antigravity/* feature branches.
+# Runs when something the native apps are built from changes; the web build itself is checked by ci.yml.
 # Validates that both native projects compile after a web build + cap sync.
 # Does NOT sign or upload — signing requires certificates stored as secrets (Phase 4).
 on:
   push:
     branches: [main, 'antigravity/**']
+    paths:
+      - 'ios/**'
+      - 'android/**'
+      - 'capacitor.config.*'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - 'src/lib/capacitor.js'
+      - '.github/workflows/mobile.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'ios/**'
+      - 'android/**'
+      - 'capacitor.config.*'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - 'src/lib/capacitor.js'
+      - '.github/workflows/mobile.yml'
 
 concurrency:
   group: mobile-${{ github.ref }}

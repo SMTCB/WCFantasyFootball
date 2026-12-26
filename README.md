@@ -114,7 +114,7 @@ iOS target: 15.0 · Android minSdk: 26 (Android 8.0)
 | `npm run dev` | Dev server |
 | `npm run build` | Production build (Rolldown — checks for TDZ) |
 | `npm run lint` | ESLint (0 errors, 0 warnings) |
-| `npx playwright test` | CI spec: `platform.spec.js` (36 tests × 2 browsers) |
+| `npm run test:e2e:local` | Browser tests on a throwaway local Supabase (needs Docker) |
 | `npx cap sync` | Sync web build → native |
 | `npx supabase functions deploy <fn> --project-ref sssmvihxtqtohisghjet` | Deploy Edge Function |
 
@@ -137,7 +137,7 @@ supabase/
 
 ios/               # Xcode project (Capacitor)
 android/           # Android Studio project (Capacitor)
-e2e/               # Playwright E2E — platform.spec.js runs in CI
+e2e/               # Playwright E2E, run in CI on a throwaway Supabase
 docs/              # Architecture, API, brand, deployment docs
 ```
 

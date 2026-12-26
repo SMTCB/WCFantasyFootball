@@ -13,6 +13,7 @@
 //    scores already in f1_scores (standings/report smoke only)
 
 import { test, expect } from '@playwright/test';
+import { openScreen } from './screen.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
 
@@ -66,15 +67,6 @@ function injectSession(page, session) {
   }, { k: key, v: value });
 }
 
-async function safeGoto(page, url, opts = {}) {
-  try {
-    await page.goto(url, { timeout: 10000, ...opts });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 let sessionA, supaA, sessionB, supaB;
 
 test.beforeAll(async () => {
@@ -106,18 +98,9 @@ test.describe('F1 screens — smoke', () => {
   ];
 
   for (const [route, label] of ROUTES) {
-    test(`1.x ${label} (${route}) loads without JS error`, async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', e => errors.push(e.message));
+    test(`1.x ${label} (${route}) opens`, async ({ page }) => {
       await injectSession(page, sessionA);
-      const reached = await safeGoto(page, route);
-      if (!reached) { console.log(`⚠ Server unreachable for ${route}`); return; }
-      await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
-      await page.waitForTimeout(1200);
-      const text = await page.locator('body').innerText().catch(() => '');
-      expect(text.trim().length, `${route} has no content`).toBeGreaterThan(10);
-      expect(errors, `${route} JS errors: ${errors.join('; ')}`).toHaveLength(0);
-      console.log(`✅ ${label}: OK`);
+      await openScreen(page, route);
     });
   }
 });
@@ -129,8 +112,7 @@ test.describe('F1 screens — smoke', () => {
 test.describe('F1 race pick submission', () => {
   test('2.1 submit picks on round 1 via F1RacePickForm', async ({ page }) => {
     await injectSession(page, sessionA);
-    const reached = await safeGoto(page, `/f1/${PADDOCK_ID}`);
-    if (!reached) { console.log('⚠ Server unreachable for F1 home'); return; }
+    await page.goto(`/f1/${PADDOCK_ID}`);
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1200);
 
@@ -186,8 +168,7 @@ test.describe('F1 race pick submission', () => {
 test.describe('F1 paddock join by invite code', () => {
   test('3.1 USER_B joins via the PaddockLobbyScreen code form', async ({ page }) => {
     await injectSession(page, sessionB);
-    const reached = await safeGoto(page, '/f1');
-    if (!reached) { console.log('⚠ Server unreachable for F1 lobby'); return; }
+    await page.goto('/f1');
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
@@ -230,8 +211,7 @@ test.describe('F1 admin — save result and score race', () => {
     }
 
     await injectSession(page, sessionA);
-    const reached = await safeGoto(page, `/f1/${PADDOCK_ID}/admin`);
-    if (!reached) { console.log('⚠ Server unreachable for F1 admin'); return; }
+    await page.goto(`/f1/${PADDOCK_ID}/admin`);
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1200);
 

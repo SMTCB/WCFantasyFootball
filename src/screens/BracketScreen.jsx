@@ -234,7 +234,7 @@ export default function BracketScreen() {
   const accuracy = predicted.length ? Math.round((correct.length / predicted.length) * 100) : null;
 
   return (
-    <div className="min-h-screen" data-testid="main-content" style={{ background: 'var(--bg)', paddingBottom: '80px' }}>
+    <div className="min-h-screen" style={{ background: 'var(--bg)', paddingBottom: '80px' }}>
 
       {/* Header */}
       <div
