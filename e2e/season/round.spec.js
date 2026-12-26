@@ -215,6 +215,8 @@ test('the Live screen shows the match, who scored for me and why, and keeps up b
   await shows('0–1');
   await shows("45'");
   await shows('+13');
+  // The other tests put him in more leagues; the screen opens on one of them.
+  await ben.page.getByRole('button', { name: /TEST_League/ }).filter({ visible: true }).click();
   await ben.page.getByText(/^POINTS · /).filter({ visible: true }).click();
   await shows('1G');
 
