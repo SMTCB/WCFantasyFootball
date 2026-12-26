@@ -42,6 +42,17 @@ export async function openBrowserFor(browser, name, contextOptions) {
   return person;
 }
 
+// Opens the site, and says so plainly if something else answers instead of it.
+export async function openSite(person) {
+  await person.page.goto('/');
+  const at = new URL(person.page.url()).host;
+  if (at !== new URL(process.env.LIVE_URL).host) {
+    throw new Error(at.endsWith('vercel.com')
+      ? 'Vercel asked for its own login before showing the site. Add or renew VERCEL_AUTOMATION_BYPASS_SECRET, see docs/testing/LIVE_BATTERY.md'
+      : `The site sent the browser to ${at} instead`);
+  }
+}
+
 export async function typeLogin(person, password) {
   await person.page.fill('#auth-signin-email', EMAILS[person.name]);
   await person.page.fill('#auth-signin-password', password);
@@ -49,7 +60,7 @@ export async function typeLogin(person, password) {
 }
 
 export async function signIn(person) {
-  await person.page.goto('/');
+  await openSite(person);
   await typeLogin(person, process.env.TEST_PEOPLE_PASSWORD);
   await person.page.getByText('Skip intro').click();
   await expect(person.page.getByRole('link', { name: 'Home' }).first()).toBeVisible();

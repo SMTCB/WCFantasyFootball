@@ -2,7 +2,7 @@
 // join it, build a team, make a transfer, talk, bet, settle. No mocks, no skips: a step that cannot
 // be done is a failure. Steps depend on each other, so the first failure stops the run.
 import { test, expect } from '@playwright/test';
-import { CLUBHOUSE, LEAGUE_PREFIX, coins, openBrowserFor, removeLeague, requireSettings, signIn, typeLogin } from './people.js';
+import { CLUBHOUSE, LEAGUE_PREFIX, coins, openBrowserFor, openSite, removeLeague, requireSettings, signIn, typeLogin } from './people.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -48,7 +48,7 @@ const openBets = async (p) => {
 };
 
 test('a wrong password is refused', async () => {
-  await ana.page.goto('/');
+  await openSite(ana);
   await typeLogin(ana, 'not-the-password');
   await expect(ana.page.getByText(/invalid|incorrect|wrong/i).first()).toBeVisible();
   await expect(ana.page.locator('#auth-signin-email')).toBeVisible();
