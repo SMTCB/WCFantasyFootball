@@ -10,20 +10,11 @@
 # 1. Start the local Postgres (defined in docker-compose.yml)
 docker compose up -d db
 
-# 2. Load the schema into the local DB
-psql postgresql://postgres:postgres@localhost:5432/postgres < supabase/schema.sql
+# 2. Load the schema, the newer migrations and the test data
+node tests/unit/setup.js
 
-# 3. Seed test fixtures
-psql postgresql://postgres:postgres@localhost:5432/postgres < tests/unit/seed.sql
-
-# 4. Run the tests
+# 3. Run the tests
 npm run test:unit
-```
-
-Or, the single command wrapper:
-
-```bash
-npm run test:unit:local   # starts db, loads schema + seed, runs tests, stops db
 ```
 
 ---
@@ -35,7 +26,7 @@ tests/unit/
 ├── README.md          ← you are here
 ├── seed.sql           ← deterministic seed: 2 leagues, 4 squads, fixture set, bet, auction, coin wallet
 ├── helpers.js         ← DB connection wrapper + RPC call helpers (pg node client)
-├── setup.js           ← schema load + seed runner (called by CI before tests)
+├── setup.js           ← loads schema, newer migrations and seed (CI uses it too)
 │
 ├── transfer.test.js   ← execute_transfer_atomic — budget, club cap, window, penalty, initial-build latch
 ├── bet.test.js        ← resolve_bet — commissioner override, auto-resolve, re-aggregation

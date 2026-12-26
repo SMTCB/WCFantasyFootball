@@ -191,9 +191,6 @@ jobs:
 
   # ── 4. Unit / integration tests (B2 — TEST-1) ─────────────────────────────
   # Runs the RPC regression tests against an ephemeral Postgres — no prod reads.
-  # NOTE: these tests require supabase/schema.sql to exist (Phase A1).
-  # Until A1 is done the job is skipped (schema.sql absent → setup.js exits 1
-  # but we catch that gracefully).
   unit-tests:
     name: Unit Tests
     needs: once
@@ -226,32 +223,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Load schema (skip if schema.sql not yet generated — Phase A1)
-        run: |
-          if [ -f supabase/schema.sql ]; then
-            psql "$TEST_DATABASE_URL" < tests/unit/bootstrap.sql
-            psql "$TEST_DATABASE_URL" < supabase/schema.sql
-            echo "✅ schema.sql loaded"
-          else
-            echo "⚠️  supabase/schema.sql not found — unit tests will be skipped until Phase A1 produces it."
-            echo "SKIP_UNIT_TESTS=true" >> $GITHUB_ENV
-          fi
-
-      # Without these the tests would check older functions than the ones in production.
-      - name: Apply migrations the snapshot predates
-        if: env.SKIP_UNIT_TESTS != 'true'
-        run: |
-          for name in $(sed -n '/^const PENDING_MIGRATIONS = \[/,/^\];/p' scripts/e2e-local.mjs | grep -oE "^ *'[^']+\.sql'" | tr -d " '"); do
-            echo "=== $name"
-            psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 < "supabase/migrations/$name"
-          done
-
-      - name: Load seed
-        if: env.SKIP_UNIT_TESTS != 'true'
-        run: psql "$TEST_DATABASE_URL" < tests/unit/seed.sql
+      - name: Load the database
+        run: node tests/unit/setup.js
 
       - name: Run unit tests
-        if: env.SKIP_UNIT_TESTS != 'true'
         run: npm run test:unit
 
   # ── 5. Schema rehearsal (TESTING STRATEGY Tier 2) ─────────────────────────
