@@ -26,6 +26,8 @@ dist-ssr
 # Playwright / test artifacts
 e2e-report/
 test-results/
+live-results/
+live-pictures/
 playwright-results.txt
 /e2e-report/*.png
 /test-results/*.png

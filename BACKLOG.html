@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>93</strong><span>open</span></div>
+      <div class="total-pill"><strong>94</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (48)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (49)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">93</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">94</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">48</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">49</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -448,7 +448,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">48</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">49</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1210,17 +1210,34 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-live-1 set up the `test_` league on the live site added 2026-12-25. `npm run test:league` is written and checked on the local stack, not yet run on production. a working supabase token is saved as a network secret since 2026-12-26; use the new-style api keys, the legacy ones are disabled. champions league (`1593`) is the only open tournament still running. use the accounts for verify-league-1 and dd-p1-2. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-live-1 switch on the live test battery updated 2026-12-26. the battery ([live_battery.md](docs/testing/live_battery.md)) is written and passes on the local stack, desktop and phone. buying and selling fails on every vercel preview until `process-transfer` is deployed, because the live version only accepts the main address. the owner also adds the github secret `test_people_password`. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">Set up the <code>TEST_</code> league on the live site</h3>
-        <p class="card-summary">Added 2026-12-25. <code>npm run test:league</code> is written and checked on the local stack, not yet run on production. A working Supabase token is saved as a network secret since 2026-12-26; use the new-style API keys, the legacy ones are disabled. Champions League (<code>1593</code>) is the only open tournament still running. Use the accounts for VERIFY-LEAGUE-1 and DD-P1-2.</p>
-        <div class="card-foot"><span class="foot-id">TEST-LIVE-1</span><span class="foot-effort">~15 min (approval needed: creates accounts and a league in the live database)</span></div>
+        <h3 class="card-title">Switch on the live test battery</h3>
+        <p class="card-summary">Updated 2026-12-26. The battery (<a href="docs/testing/LIVE_BATTERY.md" target="_blank" rel="noopener">LIVE_BATTERY.md</a>) is written and passes on the local stack, desktop and phone. Buying and selling fails on every Vercel preview until <code>process-transfer</code> is deployed, because the live version only accepts the main address. The owner also adds the GitHub secret <code>TEST_PEOPLE_PASSWORD</code>.</p>
+        <div class="card-foot"><span class="foot-id">TEST-LIVE-1</span><span class="foot-effort">~20 min (approval needed: migration 328, a <code>process-transfer</code> deploy, and three <code>TEST_</code> accounts in the live database)</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">Set up the <code>TEST_</code> league on the live site</h2>
+      <h2 class="drawer-title">Switch on the live test battery</h2>
       <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Set up the <code>TEST_</code> league on the live site</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Added 2026-12-25. <code>npm run test:league</code> is written and checked on the local stack, not yet run on production. A working Supabase token is saved as a network secret since 2026-12-26; use the new-style API keys, the legacy ones are disabled. Champions League (<code>1593</code>) is the only open tournament still running. Use the accounts for VERIFY-LEAGUE-1 and DD-P1-2.</p></dd></div>
+        <div class="field"><dt>Description</dt><dd><p>Switch on the live test battery</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Updated 2026-12-26. The battery (<a href="docs/testing/LIVE_BATTERY.md" target="_blank" rel="noopener">LIVE_BATTERY.md</a>) is written and passes on the local stack, desktop and phone. Buying and selling fails on every Vercel preview until <code>process-transfer</code> is deployed, because the live version only accepts the main address. The owner also adds the GitHub secret <code>TEST_PEOPLE_PASSWORD</code>.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-live-2 live battery: scoring, drafts, sign-up, f1 and tennis added 2026-12-26. scoring needs a tournament only the tests use, so made-up results never touch real leagues. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">Live battery: scoring, drafts, sign-up, F1 and tennis</h3>
+        <p class="card-summary">Added 2026-12-26. Scoring needs a tournament only the tests use, so made-up results never touch real leagues.</p>
+        <div class="card-foot"><span class="foot-id">TEST-LIVE-2</span><span class="foot-effort">~2 d</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">Live battery: scoring, drafts, sign-up, F1 and tennis</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Live battery: scoring, drafts, sign-up, F1 and tennis</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Added 2026-12-26. Scoring needs a tournament only the tests use, so made-up results never touch real leagues.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
