@@ -6937,5 +6937,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **The Fixture Challenge screen carried a second `main-content` marker (2026-12-26):** removed, no visible change.
 - **First full round played by a test (2026-12-26, TEST-LIVE-2 part 1):** `e2e/season/round.spec.js`, two people with real sign-in and the real `calculate-scores`, on the throwaway database. Proven by breaking the captain's double points, the automatic substitutions and the round lock: each was caught. Replaces `scoring-pipeline.spec.js`, which only read numbers its own sample data contained. The throwaway database now has every change up to migration 328 (326 only schedules a job).
 - **The pitch showed an internal code, "GW · 426-r2" (2026-12-26, found by the round test):** it now says "Round 2".
+- **Codebase blueprint (2026-12-26):** `docs/architecture/BLUEPRINT.html`, made by `npm run map` from the code and `docs/blueprint/blueprint.json`. 26 features with their promises, the test behind each, rules, timed jobs and what else a change touches. Compared with production: every table and function is in it.
 
 Last Updated: 2026-12-26

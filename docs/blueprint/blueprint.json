@@ -1,0 +1,863 @@
+{
+  "about": "Hand-kept part of the codebase blueprint. The rest is read from the code by scripts/generate-blueprint.mjs (npm run map). Names in code/programs/db/tables/jobs say which feature owns them; * matches anything and the most exact name wins.",
+  "groups": ["Football", "Other sports", "Friends", "Account", "Behind the scenes"],
+  "programs": {
+    "auto-open-transfer-window": "Opens the market for the next round once a round is over.",
+    "award-season-trophies": "Gives the season trophy to each champion. Switched off for now.",
+    "calculate-relaxation": "Works out whether a cup league may start sharing players between managers.",
+    "calculate-scores": "Turns match statistics into player points, round totals and the league table. The heart of the game.",
+    "check-cron-health": "Looks every hour for timed jobs that keep failing and records them.",
+    "discover-tournament": "Finds the number of a tournament at the data provider. An admin tool.",
+    "eliminate-cup-club": "Marks a club as out of the cup.",
+    "erase-account": "Deletes a person's data and their sign-in for good.",
+    "generate-frontpage-edition": "Writes the daily newspaper with AI.",
+    "ingest-match-events": "Fetches goals, cards and statistics for a match, then starts the scoring.",
+    "lookup-tennis-tournament": "A temporary tool to look at the tennis provider's answers. Can be removed.",
+    "process-transfer": "Checks and carries out every buy and sell.",
+    "purchase-coins": "Prepared for buying coins. Switched off: no payment account is connected.",
+    "reconcile-scores": "Compares settled round totals with a fresh calculation once a day and reports differences.",
+    "resolve-bets": "Settles match-result league bets when the match is over.",
+    "run-draft-lottery": "Runs the first draft of a league and fills the squads.",
+    "run-reverse-standings-draft": "Runs the draft before a knockout phase; the lowest-placed manager wins contested players.",
+    "run-wishlist-draft": "Runs the draft between rounds, by hand or on schedule.",
+    "score-atp-finals": "Scores the ATP Finals predictions.",
+    "score-f1-race": "Scores everyone's picks for a race and gives the race trophy.",
+    "score-tennis-tournament": "Scores a finished tennis tournament.",
+    "sync-f1-race-results": "Fills in the podium after a race.",
+    "sync-fixtures": "Fetches matches and sets the round deadlines.",
+    "sync-player-status": "Fetches injuries and suspensions.",
+    "sync-players": "Fetches teams and players.",
+    "sync-tennis-players": "Loads the players of a tennis tournament. Started by an admin.",
+    "sync-tennis-results": "Fetches tennis results three times a day."
+  },
+  "weakTests": [
+    {"test": "draft-allocation-e2e: process-transfer logic: full squad", "why": "Never tries to buy. It only counts the players already in the squad."},
+    {"test": "draft-allocation-e2e: process-transfer logic: GK-capped", "why": "Never tries to buy a goalkeeper. It only counts them."},
+    {"test": "draft-allocation-e2e: process-transfer logic: manager with open MID", "why": "Never tries to buy. It only looks at how many places are free."},
+    {"test": "draft-allocation-e2e: constraint summary", "why": "Says it checks transfers, but only looks at squads the draft made."},
+    {"test": "draft-allocation-e2e: allocation logic in DB: classic", "why": "Passes when there are no squads to look at."},
+    {"test": "scoring: shows live fixture with LIVE label", "why": "Looks for the word LIVE, which is always in the page title."},
+    {"test": "scoring: displays live fixture ticker", "why": "Same: the page title already contains the word."},
+    {"test": "scoring: shows match minute", "why": "Only checks when a match is live, and the test data has none."},
+    {"test": "scoring: event feed shows goal events", "why": "Looks for goals under a name the database does not use, so it never checks anything."},
+    {"test": "scoring: event feed shows card events", "why": "Same as the goals test: it never checks anything."}
+  ],
+  "features": [
+    {
+      "id": "points",
+      "name": "Football points",
+      "group": "Football",
+      "importance": "high",
+      "what": "Turns what players did in real matches into each manager's round total.",
+      "ifBreaks": "Everyone's score, and so the league table, is wrong. Managers see it within minutes on a match day.",
+      "code": ["lib/livePoints", "components/ScoringInfoModal"],
+      "programs": ["calculate-scores", "reconcile-scores"],
+      "db": ["_lineup_play_total", "get_score_discrepancies", "update_scoring_rules_updated_at"],
+      "tables": ["scoring_rules", "fantasy_points", "player_match_points", "round_freeze_locks", "round_backups", "matchday_scores"],
+      "jobs": ["calculate-scores-*", "reconcile-scores-daily"],
+      "promises": [
+        {"text": "Goals, assists, clean sheets, saves and cards give the points in the rules, by position.", "tests": ["round: after the last match", "scoring-logic: scores a DEF clean sheet", "scoring-logic: applies cards, own goals"]},
+        {"text": "The captain's points count twice.", "tests": ["round: after the last match", "scoring-logic: baseline: captain"]},
+        {"text": "If the captain does not start, the double goes to the best scorer in the team.", "tests": ["scoring-logic: captain outside the XI"]},
+        {"text": "A starter who did not play is replaced by the first bench player who keeps the team valid.", "tests": ["round: after the last match", "scoring-logic: replaces a DNP starter"]},
+        {"text": "A round is settled about three hours after the last kick-off and never changes afterwards.", "tests": ["round: a correction that comes too late", "scoring-logic: is false at the final whistle"]},
+        {"text": "Every extra transfer costs the points shown in the market.", "tests": []},
+        {"text": "If the scoring rules cannot be read, the app still scores the same way.", "tests": [], "issue": "FALLBACK-1"},
+        {"text": "Two people with the same team, captain and bench get the same total.", "tests": []}
+      ],
+      "rules": [
+        {"text": "Playing at all: 1 point. Playing 60 minutes or more: 1 more.", "where": ["scoring_rules", "calculate-scores"]},
+        {"text": "Goal: goalkeeper 8, defender 6, midfielder 5, forward 4. Penalty scored: 3. Assist: 3.", "where": ["scoring_rules", "calculate-scores"]},
+        {"text": "Clean sheet: goalkeeper and defender 4 (from 45 minutes), midfielder 1 (from 60 minutes), forward 0.", "where": ["scoring_rules", "calculate-scores"]},
+        {"text": "Goalkeeper: 0.5 for each save, 5 for a penalty saved.", "where": ["scoring_rules", "calculate-scores"]},
+        {"text": "Tackle 0.5, key pass 0.25, interception 0.25, big chance created 0.5. Shot on target 0.5 for goalkeepers and defenders, 0.25 for others.", "where": ["scoring_rules", "calculate-scores"]},
+        {"text": "Goalkeepers and defenders lose 0.5 for each goal conceded after the first.", "where": ["scoring_rules", "calculate-scores"]},
+        {"text": "Yellow card -1, red card -3 (replaces the yellow), own goal -2, penalty missed -2.", "where": ["scoring_rules", "calculate-scores"]},
+        {"text": "Each player's points are rounded to a whole number before the captain doubling.", "where": ["calculate-scores"]},
+        {"text": "Transfers beyond the free ones cost 4 points each, unless the league sets another number.", "where": ["calculate-scores", "league_config"]},
+        {"text": "A round settles when every match is finished and 3 hours 5 minutes have passed since the last kick-off.", "where": ["calculate-scores"]}
+      ],
+      "affects": [
+        {"to": "league", "why": "The table adds up these totals."},
+        {"to": "h2h", "why": "Weekly duels are won on these totals."},
+        {"to": "bets", "why": "Round-total bets are paid from these totals."},
+        {"to": "live", "why": "Live points use the same sums."},
+        {"to": "trophies", "why": "The round winner gets a trophy."}
+      ],
+      "docs": ["docs/architecture/FANTASY_POINTS_SCORING_LAYER.md", "docs/architecture/SCORING_INTEGRITY.md"]
+    },
+    {
+      "id": "live",
+      "name": "Live match day",
+      "group": "Football",
+      "importance": "high",
+      "what": "Matches, events and points while games are being played.",
+      "ifBreaks": "Scores and points stand still during matches. The final result can still be right later.",
+      "code": ["screens/LiveScreen", "hooks/useLivePoints", "hooks/usePlayerScoreDetail", "components/MatchCard", "components/LiveDot", "lib/fixtures"],
+      "programs": ["ingest-match-events"],
+      "db": ["get_active_matchday_id"],
+      "tables": ["match_events", "player_match_stats"],
+      "jobs": ["ingest-match-events-live", "flip-fixtures-live"],
+      "promises": [
+        {"text": "A goal by one of my players shows in my points when I look again.", "tests": ["round: a goal by the captain"]},
+        {"text": "The Live screen shows matches being played, with score and minute.", "tests": []},
+        {"text": "Goals and cards appear in the match feed.", "tests": []},
+        {"text": "Live points refresh about every minute without reloading.", "tests": []},
+        {"text": "A match is marked as started at kick-off, even if the data feed is late.", "tests": []}
+      ],
+      "rules": [
+        {"text": "A match turns live at its kick-off time. The check runs every 2 minutes.", "where": ["flip-fixtures-live"]},
+        {"text": "Match events and player statistics are fetched every 5 minutes.", "where": ["ingest-match-events"]},
+        {"text": "Points are recalculated every 2 minutes while matches are on.", "where": ["calculate-scores-live"]}
+      ],
+      "affects": [
+        {"to": "points", "why": "Points are made from the match statistics saved here."},
+        {"to": "home", "why": "The home page shows live matches."}
+      ],
+      "docs": ["docs/architecture/LIVE_CENTRE_DESIGN.md"]
+    },
+    {
+      "id": "team",
+      "name": "My team",
+      "group": "Football",
+      "importance": "high",
+      "what": "The 15 players a manager owns, who starts, who sits on the bench and who is captain.",
+      "ifBreaks": "Managers cannot set their team before the deadline, or their choices are lost.",
+      "code": ["screens/SquadScreen", "components/PitchView", "components/MobilePitchField", "components/PlayerCard", "components/PlayerRow", "components/PositionChip", "components/CaptainPill", "components/AvailabilityBadge", "components/FormStrip", "components/PlayerStatsPanel", "components/player/*", "components/squad/PlayerActionSheet", "lib/formations", "lib/pitchLayout", "lib/players", "lib/projections", "lib/intelligence", "hooks/usePlayerStats", "hooks/usePlayerFullStats", "hooks/usePlayerCards", "hooks/useAvailabilityFlag"],
+      "programs": [],
+      "db": ["set_lineup", "set_captain", "sanitize_starting_xi", "lock_lineups_for_fixture", "guard_squad_protected_columns", "snapshot_squads_for_matchday", "trg_fn_snapshot_squads_on_kickoff", "sync_squad_matchdays", "get_snapshot_bench", "_log_squad_event", "preserve_manual_matchday_id"],
+      "tables": ["squads", "squad_matchday_snapshots", "squad_events", "player_availability_flags", "projection_snapshots"],
+      "jobs": ["sync-squad-matchdays"],
+      "promises": [
+        {"text": "My captain choice is saved.", "tests": ["round: they pick a captain"]},
+        {"text": "A player whose match has started cannot be made captain.", "tests": ["round: at kick-off the market shuts"]},
+        {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player"]},
+        {"text": "A player taken off during their match cannot come back that round.", "tests": ["lineup: locks a player subbed out"]},
+        {"text": "Only valid formations are accepted.", "tests": ["formations: accepts a normal 4-4-2", "formations: rejects a second goalkeeper"]},
+        {"text": "The team I had at kick-off is the one that is scored, whatever I change afterwards.", "tests": []},
+        {"text": "Injured or suspended players are marked.", "tests": []}
+      ],
+      "rules": [
+        {"text": "A squad has 15 players: 2 goalkeepers, 5 defenders, 5 midfielders, 3 forwards.", "where": ["process-transfer", "run-draft-lottery"]},
+        {"text": "11 start: exactly 1 goalkeeper, and at least 1 defender, 1 midfielder and 1 forward.", "where": ["set_lineup", "calculate-scores"]},
+        {"text": "Each starter locks when their own match kicks off, not when the round starts.", "where": ["lock_lineups_for_fixture"]},
+        {"text": "Bench order decides who comes on first.", "where": ["calculate-scores"]}
+      ],
+      "affects": [
+        {"to": "points", "why": "Points count for the starters, bench and captain saved here."},
+        {"to": "chips", "why": "Captain chips act on this captain."},
+        {"to": "transfers", "why": "Buying and selling changes this squad."},
+        {"to": "league", "why": "Members can open each other's team."}
+      ],
+      "docs": ["docs/architecture/STARTING_XI_AND_BENCH.md", "docs/architecture/FORMATION_RULES.md"]
+    },
+    {
+      "id": "transfers",
+      "name": "Market and transfers",
+      "group": "Football",
+      "importance": "high",
+      "what": "Buying and selling players within budget, limits and the transfer window.",
+      "ifBreaks": "New managers cannot build a team, and others cannot improve theirs before the deadline.",
+      "code": ["screens/MarketScreen", "components/squad/MarketPanel", "components/squad/MarketButton", "components/squad/TransferBasket", "components/TransferWindowBanner", "components/PlayerPickerSheet", "lib/transferBasket", "lib/marketSort", "hooks/useTransfer", "hooks/useTransferWindow", "hooks/useAutoFill", "hooks/useLeagueOwnership", "components/league/MarketReportView"],
+      "programs": ["process-transfer", "auto-open-transfer-window"],
+      "db": ["execute_transfer_atomic", "enforce_position_limit", "enforce_transfer_window", "get_transfer_window_status", "get_active_transfer_window", "get_club_cap", "get_league_market_events"],
+      "tables": ["transfers", "transfer_windows", "club_cap_rules"],
+      "jobs": ["auto-open-transfer-window"],
+      "promises": [
+        {"text": "My first fifteen players are free of transfer costs and stay after a reload.", "tests": ["season: Ben signs his first fifteen", "round: Ana and Ben sign in and build a team"]},
+        {"text": "I can swap one player for another.", "tests": ["season: Ben swaps one player", "platform: replace one player, then confirm"]},
+        {"text": "I cannot spend more than my budget.", "tests": ["transfer: rejects a buy when player price"]},
+        {"text": "I cannot have more players from one club than the limit.", "tests": ["transfer: rejects a buy that would exceed", "platform: a full club is blocked"]},
+        {"text": "The market closes at the round deadline.", "tests": ["round: at kick-off the market shuts", "transfer: reports the window as not open"]},
+        {"text": "Going over the free transfers is allowed and is counted as a paid transfer.", "tests": ["transfer: allows an over-limit buy"]},
+        {"text": "Nobody can own more than 15 players or go over the limit for a position.", "tests": []},
+        {"text": "If one transfer in a list fails, the rest wait and nothing is lost.", "tests": ["platform: a failed transfer stops"]},
+        {"text": "Confirming a first team is quick.", "tests": [], "issue": "MARKET-SLOW-1"},
+        {"text": "Confirming right after Fill signs every player shown.", "tests": [], "issue": "MARKET-FILL-1"}
+      ],
+      "rules": [
+        {"text": "Budget: 100 million for the whole squad.", "where": ["process-transfer", "leagues"]},
+        {"text": "Players are bought and sold at their current price.", "where": ["execute_transfer_atomic"]},
+        {"text": "Free transfers per round: 6 in classic leagues, 3 in draft leagues when the league is made. The league admin can change it.", "where": ["create_league", "league_config"]},
+        {"text": "At most 3 players from one club. In a cup it rises to 4 with 8 clubs left, 5 with 4 left, and no limit with 2 left.", "where": ["get_club_cap"]},
+        {"text": "The market closes at the round deadline. It reopens 8 hours after the last kick-off of the round (2 for the match, 6 more to wait).", "where": ["get_transfer_window_status", "league_config"]}
+      ],
+      "affects": [
+        {"to": "team", "why": "Every transfer changes the squad."},
+        {"to": "points", "why": "Paid transfers are taken off the round total."},
+        {"to": "draft", "why": "Draft leagues use the same market after the draft."},
+        {"to": "trades", "why": "Trades and auctions only work while the window is open."}
+      ],
+      "docs": ["docs/architecture/TRANSFERS_AND_LINEUP_GUIDE.md", "docs/architecture/TRANSFER_WINDOW_SYSTEM.md"]
+    },
+    {
+      "id": "chips",
+      "name": "Chips",
+      "group": "Football",
+      "importance": "medium",
+      "what": "One-time boosts: Triple Captain, Max Cap and Joker.",
+      "ifBreaks": "A chip is lost without effect, or gives points it should not. Each can be used only once, so people mind.",
+      "code": ["components/chips/*", "components/squad/ChipsRow", "components/PowerToolCard", "hooks/useChips", "lib/chips"],
+      "programs": [],
+      "db": ["activate_chip", "set_joker", "clear_joker", "get_my_chips", "_chip_enabled", "_chips_open_round", "guard_daily_joker_deadline", "guard_daily_joker_external_player"],
+      "tables": ["chips_used", "daily_jokers"],
+      "jobs": [],
+      "promises": [
+        {"text": "Triple Captain makes the captain count three times.", "tests": ["scoring-logic: Triple Captain: captain"]},
+        {"text": "Max Cap doubles whoever turns out to be the best scorer.", "tests": ["scoring-logic: Max Cap ignores"]},
+        {"text": "The Joker adds a player from outside my squad, counted twice.", "tests": ["scoring-logic: Joker: outside player"]},
+        {"text": "Each chip can be used once per tournament.", "tests": []},
+        {"text": "I can cancel a chip before the deadline and use it later.", "tests": []},
+        {"text": "A chip played in the app really changes my round total.", "tests": []},
+        {"text": "A chip the league admin turned off is not offered.", "tests": ["ChipsRow: hides a chip the commissioner turned off"]}
+      ],
+      "rules": [
+        {"text": "Three chips, each once per tournament: Triple Captain, Max Cap, Joker.", "where": ["activate_chip", "set_joker"]},
+        {"text": "Triple Captain and Max Cap cannot be played in the same round. The Joker can join either.", "where": ["activate_chip"]},
+        {"text": "The Joker must be a player I do not own. A Joker with a negative score costs points too.", "where": ["set_joker", "calculate-scores"]},
+        {"text": "Chips can only be changed before the round deadline.", "where": ["_chips_open_round"]}
+      ],
+      "affects": [
+        {"to": "points", "why": "Chips change the round total."}
+      ],
+      "docs": ["docs/architecture/CHIPS_TRIPLE_CAPTAIN_AND_MATCHDAY_JOKER.md"]
+    },
+    {
+      "id": "draft",
+      "name": "Draft and wishlists",
+      "group": "Football",
+      "importance": "high",
+      "what": "In draft leagues each player belongs to one manager. Managers rank who they want and the draft shares players out.",
+      "ifBreaks": "A whole league starts with wrong or missing teams, and it is hard to undo.",
+      "code": ["screens/DraftScreen", "screens/DraftRecoveryScreen", "screens/WishlistDraftScreen", "components/WishlistDraftBanner", "components/WishlistInfoModal", "components/GazetteDraftReport", "components/RelaxationBanner", "hooks/useWishlistDraft", "hooks/useRelaxationState", "lib/wishlistDraft"],
+      "programs": ["run-draft-lottery", "run-reverse-standings-draft", "run-wishlist-draft", "calculate-relaxation"],
+      "db": ["*wishlist*", "check_draft_submission_deadline", "claim_draft_player", "create_late_joiner_allocation", "apply_relaxation_state", "calculate_relaxation_state", "prevent_relaxation_disable_after_shared_ownership"],
+      "tables": ["draft_allocations", "draft_submissions", "wishlist_draft_*"],
+      "jobs": ["run-draft-lottery", "run-reverse-standings-draft", "run-wishlist-draft"],
+      "promises": [
+        {"text": "I can rank as many players as the league allows, whatever their position or price.", "tests": ["draft-allocation-e2e: draft screen loads with 30-slot", "draft-list: draft list: no position caps"]},
+        {"text": "My list is saved while I build it.", "tests": []},
+        {"text": "After the draft no player belongs to two managers.", "tests": ["draft-allocation-e2e: overlap players are awarded", "autofill-draft-classic: 2.5 Allocations"]},
+        {"text": "Nobody gets more than 15 players, breaks position limits or goes over budget.", "tests": ["draft-allocation-e2e: allocation assigns", "snakeDraft: skips a target the user cannot afford"]},
+        {"text": "Picking order turns around each round, so it is fair.", "tests": ["snakeDraft: alternates pick direction"]},
+        {"text": "The new players show in my squad.", "tests": ["draft-allocation-e2e: squads table is updated"]},
+        {"text": "Between rounds, a wishlist run gives each released player to one manager only.", "tests": ["snakeDraft: grants a released player", "wishlistDraft: claims a scheduled window"]},
+        {"text": "Other managers cannot see my list before the draft runs.", "tests": []}
+      ],
+      "rules": [
+        {"text": "Draft list: 45 ranked players, unless the league sets another number.", "where": ["leagues", "run-draft-lottery"]},
+        {"text": "The starting order is random, then turns around every round (1-2-3-3-2-1).", "where": ["run-draft-lottery"]},
+        {"text": "Between rounds: up to 10 wanted players and up to 5 released, unless the league changes it.", "where": ["submit_wishlist_draft"]},
+        {"text": "The wishlist run is started by the league admin, automatically before each round, or turned off.", "where": ["set_wishlist_draft_mode"]},
+        {"text": "When few players are left in a cup, the same player may belong to more than one manager.", "where": ["calculate_relaxation_state"]}
+      ],
+      "affects": [
+        {"to": "team", "why": "The draft fills the squads."},
+        {"to": "transfers", "why": "The market stays shut until the draft or wishlist has run."},
+        {"to": "news", "why": "The draft writes a report."}
+      ],
+      "docs": ["docs/architecture/DRAFT_MECHANICS_FOR_DUMMIES.md", "docs/architecture/DRAFT_SYSTEM_DESIGN.md", "docs/architecture/POOL_RELAXATION_SYSTEM.md"]
+    },
+    {
+      "id": "trades",
+      "name": "Trades and auctions",
+      "group": "Football",
+      "importance": "low",
+      "what": "Managers swap players with each other or sell one to the highest bidder.",
+      "ifBreaks": "A player ends up with the wrong manager, or money does not add up.",
+      "code": ["components/league/TradingView", "components/league/TradeBuilderSheet", "components/league/AuctionsView", "components/AuctionCard", "hooks/useTradeProposals", "hooks/useAuctions"],
+      "programs": [],
+      "db": ["*trade_proposal", "*auction*", "place_bid", "sell_now"],
+      "tables": ["trade_listings", "trade_proposals", "auction_bids", "auction_listings"],
+      "jobs": ["resolve-expired-auctions"],
+      "promises": [
+        {"text": "An accepted trade swaps both players at once.", "tests": []},
+        {"text": "Only players in the same position can be traded.", "tests": []},
+        {"text": "The highest bidder gets the player and pays the price.", "tests": ["auction: accepts a valid bid", "auction: confirms a win"]},
+        {"text": "Nobody can bid on their own player.", "tests": ["auction: rejects the seller bidding"]},
+        {"text": "An auction closes by itself when its time is up.", "tests": []}
+      ],
+      "rules": [
+        {"text": "Trades are one player for one player in the same position. Budget or points can be added to sweeten it.", "where": ["submit_trade_proposal"]},
+        {"text": "Trades need the transfer window, or a wishlist period before the draft runs.", "where": ["accept_trade_proposal"]},
+        {"text": "The winning bidder must confirm while the transfer window is open.", "where": ["confirm_auction_win"]}
+      ],
+      "affects": [
+        {"to": "team", "why": "Both squads change."},
+        {"to": "notifications", "why": "The other manager is told."}
+      ],
+      "docs": ["docs/architecture/AUCTION_SYSTEM_DESIGN.md"]
+    },
+    {
+      "id": "league",
+      "name": "Leagues and table",
+      "group": "Football",
+      "importance": "high",
+      "what": "Making and joining a league, its settings and the standings.",
+      "ifBreaks": "People cannot join their friends, or the table shows the wrong leader.",
+      "code": ["screens/LeagueScreen", "components/league/LeagueDetailView", "components/league/LeagueBadgeHelpers", "components/league/LeagueBadges", "components/league/HubConstants", "components/league/HubShared", "components/league/ManagerTeamSheet", "components/league/MatchweekView", "components/league/SelectLeaguePicker", "components/league/StatsView", "components/league/CommissionerPanel", "components/LeagueInviteCard", "components/LeagueSelector", "hooks/useLeagueConfig", "hooks/useLeagueMatchweek", "hooks/useLeagueStats", "hooks/useCommissioner", "hooks/useMyLeaguePositions"],
+      "programs": [],
+      "db": ["create_league", "join_league_by_code", "is_league_member", "aggregate_league_member_points", "recompute_league_ranks", "tg_recompute_ranks", "trigger_update_league_member_points", "get_league_stats", "get_live_league_table", "sync_league_mode", "_debit_entry_fee"],
+      "tables": ["leagues", "league_members", "league_config"],
+      "jobs": [],
+      "promises": [
+        {"text": "I can create a league and invite people.", "tests": ["season: Ana makes a league"]},
+        {"text": "A friend can find the league and join it.", "tests": ["season: Ben finds the league"]},
+        {"text": "Everyone who joined is in the table.", "tests": ["season: both people are in the league table"]},
+        {"text": "The table is in the right order after a round.", "tests": ["round: after the last match"]},
+        {"text": "Leagues can only be made for tournaments still being played.", "tests": ["newCompetition: waits for the tournaments"]},
+        {"text": "Only the league admin can change its settings.", "tests": []},
+        {"text": "Changing a league setting has the effect it says.", "tests": []},
+        {"text": "The number of members follows the league's own limit.", "tests": [], "issue": "LEAGUE-CAP-1"},
+        {"text": "The table updates by itself when points change.", "tests": [], "issue": "REALTIME-1"}
+      ],
+      "rules": [
+        {"text": "A league always belongs to a Clubhouse, and its maker is the admin.", "where": ["create_league"]},
+        {"text": "Season total: all round totals, plus league bets that pay in points.", "where": ["aggregate_league_member_points"]},
+        {"text": "People with equal points share the same place.", "where": ["recompute_league_ranks"]},
+        {"text": "Two kinds: classic (anyone can own any player) and draft (each player has one owner).", "where": ["create_league"]}
+      ],
+      "affects": [
+        {"to": "home", "why": "The home page shows my place in each league."},
+        {"to": "trophies", "why": "Season trophies follow the final table."},
+        {"to": "news", "why": "The newspaper writes about the table."},
+        {"to": "draft", "why": "League settings decide how the draft works."},
+        {"to": "transfers", "why": "Budget, limits and free transfers are league settings."}
+      ],
+      "docs": ["docs/architecture/COMPETITION_MODEL.md"]
+    },
+    {
+      "id": "h2h",
+      "name": "Head-to-head and cups",
+      "group": "Football",
+      "importance": "medium",
+      "what": "Weekly duels between managers, the knockout bracket, and clubs going out of a cup.",
+      "ifBreaks": "A duel goes to the wrong manager, or a club that is out can still be bought.",
+      "code": ["screens/BracketScreen", "components/league/H2HView", "components/H2HSheet", "components/KnockoutKeepSelector", "hooks/useKnockoutKeep", "hooks/useEliminatedClubs"],
+      "programs": ["eliminate-cup-club"],
+      "db": ["*h2h*", "*cup*", "submit_knockout_keeps"],
+      "tables": ["h2h_records", "h2h_schedule", "cup_active_clubs", "knockout_keep_submissions", "top_scorer_predictions"],
+      "jobs": ["sync-cup-eliminations"],
+      "promises": [
+        {"text": "Every manager meets every other manager in turn.", "tests": []},
+        {"text": "The better round total wins the duel and gets the duel points.", "tests": []},
+        {"text": "A club that lost its knockout tie is marked as out.", "tests": ["cup-elimination: eliminates a club on a clear loss", "cup-elimination: eliminates a club that drew"]},
+        {"text": "A club is never marked out while it still has a match to play.", "tests": ["cup-elimination: does not eliminate a club that still has"]},
+        {"text": "Before a knockout draft I can keep some of my players.", "tests": []}
+      ],
+      "rules": [
+        {"text": "Duel points: win 5, draw 2, loss 0. The league admin can change them.", "where": ["create_league", "league_config"]},
+        {"text": "With an odd number of managers, one rests each round.", "where": ["generate_h2h_schedule"]}
+      ],
+      "affects": [
+        {"to": "league", "why": "Duel standings sit next to the table."},
+        {"to": "transfers", "why": "Fewer clubs left means a higher limit per club."},
+        {"to": "draft", "why": "Clubs going out can start a new draft and loosen its limits."}
+      ],
+      "docs": ["docs/architecture/H2H_COMPETITION_DESIGN.md"]
+    },
+    {
+      "id": "leaguebets",
+      "name": "League bets",
+      "group": "Football",
+      "importance": "medium",
+      "what": "Questions the league admin asks. A right answer pays points or budget, not coins.",
+      "ifBreaks": "Points are given to the wrong people, which moves the table.",
+      "code": ["components/league/BetCreatorPanel", "components/BetsSection", "components/BetWidget", "components/league/BettingLeaderboardView", "hooks/useBets", "hooks/useBetSubmit", "hooks/useBettingLeaderboard", "lib/betRewards", "lib/roundBets"],
+      "programs": ["resolve-bets"],
+      "db": ["submit_bet", "resolve_bet", "void_bet", "notify_league_on_bet_creation"],
+      "tables": ["bet_instances", "bet_submissions", "bet_templates"],
+      "jobs": ["auto-close-bets", "resolve-finished-bets"],
+      "promises": [
+        {"text": "Only the league admin can create a bet.", "tests": ["bet-lifecycle: 1.1 non-commissioner"]},
+        {"text": "A right answer gets the points promised.", "tests": ["bet-lifecycle: 1.2 commissioner creates", "bet: updates league_members.total_points"]},
+        {"text": "No answers after the deadline.", "tests": ["bet: DEADLINE_PASSED when"]},
+        {"text": "I can change my answer until the deadline.", "tests": ["bet: re-submit changes the stored answer"]},
+        {"text": "Match-result bets are settled by themselves when the match ends.", "tests": []},
+        {"text": "Cancelling a bet leaves everyone's points right.", "tests": [], "issue": "BET-VOID-1"},
+        {"text": "A deadline cannot be set after the match has started.", "tests": [], "issue": "BET-DEADLINE-1"}
+      ],
+      "rules": [
+        {"text": "A bet pays either league points or transfer budget. Budget never counts as points.", "where": ["aggregate_league_member_points", "resolve_bet"]},
+        {"text": "One answer per person. The last one before the deadline counts.", "where": ["submit_bet"]}
+      ],
+      "affects": [
+        {"to": "league", "why": "Points won here go into the table."},
+        {"to": "transfers", "why": "Budget won here can be spent in the market."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "f1",
+      "name": "Formula 1 Paddock",
+      "group": "Other sports",
+      "importance": "medium",
+      "what": "Members predict each race, score points and compete in a Paddock.",
+      "ifBreaks": "Race picks are lost, late picks count, or the Paddock table is wrong.",
+      "code": ["screens/f1/*", "components/f1/*", "hooks/f1/*", "lib/f1/*"],
+      "programs": ["score-f1-race", "sync-f1-race-results"],
+      "db": ["*paddock*"],
+      "tables": ["f1_*", "paddocks", "paddock_members", "circle_paddocks"],
+      "jobs": ["sync-f1-race-results"],
+      "promises": [
+        {"text": "My race picks are saved.", "tests": ["f1-screens: 2.1 submit picks"]},
+        {"text": "A friend can join my Paddock with a code.", "tests": ["f1-screens: 3.1 USER_B joins"]},
+        {"text": "Picks score the points in the rules.", "tests": ["f1-screens: 4.1 save round-2", "f1-scoring-logic: awards exact points", "f1-scoring-logic: applies across all five"]},
+        {"text": "Picks cannot be changed after the deadline.", "tests": [], "issue": "F1-LOCK-1"},
+        {"text": "The podium is filled in by itself after a race.", "tests": ["f1-openf1-logic: finds the race by date"]},
+        {"text": "Season bets are scored at the end of the season.", "tests": [], "issue": "F1-YEAR-1"},
+        {"text": "The game keeps working when a new season starts.", "tests": [], "issue": "F1-SEASON-1"}
+      ],
+      "rules": [
+        {"text": "Exact podium place: winner 10, second 8, third 6. Right driver in another podium place: 3.", "where": ["score-f1-race"]},
+        {"text": "Driver who does not finish: 5. Team with most points: 5. Special question: 5. Every pick right: 3 more.", "where": ["score-f1-race"]},
+        {"text": "Picks close 5 minutes before the race, unless an admin reopens them.", "where": ["f1_bets_race", "lib/f1/f1-data"]},
+        {"text": "One set of picks counts in all my Paddocks.", "where": ["get_paddock_leaderboard"]}
+      ],
+      "affects": [
+        {"to": "trophies", "why": "The best scorer of a race gets a trophy."},
+        {"to": "clubhouse", "why": "A Paddock lives inside a Clubhouse."}
+      ],
+      "docs": ["docs/architecture/COMPETITION_MODEL.md"]
+    },
+    {
+      "id": "tennis",
+      "name": "Tennis Player's Box",
+      "group": "Other sports",
+      "importance": "medium",
+      "what": "Members pick seven tennis players per tournament, plus a captain and one-off ace cards.",
+      "ifBreaks": "Squads are lost or edited too late, or tournament points are wrong.",
+      "code": ["screens/tennis/*", "components/tennis/*", "hooks/tennis/*", "lib/tennis/*"],
+      "programs": ["score-tennis-tournament", "score-atp-finals", "sync-tennis-players", "sync-tennis-results", "lookup-tennis-tournament"],
+      "db": ["*tennis*", "*atp_finals*", "*player_box*", "admin_complete_tournament", "admin_enter_round_results", "admin_open_qf_window", "admin_open_tournament", "admin_seed_tournament_players", "admin_set_champion", "admin_start_tournament", "issue_season_ace_cards"],
+      "tables": ["tennis_*", "player_boxes", "player_box_members", "circle_player_boxes"],
+      "jobs": ["sync-tennis-results", "tennis-stale-tournament-sweep"],
+      "promises": [
+        {"text": "My seven players are saved.", "tests": ["tennis-screens: 2.1 submit a 7-slot roster"]},
+        {"text": "I can name a captain when the captain window opens.", "tests": ["tennis-screens: 3.1 pick QF"]},
+        {"text": "A friend can join my Player's Box with a code.", "tests": ["tennis-screens: 4.1 USER_B joins"]},
+        {"text": "Points follow the rules once a tournament ends.", "tests": ["tennis-screens: 5.1 mark complete", "tennis-scoring-logic: scores each tier"]},
+        {"text": "Ace cards pay what they say.", "tests": ["tennis-scoring-logic: awards +15", "tennis-scoring-logic: awards +8", "tennis-scoring-logic: awards +12"]},
+        {"text": "Squads lock when the countdown ends.", "tests": [], "issue": "TEN-LOCK-1"},
+        {"text": "The standings explain correctly which score is dropped.", "tests": [], "issue": "TEN-DROP-1"},
+        {"text": "ATP Finals picks can be made in the right order.", "tests": [], "issue": "TEN-FINALS-2"},
+        {"text": "The ATP Finals screen shows the real points.", "tests": [], "issue": "TEN-FINALS-1"}
+      ],
+      "rules": [
+        {"text": "Seven players: 1 from tier 1, and 2 from each of tiers 2, 3 and 4.", "where": ["submit_tennis_roster"]},
+        {"text": "Points for each round won: tier 1 gets 2, tier 2 gets 3, tier 3 gets 4, tier 4 gets 6.", "where": ["score-tennis-tournament"]},
+        {"text": "The captain's points count twice. The captain must still be in the tournament when chosen.", "where": ["set_tennis_qf_captain", "score-tennis-tournament"]},
+        {"text": "Ace cards, one of each per season. Underdog Boost: 15 if a tier 3 or 4 player reaches the semi-final. Safety Net: 8 if the tier 1 player loses in the first two rounds.", "where": ["submit_tennis_roster", "score-tennis-tournament"]},
+        {"text": "Surface Specialist: 12 if the captain reaches the semi-final. Dark Horse Insurance: a tier 4 player with no wins gets 6.", "where": ["score-tennis-tournament"]},
+        {"text": "ATP Finals: 3 per group match, 5 per semi-final, 8 for the final. Best possible: 54.", "where": ["score-atp-finals"]},
+        {"text": "After 5 big tournaments, each person's lowest score is left out of the season total. The ATP Finals always counts.", "where": ["get_player_box_leaderboard"]}
+      ],
+      "affects": [
+        {"to": "trophies", "why": "Winners get trophies."},
+        {"to": "clubhouse", "why": "A Player's Box lives inside a Clubhouse."}
+      ],
+      "docs": ["docs/architecture/COMPETITION_MODEL.md"]
+    },
+    {
+      "id": "clubhouse",
+      "name": "Clubhouse and members",
+      "group": "Friends",
+      "importance": "high",
+      "what": "The group everything lives in: invites, members, owners and its competitions.",
+      "ifBreaks": "New people cannot get in, so nothing else can be used.",
+      "code": ["screens/ClubhouseScreen", "components/clubhouse/*", "components/ClubhouseInviteModal", "components/CompetitionNav", "components/CompetitionRankBadge", "components/NewCompetitionFlow", "components/DangerZone", "components/competition/*", "components/shared/CompetitionArchivePanel", "components/shared/CompetitionSettingsModal", "context/ClubhouseContext", "context/ClubhouseProvider", "context/SportContext", "hooks/useClubhouse", "hooks/useCircleMembersAcross", "hooks/useCompetitionArchive", "hooks/useActiveCompetition", "hooks/useShowArchived"],
+      "programs": [],
+      "db": ["*circle*", "*clubhouse*", "*competition*", "get_owner_linkable_leagues", "trg_room_member_joined", "post_member_activity_message"],
+      "tables": ["circles", "circle_members", "circle_leagues", "competition_admins"],
+      "jobs": [],
+      "promises": [
+        {"text": "I can create a Clubhouse.", "tests": ["ClubhouseLobby: creates a Clubhouse"]},
+        {"text": "A friend can join with an invite code.", "tests": ["ClubhouseLobby: upper-cases the invite code"]},
+        {"text": "An invite link opens the right Clubhouse after sign-in.", "tests": []},
+        {"text": "The owner can make someone admin of a competition, and take it back.", "tests": ["admin: circle owner can grant", "admin: circle owner can revoke"]},
+        {"text": "Someone who is not the owner cannot.", "tests": ["admin: rejects a circle member who is not"]},
+        {"text": "A removed member loses access.", "tests": []}
+      ],
+      "rules": [
+        {"text": "Every league, Paddock and Player's Box belongs to one Clubhouse.", "where": ["create_league", "create_paddock", "create_player_box"]},
+        {"text": "Joining needs the invite code.", "where": ["join_circle_by_code"]},
+        {"text": "Only an owner can remove members. An owner cannot be removed.", "where": ["kick_circle_member"]}
+      ],
+      "affects": [
+        {"to": "room", "why": "The Room belongs to the Clubhouse."},
+        {"to": "bets", "why": "Bets are between its members."},
+        {"to": "league", "why": "Leagues are made inside it."},
+        {"to": "f1", "why": "Paddocks are made inside it."},
+        {"to": "tennis", "why": "Player's Boxes are made inside it."},
+        {"to": "access", "why": "Membership decides who may see what."},
+        {"to": "home", "why": "The home page lists my Clubhouses."}
+      ],
+      "docs": ["docs/architecture/COMPETITION_MODEL.md"]
+    },
+    {
+      "id": "room",
+      "name": "The Room",
+      "group": "Friends",
+      "importance": "medium",
+      "what": "The group chat, with news of bets, joiners and results in the same stream.",
+      "ifBreaks": "Messages do not arrive or appear twice.",
+      "code": ["components/ClubhouseChat", "components/league/ChatView", "components/messages/*", "hooks/useClubhouseChat", "hooks/useChatMessages", "hooks/useDirectMessages", "hooks/useHashtags", "hooks/useMentions", "hooks/useMessageSearch", "hooks/useHereNow", "hooks/useRoomPulse", "hooks/useRoomReactions", "lib/presence"],
+      "programs": [],
+      "db": ["*chat*", "get_unread_mentions", "mark_mention_read", "notify_on_direct_message", "trg_room_reaction_notice", "post_bet_activity_message", "trg_room_bet_taken"],
+      "tables": ["clubhouse_channels", "clubhouse_messages", "clubhouse_reactions", "chat_messages", "direct_messages", "league_chat_read_status"],
+      "jobs": [],
+      "promises": [
+        {"text": "A message reaches others without reloading.", "tests": ["season: a message in the Room"]},
+        {"text": "Each message shows once.", "tests": ["clubhouseChat: shows a message once"]},
+        {"text": "I can delete my own message, and only mine.", "tests": []},
+        {"text": "Reactions are saved and shown to others.", "tests": []}
+      ],
+      "rules": [
+        {"text": "At most 5 messages in 10 seconds.", "where": ["check_chat_rate_limit"]},
+        {"text": "Only the writer can delete a message.", "where": ["clubhouse_messages"]}
+      ],
+      "affects": [
+        {"to": "news", "why": "The newspaper quotes recent messages."},
+        {"to": "notifications", "why": "Mentions and reactions send notices."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "bets",
+      "name": "Bets between friends",
+      "group": "Friends",
+      "importance": "high",
+      "what": "A question or duel with coins at stake, from the offer to the payout.",
+      "ifBreaks": "Coins are locked or paid to the wrong person. This hurts trust the most.",
+      "code": ["screens/BetsScreen", "screens/BetInviteScreen", "screens/ChallengeScreen", "screens/MyBetsScreen", "components/bets/*", "components/BetThread", "components/league/BetsTabHub", "hooks/useAllBets", "hooks/useChallenges", "hooks/useChallengeLiveTotals", "hooks/useGroupBets", "hooks/useMyBets", "hooks/useP2PStreak"],
+      "programs": [],
+      "db": ["*p2p*", "*challenges", "*bet_invite*", "get_clubhouse_bets", "declare_*", "confirm_freeform_result", "dispute_*", "arbitrate_*", "settle_*", "auto_close_expired_bets", "auto_void_*", "finalize_declared_bets", "submit_bet_answer"],
+      "tables": ["p2p_*"],
+      "jobs": ["auto-close-expired-p2p-bets", "auto-void-*", "expire-p2p-challenges", "finalize-declared-p2p-bets", "resolve-p2p-challenges"],
+      "promises": [
+        {"text": "I can offer a bet, a friend can take it, and the winner is paid.", "tests": ["season: a bet is offered", "p2p-challenges: confirm: non-proposer confirms"]},
+        {"text": "A tie gives both people their coins back.", "tests": ["p2p-challenges: tie: both stakes", "p2p-challenge-lifecycle: 4.1 create"]},
+        {"text": "If the offer is declined, cancelled or runs out, the coins come back.", "tests": ["p2p-challenges: decline_p2p_challenge refunds", "p2p-challenges: cancel_p2p_challenge refunds"]},
+        {"text": "I cannot confirm my own claim that I won.", "tests": ["p2p-challenges: confirm: CANNOT_CONFIRM_OWN"]},
+        {"text": "A dispute goes to the Clubhouse owner, who decides.", "tests": ["p2p-challenges: dispute: non-proposer", "p2p-challenges: arbitrate: circle owner resolves"]},
+        {"text": "Nobody outside a bet can settle it.", "tests": ["p2p-challenge-lifecycle: 4.2 non-participant", "p2p-challenges: confirm: NOT_PARTICIPANT"]},
+        {"text": "Group bets: everyone who was right shares the pot.", "tests": []},
+        {"text": "A bet nobody settles gives the coins back in the end.", "tests": []},
+        {"text": "Round-total duels are paid by themselves after the round.", "tests": ["p2p-challenges: win/loss: winner nets"]}
+      ],
+      "rules": [
+        {"text": "Stake: 10 to 500 coins. A league can set other limits for duels.", "where": ["create_p2p_bet", "create_p2p_challenge"]},
+        {"text": "At most 5 new bets a day per person and Clubhouse.", "where": ["create_p2p_bet", "create_p2p_challenge"]},
+        {"text": "5% of the pot is removed when there is a winner. Nothing is removed when coins are returned.", "where": ["settle_bet_coins", "resolve_p2p_challenge"]},
+        {"text": "Group bet: 24 hours to object after the result is given. A dispute nobody decides ends after 7 days with coins returned.", "where": ["declare_bet_outcome", "dispute_bet_outcome"]},
+        {"text": "Group bet with no result given 7 days after it closes: coins returned. A duel with no result: 14 days.", "where": ["finalize_declared_bets", "settle_due_freeform_challenges"]}
+      ],
+      "affects": [
+        {"to": "coins", "why": "Every bet locks and pays coins."},
+        {"to": "room", "why": "Bets are announced in the Room."},
+        {"to": "notifications", "why": "People are told about offers and results."},
+        {"to": "home", "why": "Open bets show on the home page."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "coins",
+      "name": "Coins and wallet",
+      "group": "Friends",
+      "importance": "high",
+      "what": "Each person's coin balance and its full history.",
+      "ifBreaks": "Balances are wrong, or coins appear or vanish.",
+      "code": ["screens/WalletScreen", "hooks/useWallet", "lib/payments"],
+      "programs": ["purchase-coins"],
+      "db": ["credit_coins", "debit_coins_to_escrow", "release_escrow", "admin_grant_coins", "get_my_wallet", "get_coin_economy_stats", "guard_coin_columns", "_create_user_wallet"],
+      "tables": ["coin_wallets", "coin_transactions", "coin_packs"],
+      "jobs": [],
+      "promises": [
+        {"text": "A new person starts with 500 coins.", "tests": []},
+        {"text": "I cannot stake more than I have.", "tests": ["coins: debit_coins_to_escrow rejects"]},
+        {"text": "Staked coins are set aside, then paid or returned.", "tests": ["season: a bet is offered", "coins: debit_coins_to_escrow moves", "coins: release_escrow moves"]},
+        {"text": "Coins can never be turned into money.", "tests": ["coins: no cash_out, withdraw", "coins: coin_transactions CHECK constraint rejects a cash_out"]},
+        {"text": "My balance always equals the sum of my history.", "tests": []},
+        {"text": "Nobody can change their own balance from outside the app.", "tests": []},
+        {"text": "The wallet shows the real balance and history.", "tests": ["wallet-screen: 1.1 loads"]}
+      ],
+      "rules": [
+        {"text": "Everyone gets 500 coins on signing up. Nothing else gives free coins.", "where": ["_create_user_wallet"]},
+        {"text": "At most 1,000 coins staked in 24 hours.", "where": ["debit_coins_to_escrow"]},
+        {"text": "Buying coins is prepared but switched off: no payment account is connected.", "where": ["purchase-coins"]}
+      ],
+      "affects": [
+        {"to": "bets", "why": "No coins, no bets."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "news",
+      "name": "Newspaper and recap",
+      "group": "Friends",
+      "importance": "low",
+      "what": "A daily front page written by AI, league news and the round recap.",
+      "ifBreaks": "No new edition, or one with wrong facts. The game itself goes on.",
+      "code": ["screens/RecapScreen", "components/ClubhouseFrontpage", "components/GazetteNews", "components/RecapCard", "components/league/FrontpageInteractive", "components/league/RecapView", "hooks/useClubhouseFrontpage", "hooks/useFrontpageEdition"],
+      "programs": ["generate-frontpage-edition"],
+      "db": ["trg_room_edition_posted", "notify_on_frontpage_edition", "notify_on_gazette_breaking_news"],
+      "tables": ["frontpage_*", "gazette_entries", "matchday_recaps"],
+      "jobs": ["generate-frontpage-*"],
+      "promises": [
+        {"text": "There is a new edition every morning.", "tests": []},
+        {"text": "Names, places and scores in it are true.", "tests": []},
+        {"text": "The recap shows the round's real totals.", "tests": []}
+      ],
+      "rules": [
+        {"text": "A recap edition at 05:00 and a preview at 08:00 (UTC).", "where": ["generate-frontpage-editions", "generate-frontpage-editions-preview"]},
+        {"text": "A league admin can ask for a new edition once every 4 hours.", "where": ["generate-frontpage-edition"]}
+      ],
+      "affects": [
+        {"to": "room", "why": "A new edition is posted in the Room."},
+        {"to": "notifications", "why": "People are told about it."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "trophies",
+      "name": "Trophies",
+      "group": "Friends",
+      "importance": "low",
+      "what": "Wins across all sports, kept in a cabinet.",
+      "ifBreaks": "A win is missing or given to the wrong person.",
+      "code": ["screens/TrophyCabinetScreen"],
+      "programs": ["award-season-trophies"],
+      "db": ["award_trophy"],
+      "tables": ["trophy_ledger"],
+      "jobs": ["award-season-trophies"],
+      "promises": [
+        {"text": "The round winner gets a trophy.", "tests": []},
+        {"text": "The winner of a race gets a trophy.", "tests": ["f1-screens: 4.1 save round-2"]},
+        {"text": "The season champion gets a trophy.", "tests": [], "issue": "TROPHY-1"},
+        {"text": "The cabinet shows my trophies.", "tests": ["trophy-cabinet-screen: 1.1 loads"]}
+      ],
+      "rules": [
+        {"text": "No race trophy is given when the top place is shared.", "where": ["score-f1-race"]}
+      ],
+      "affects": [
+        {"to": "clubhouse", "why": "The Clubhouse ranking counts trophies."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "notifications",
+      "name": "Notifications",
+      "group": "Friends",
+      "importance": "medium",
+      "what": "The bell: what needs my attention.",
+      "ifBreaks": "People miss a bet, a trade or a deadline.",
+      "code": ["components/NotificationBell", "hooks/useNotifications", "context/ClubhouseNotifContext", "context/ClubhouseNotifProvider"],
+      "programs": [],
+      "db": ["*notification*"],
+      "tables": ["league_notifications", "clubhouse_notifications"],
+      "jobs": [],
+      "promises": [
+        {"text": "A bet offered to me shows in the bell.", "tests": []},
+        {"text": "Opening a notice takes me to the right place.", "tests": []},
+        {"text": "New notices appear without reloading.", "tests": [], "issue": "REALTIME-1"}
+      ],
+      "rules": [
+        {"text": "Everyone sees only their own notices.", "where": ["league_notifications", "clubhouse_notifications"]}
+      ],
+      "affects": [
+        {"to": "home", "why": "The menu shows what is unread."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "signin",
+      "name": "Sign-up, sign-in and account",
+      "group": "Account",
+      "importance": "high",
+      "what": "Creating an account, signing in, the welcome steps, settings and deleting the account.",
+      "ifBreaks": "Nobody gets in. Everything else stops.",
+      "code": ["screens/AuthScreen", "screens/SettingsScreen", "components/ProtectedRoute", "components/OnboardingTour", "components/OnboardingWizard", "components/TourReplayButton", "context/AuthContext", "hooks/useAuth", "hooks/useOnboarding"],
+      "programs": ["erase-account"],
+      "db": ["handle_new_user", "delete_user_data", "export_user_data"],
+      "tables": ["users"],
+      "jobs": [],
+      "promises": [
+        {"text": "I can sign in with my email and password.", "tests": ["season: two people sign in", "round: Ana and Ben sign in"]},
+        {"text": "A wrong password is refused.", "tests": ["season: a wrong password"]},
+        {"text": "Without signing in I only get the sign-in page.", "tests": ["season: someone who is not signed in"]},
+        {"text": "I can create an account and get into the app.", "tests": []},
+        {"text": "I can reset a forgotten password.", "tests": []},
+        {"text": "I can delete my account and nothing personal stays.", "tests": ["erase-account: the owner erases", "delete-user-data: lets a user erase"]},
+        {"text": "Nobody can delete someone else's account.", "tests": ["erase-account: refuses a caller", "delete-user-data: refuses a member"]},
+        {"text": "I can download my data.", "tests": [], "issue": "GDPR-2"}
+      ],
+      "rules": [
+        {"text": "Passwords have at least 8 characters.", "where": ["screens/AuthScreen"]},
+        {"text": "Deleting an account returns coins held in open bets to the other people.", "where": ["delete_user_data"]}
+      ],
+      "affects": [
+        {"to": "access", "why": "Who you are decides what you may see."},
+        {"to": "coins", "why": "A new account gets its wallet and first coins."},
+        {"to": "home", "why": "The home page is the first stop after signing in."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "access",
+      "name": "Who can see and change what",
+      "group": "Account",
+      "importance": "high",
+      "what": "The database rules that keep people inside their own groups and out of each other's teams.",
+      "ifBreaks": "Someone reads a private chat, changes another person's team or gives themselves coins.",
+      "code": [],
+      "programs": [],
+      "db": ["guard_users_privilege_columns"],
+      "tables": [],
+      "jobs": [],
+      "promises": [
+        {"text": "Nobody can change another person's team, captain or picks.", "tests": []},
+        {"text": "Only members can read a Clubhouse's messages and bets.", "tests": []},
+        {"text": "Only I can see my wallet and notices.", "tests": []},
+        {"text": "Nobody can make themselves admin.", "tests": []},
+        {"text": "Transfers need a signed-in person.", "tests": ["draft-allocation-e2e: process-transfer endpoint requires auth"]},
+        {"text": "Normal use never runs into a refused database call.", "tests": ["season: nothing crashed", "round: nothing crashed"]}
+      ],
+      "rules": [
+        {"text": "Every table has access rules switched on.", "where": []},
+        {"text": "Teams and names are visible to everyone signed in. Messages, bets and Clubhouses only to members.", "where": ["squads", "clubhouse_messages", "p2p_bets"]},
+        {"text": "Coins, points and results are written only by the server.", "where": ["coin_wallets", "fantasy_points"]}
+      ],
+      "affects": [
+        {"to": "room", "why": "Decides who reads messages."},
+        {"to": "bets", "why": "Decides who sees and settles bets."},
+        {"to": "coins", "why": "Protects balances."},
+        {"to": "team", "why": "Protects teams from other people."},
+        {"to": "league", "why": "Decides who may change a league."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "home",
+      "name": "Home page",
+      "group": "Account",
+      "importance": "medium",
+      "what": "The first page: my Clubhouses, match day and what to do next.",
+      "ifBreaks": "People land on an empty or wrong first page.",
+      "code": ["screens/HomeDashboardScreen", "screens/HomeScreen", "components/home/*", "components/YourMove", "hooks/useYourMove", "hooks/useDeadlineCountdown"],
+      "programs": [],
+      "db": ["get_server_time"],
+      "tables": [],
+      "jobs": [],
+      "promises": [
+        {"text": "The home page opens for everyone.", "tests": ["platform: ${route} opens"]},
+        {"text": "It shows the next deadline at the right time.", "tests": []},
+        {"text": "What it tells me to do is really still open.", "tests": []}
+      ],
+      "rules": [],
+      "affects": [],
+      "docs": []
+    },
+    {
+      "id": "feeds",
+      "name": "Match and player data",
+      "group": "Behind the scenes",
+      "importance": "high",
+      "what": "Brings in tournaments, matches, players, prices and injuries from outside.",
+      "ifBreaks": "No new matches or players. Deadlines and points go wrong soon after.",
+      "code": ["components/ClubCrest", "hooks/useClubLogos"],
+      "programs": ["sync-fixtures", "sync-players", "sync-player-status", "discover-tournament"],
+      "db": ["cron_sync_active_tournaments", "derive_fixture_round_number", "load_wc_teams", "sync_wc_players", "trigger_wc2026_sync"],
+      "tables": ["tournaments", "fixtures", "matchday_deadlines", "teams", "players", "player_status", "club_logos"],
+      "jobs": ["sync-active-tournaments-*", "sync-ucl-fixtures-30m"],
+      "promises": [
+        {"text": "New matches and changed kick-off times arrive by themselves.", "tests": []},
+        {"text": "The round deadline is the first kick-off of the round.", "tests": []},
+        {"text": "Only clubs in the competition are loaded, not those from qualifying.", "tests": ["sync-filters: drops round-less", "sync-filters: ignores round-less"]},
+        {"text": "Injuries and suspensions are kept up to date.", "tests": []},
+        {"text": "A new season does not overwrite the last one.", "tests": [], "issue": "SEASON-1"}
+      ],
+      "rules": [
+        {"text": "Matches are fetched every 30 minutes, players and injuries every 6 hours.", "where": ["sync-active-tournaments-fixtures-30m", "sync-active-tournaments-players-6h"]},
+        {"text": "Deadline of a round: its first kick-off.", "where": ["sync-fixtures"]}
+      ],
+      "affects": [
+        {"to": "live", "why": "Without matches there is no live page."},
+        {"to": "points", "why": "Points need matches and players."},
+        {"to": "transfers", "why": "The market lists these players, prices and deadlines."},
+        {"to": "team", "why": "Locks and injury marks come from here."},
+        {"to": "draft", "why": "Drafts choose from these players."},
+        {"to": "h2h", "why": "Cup results come from these matches."},
+        {"to": "leaguebets", "why": "Match bets are settled with these results."}
+      ],
+      "docs": ["docs/api/"]
+    },
+    {
+      "id": "admin",
+      "name": "Platform admin",
+      "group": "Behind the scenes",
+      "importance": "low",
+      "what": "Your own tools to add tournaments and run programs by hand.",
+      "ifBreaks": "You cannot fix or start things yourself. Users do not notice.",
+      "code": ["screens/AdminSeedScreen", "screens/DesignKitScreen", "screens/devkit/*"],
+      "programs": [],
+      "db": ["get_cron_status"],
+      "tables": ["sports"],
+      "jobs": [],
+      "promises": [
+        {"text": "Only an app admin can use the admin page.", "tests": []}
+      ],
+      "rules": [],
+      "affects": [
+        {"to": "feeds", "why": "New tournaments are added here."}
+      ],
+      "docs": []
+    },
+    {
+      "id": "health",
+      "name": "Health and housekeeping",
+      "group": "Behind the scenes",
+      "importance": "medium",
+      "what": "Records errors, checks that timed jobs run, counts visits and cleans up test data.",
+      "ifBreaks": "Problems stay unseen until someone complains.",
+      "code": ["components/ErrorBoundary", "lib/analytics"],
+      "programs": ["check-cron-health"],
+      "db": ["get_cron_failure_streaks", "report_client_error", "clean_up_my_test_run"],
+      "tables": ["client_errors", "edge_function_errors", "error_logs", "product_events"],
+      "jobs": ["check-cron-health", "prune-*"],
+      "promises": [
+        {"text": "Test leagues are removed after a test, and nothing real is touched.", "tests": ["clean-up-test-run: removes her own", "clean-up-test-run: leaves leagues with any other"]},
+        {"text": "A visit is counted once per person per day.", "tests": ["analytics: records one open"]},
+        {"text": "You are told when a timed job keeps failing.", "tests": [], "issue": "OPS-SENTRY"},
+        {"text": "One broken screen does not take the whole app down.", "tests": []}
+      ],
+      "rules": [
+        {"text": "A job counts as failing after 3 bad runs in a row.", "where": ["check-cron-health"]}
+      ],
+      "affects": [],
+      "docs": []
+    },
+    {
+      "id": "shared",
+      "name": "Shared parts",
+      "group": "Behind the scenes",
+      "importance": "high",
+      "what": "Menus, buttons, colours, the database connection and other parts every screen uses.",
+      "ifBreaks": "Anything can break. A change here runs every test.",
+      "code": ["App", "main", "screens/NotFoundScreen", "components/AppLayout", "components/BrandMark", "components/Button", "components/ConfirmModal", "components/KeyboardShortcutsModal", "components/NavIcons", "components/SectionHeader", "components/Select", "components/Skeleton", "components/SkipToContent", "components/StatusDot", "components/TextInput", "components/Toast", "components/UiIcons", "components/motion/*", "components/shared/*", "components/ui/*", "hooks/useConfirmDialog", "hooks/useKeyboardShortcuts", "hooks/usePullToRefresh", "hooks/useToast", "hooks/useViewport", "lib/brand", "lib/capacitor", "lib/scrollInside", "lib/supabase", "lib/theme", "lib/toastContext", "_shared/*"],
+      "programs": [],
+      "db": [],
+      "tables": [],
+      "jobs": [],
+      "promises": [
+        {"text": "Every screen opens without an error.", "tests": ["platform: ${route} opens", "f1-screens: 1.x", "tennis-screens: 1.x"]},
+        {"text": "Nothing sticks out sideways on a phone.", "tests": ["platform: mobile — no horizontal overflow"]},
+        {"text": "The menus take me to the right place.", "tests": ["platform: desktop sidebar navigation", "platform: mobile bottom nav navigation"]},
+        {"text": "Removing something always asks first.", "tests": ["ConfirmDialog: runs the action only after"]},
+        {"text": "The app also works on an iPhone.", "tests": []}
+      ],
+      "rules": [],
+      "affects": [],
+      "docs": ["docs/design/"]
+    }
+  ]
+}

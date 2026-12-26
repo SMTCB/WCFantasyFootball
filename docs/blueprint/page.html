@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Codebase blueprint</title>
+<meta name="claude:search" content="An interactive map of a fantasy football app's codebase. Shows every feature, what each one promises its users, which test proves it, the rules, the timed jobs and the code, with search and a view of what else is affected when something changes. The reader marks promises right or wrong and copies the notes. Also known as a code map, architecture explorer or feature catalogue.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F3ED,#10151F);--card:light-dark(#FFF,#1B2331);--ink:light-dark(#18202E,#F3EEE6);--mute:light-dark(#566072,#AAB4C4);--line:light-dark(#DDD5C9,#334056);--accent:light-dark(#1A6FA8,#6DB6E8);--gold:light-dark(#B8720E,#E8AC4E);--played:light-dark(#166534,#58B77C);--checked:light-dark(#1A6FA8,#5AA5DA);--bad:light-dark(#B91C1C,#F08080);--on:light-dark(#FFF,#10151F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:22px;margin:36px 0 12px}h3{font-size:17px}
+p{margin:0;max-width:68ch}a{color:var(--accent)}code{font:500 14px/1.45 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button,summary,select{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.in{max-width:1180px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.top{background:#18202E;color:#F7F3ED;padding-block:26px 24px}.top p{color:#C9D0DB;margin-top:10px}
+.strip{display:flex;flex-wrap:wrap;gap:3px;margin-top:20px}
+.strip i,.segs i{display:block;border-radius:2px;border:1.5px solid}
+.strip i{width:13px;height:22px}
+.segs{display:flex;gap:3px;margin-top:10px}.segs i{flex:1;max-width:20px;height:9px}
+i.played{background:var(--played);border-color:var(--played)}i.checked{background:var(--checked);border-color:var(--checked)}i.none{border-color:var(--mute)}i.problem{background:repeating-linear-gradient(45deg,var(--bad) 0 3px,transparent 3px 5px);border-color:var(--bad)}
+.top{--played:#58B77C;--checked:#5AA5DA;--bad:#F08080;--mute:#8E9AAE}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:14px;font-size:15px}.key span{display:flex;align-items:center;gap:7px}.key i{width:13px;height:16px;border-radius:2px;border:1.5px solid;flex:none}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;overflow-x:auto}nav a{flex:none;display:flex;align-items:center;min-height:52px;padding:0 13px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+nav a:first-child{padding-left:0}nav a[aria-current]{color:var(--ink);border-color:var(--gold)}
+main{padding-block:24px 90px}.lead{color:var(--mute);margin:8px 0 18px}
+.map{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}.plan{position:relative}.plan svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.plan h2{font-size:16px;margin:22px 0 8px}.plan h2:first-of-type{margin-top:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.tile{position:relative;z-index:1;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;font-weight:700;font-size:15px;line-height:1.25}
+.tile small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:3px}
+.tile:hover{border-color:var(--accent)}.tile.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tile.sel small{color:inherit}.tile.sel{--played:light-dark(#58B77C,#166534);--checked:light-dark(#5AA5DA,#1A6FA8);--bad:light-dark(#F08080,#B91C1C);--mute:light-dark(#A9B3C2,#566072)}
+.tile.hit{border:2.5px solid var(--gold)}.tile.dim>*{opacity:.5}
+.side{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;align-self:start}
+.side p{margin-top:8px}
+@media(max-width:959px){.side{position:sticky;bottom:8px;z-index:3;max-height:40vh;overflow:auto;padding:14px 16px;box-shadow:0 -6px 24px #0003}nav a{padding-inline:9px}}
+@media(min-width:960px){.map{grid-template-columns:minmax(0,1fr) 330px}.side{position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto}}
+ul{list-style:none;margin:0;padding:0;overflow-wrap:anywhere}.rows>li{border-top:1px solid var(--line);padding:13px 0}.rows>li:last-child{border-bottom:1px solid var(--line)}
+.side .rows>li{padding:9px 0;font-size:15px}.sub{color:var(--mute);font-size:14.5px}
+.proof{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600}.proof i{width:11px;height:14px;border-radius:2px;border:1.5px solid;flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;align-items:center}
+.btn{min-height:44px;padding:0 15px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);font-size:15px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea,input,select{width:100%;border:1.5px solid var(--line);border-radius:6px;background:var(--card);padding:10px 12px}select{min-height:46px}textarea{min-height:74px;resize:vertical;margin-top:8px;display:block}
+label{font-weight:600;font-size:15px}
+.brk{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:14px 16px;margin-top:16px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;font-size:15px;color:var(--accent);list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"+";width:1.1em;font-weight:700}details[open]>summary::before{content:"–"}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips a{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14.5px;overflow-wrap:anywhere}.chips a:hover{border-color:var(--accent)}
+.two{display:grid;gap:0 40px}@media(min-width:800px){.two{grid-template-columns:1fr 1fr}}
+.find{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 0}@media(min-width:640px){.find{grid-template-columns:1fr 220px}}
+.hitrow{display:block;color:inherit;text-decoration:none}.hitrow b{overflow-wrap:anywhere}.hitrow:hover b{color:var(--accent)}
+.off{color:var(--bad);font-weight:600}.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+<h1>Codebase blueprint</h1>
+<p id="sum"></p>
+<div class="strip" id="strip" role="img"></div>
+<div class="key" id="key"></div>
+</div></header>
+<nav aria-label="Views"><div class="in" id="nav"></div></nav>
+<main class="in" id="main" tabindex="-1"></main>
+<script>
+{
+const D="__DATA__";
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s),F=D.features,I=D.items,T=D.tests,byId=Object.fromEntries(F.map(f=>[f.id,f]));
+const PROOF={played:'Played like a user',checked:'Partly checked',none:'Not tested',problem:'Known problem'};
+const KIND={screen:['Screen','What people see.'],file:['App part','A piece of a screen, or logic behind it.'],program:['Program','Runs on the server, by itself or when asked.'],db:['Database function','A step carried out inside the database.'],table:['Table','Where information is kept.'],job:['Timed job','Starts something on a schedule.']};
+const all=F.flatMap(f=>f.promises.map(p=>({...p,f}))),count=k=>all.filter(p=>p.proof===k).length;
+const mark=k=>`<span class="proof"><i class="${k}"></i>${PROOF[k]}</span>`;
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+// links: from, to, how (0 uses, 1 reads, 2 writes, 3 starts)
+const out=I.map(()=>[]),inn=I.map(()=>[]);
+for(let i=0;i<D.links.length;i+=3){const[a,b,h]=D.links.slice(i,i+3);out[a].push([b,h]);inn[b].push([a,h])}
+const slugs=new Map(),slugOf=I.map((x,i)=>{let s=`item-${x.kind}-${x.kind==='file'?x.path.replace(/^src\/|^supabase\/functions\/|\.\w+$/g,''):x.name}`.replace(/[^A-Za-z0-9]+/g,'-').toLowerCase();if(slugs.has(s))s+='-'+i;slugs.set(s,i);return s});
+const chip=i=>`<a href="#${slugOf[i]}">${esc(I[i].name)}</a>`;
+const hits=f=>f.id==='shared'?F.filter(x=>x!==f).map(x=>({to:x.id,why:'Uses these parts.'})):f.affects;
+const needs=f=>F.filter(x=>x.id!=='shared'&&x.affects.some(a=>a.to===f.id)).map(x=>({to:x.id,why:x.affects.find(a=>a.to===f.id).why}));
+
+// notes the reader keeps
+let N={p:{},imp:{},miss:{}};try{N={...N,...JSON.parse(localStorage.getItem('blueprint-notes')||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem('blueprint-notes',JSON.stringify(N))}catch{}nav()};
+const noteCount=()=>Object.values(N.p).filter(x=>x.v||x.n).length+Object.keys(N.imp).length+Object.values(N.miss).filter(Boolean).length;
+const pkey=(f,p)=>f.id+'|'+p.text;
+function notesText(){
+ const L=['Blueprint notes'];
+ for(const f of F){const l=[];let ok=0;
+  if(N.imp[f.id])l.push(`- Importance should be ${N.imp[f.id]} (now ${f.importance})`);
+  for(const p of f.promises){const x=N.p[pkey(f,p)];if(!x)continue;if(x.v==='wrong')l.push(`- WRONG: "${p.text}"${x.n?' '+x.n:''}`);else if(x.v==='ok'){ok++;if(x.n)l.push(`- "${p.text}" ${x.n}`)}}
+  if(N.miss[f.id])l.push(`- Missing: ${N.miss[f.id]}`);
+  if(ok)l.push(ok===f.promises.length?'- All promises right':`- Right: ${ok} of ${f.promises.length}`);
+  if(l.length)L.push('',f.name,...l)}
+ return L.join('\n')}
+
+const VIEWS=[['map','Map'],['gaps','Gaps'],['rules','Rules'],['jobs','Jobs'],['explore','Explore'],['notes','Notes']];
+let sel='points',q='',kind='',shown=40;
+const here=()=>location.hash.slice(1)||'map';
+function nav(){const h=here(),cur=h.startsWith('feature-')?'map':h.startsWith('item-')?'explore':h,n=noteCount();
+ $('#nav').innerHTML=VIEWS.map(([k,t])=>`<a href="#${k}"${k===cur?' aria-current="page"':''}>${t}${k==='notes'&&n?` (${n})`:''}</a>`).join('')}
+
+const V={};
+V.map=()=>`<h2 style="margin-top:0">Pick a feature to see what else it can break</h2><p class="lead">Each small box is one promise to users. The gold outlines are the features that suffer if the chosen one fails.</p>
+<div class="map"><div class="plan" id="plan"><svg aria-hidden="true"></svg>${D.groups.map(g=>`<h2>${esc(g)}</h2><div class="tiles">${F.filter(f=>f.group===g).map(f=>`<button class="tile" data-tile="${f.id}"><span>${esc(f.name)}${f.importance==='high'?'<small>High importance</small>':''}</span><span class="segs">${f.promises.map(p=>`<i class="${p.proof}"></i>`).join('')}</span></button>`).join('')}</div>`).join('')}</div><aside class="side" id="side" aria-live="polite"></aside></div>`;
+function pick(){const f=byId[sel],h=hits(f),set=new Set(h.map(x=>x.to));
+ document.querySelectorAll('.tile').forEach(t=>{const id=t.dataset.tile;t.classList.toggle('sel',id===sel);t.classList.toggle('hit',set.has(id));t.classList.toggle('dim',id!==sel&&!set.has(id));t.setAttribute('aria-pressed',id===sel)});
+ $('#side').innerHTML=`<h3>${esc(f.name)}</h3><p>${esc(f.what)}</p><p class="sub"><b>If it breaks:</b> ${esc(f.ifBreaks)}</p><div class="bar"><a class="btn go" href="#feature-${f.id}">Open feature</a></div><h3 style="margin:20px 0 8px">${h.length?`Also affects ${plural(h.length,'feature')}`:'Affects no other feature'}</h3><ul class="rows">${(f.id==='shared'?[]:h).map(x=>`<li><b>${esc(byId[x.to].name)}</b><div class="sub">${esc(x.why)}</div></li>`).join('')}</ul>${f.id==='shared'?'<p class="sub">Everything uses these parts, so a change here runs every test.</p>':''}`;
+ draw()}
+function draw(){const plan=$('#plan');if(!plan)return;const b=plan.getBoundingClientRect(),at=id=>{const r=plan.querySelector(`[data-tile="${id}"]`).getBoundingClientRect();return[r.left-b.left+r.width/2,r.top-b.top+r.height/2]};
+ const[x,y]=at(sel);plan.querySelector('svg').innerHTML=sel==='shared'?'':hits(byId[sel]).map(h=>{const[u,v]=at(h.to),m=(y+v)/2;return`<path d="M${x} ${y}C${x} ${m} ${u} ${m} ${u} ${v}" fill="none" stroke="var(--gold)" stroke-width="2.5"/>`}).join('')}
+
+const testLine=i=>{const t=T[i];return`<li class="sub"><b>${esc(t.title.replace(/\$\{[^}]*\}/g,'…'))}</b><br>${when(t)} <code>${esc(t.path)}</code></li>`};
+const when=t=>t.path.startsWith('e2e/live/')?'Real sign-in, on the live site after every release.':t.level==='played'?'Real sign-in and a whole round, on every change.':t.level==='screen'?'Uses the screens or programs, on every change.':'Checks the calculation or database step alone, on every change.';
+function promise(f,p){const x=N.p[pkey(f,p)]||{},id=F.indexOf(f)+'-'+f.promises.indexOf(p);
+ return`<li><div><b>${esc(p.text)}</b></div><div class="bar">${mark(p.proof)}${p.issue&&p.proof==='problem'?`<span class="sub">${esc(p.issue)}: ${esc(p.about)}</span>`:''}</div>
+${p.tests.length?`<details><summary>${plural(p.tests.length,'test')} behind it</summary><ul>${p.tests.map(testLine).join('')}</ul></details>`:''}
+<div class="bar"><button class="btn" data-vote="ok" data-p="${id}" aria-pressed="${x.v==='ok'}">Right</button><button class="btn" data-vote="wrong" data-p="${id}" aria-pressed="${x.v==='wrong'}">Wrong</button></div>
+${x.v==='wrong'?`<label for="n${id}" class="sub">What should it say?</label><textarea id="n${id}" data-note="${id}">${esc(x.n)}</textarea>`:''}</li>`}
+const pairs=l=>l.length?`<ul class="rows">${l.map(x=>`<li><a href="#feature-${x.to}"><b>${esc(byId[x.to].name)}</b></a><div class="sub">${esc(x.why)}</div></li>`).join('')}</ul>`:'<p class="sub">None.</p>';
+const ruleRow=(r,f)=>`<li>${esc(r.text)}<div class="sub">${f?`<a href="#feature-${f.id}">${esc(f.name)}</a>`:''}${r.where.length?`${f?' · ':''}Set in ${r.where.map(i=>`<a href="#${slugOf[i]}"><code>${esc(I[i].name)}</code></a>`).join(', ')}`:''}</div></li>`;
+V.feature=f=>{const mine=I.map((x,i)=>i).filter(i=>I[i].feature===f.id);
+ return`<a class="back" href="#map">Back to the map</a><h2 style="font-size:32px;margin-top:4px">${esc(f.name)}</h2><p class="lead">${esc(f.what)}</p>
+<div class="brk"><b>If it breaks</b><p>${esc(f.ifBreaks)}</p></div>
+<div class="bar"><label for="imp">Importance</label><select id="imp" data-imp="${f.id}" style="width:auto">${['high','medium','low'].map(v=>`<option value="${v}"${(N.imp[f.id]||f.importance)===v?' selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></div>
+<h2>What users can count on</h2><p class="sub">Tell me which are right. Your answers stay in this browser until you copy them from Notes.</p>
+<div class="bar"><button class="btn" data-allok="${f.id}">Mark all as right</button></div><ul class="rows" style="margin-top:12px">${f.promises.map(p=>promise(f,p)).join('')}</ul>
+<div style="margin-top:16px"><label for="miss">Anything missing?</label><textarea id="miss" data-miss="${f.id}" placeholder="A promise that should be here">${esc(N.miss[f.id])}</textarea></div>
+${f.rules.length?`<h2>Rules in the code today</h2><ul class="rows">${f.rules.map(r=>ruleRow(r)).join('')}</ul>`:''}
+<div class="two"><div><h2>It affects</h2>${f.id==='shared'?'<p>Every feature.</p>':pairs(hits(f))}</div><div><h2>It depends on</h2>${pairs(needs(f))}</div></div>
+<h2>What it is made of</h2>${Object.keys(KIND).map(k=>{const l=mine.filter(i=>I[i].kind===k);return l.length?`<details><summary>${KIND[k][0]}s: ${l.length}</summary><div class="chips">${l.map(chip).join('')}</div></details>`:''}).join('')||'<p class="sub">Access rules sit on every table, so nothing belongs to this feature alone.</p>'}`};
+
+const words=c=>{const[m,h]=c.split(' '),two=n=>String(n).padStart(2,'0');let x;
+ if(h==='*'||h.startsWith('*/')){const e=h==='*'?'':` every ${h.slice(2)} hours`;if((x=m.match(/^(?:\*|\d+-59)\/(\d+)$/)))return`Every ${x[1]} minutes`;if(m.includes(','))return`Every hour at ${m.split(',').map(v=>':'+two(v)).join(' and ')}`;return e?e.trim().replace(/^e/,'E'):'Every hour'}
+ if((x=m.match(/^(\d+)-(\d+)\/(\d+)$/)))return`Every day, each ${x[3]} minutes from ${two(h)}:${two(x[1])} to ${two(h)}:${two(x[2])} UTC`;
+ return`Every day at ${h.split(',').map(v=>two(v)+':'+two(m)).join(', ')} UTC`};
+const jobAbout=i=>{const t=out[i].map(([b])=>b);return t.length?`Starts ${t.map(b=>`<a href="#${slugOf[b]}"><code>${esc(I[b].name)}</code></a>`).join(', ')}${I[t[0]].about&&I[t[0]].kind==='program'?`. ${esc(I[t[0]].about)}`:''}`:'Cleans up inside the database.'};
+V.jobs=()=>{const j=I.map((x,i)=>i).filter(i=>I[i].kind==='job'),row=i=>`<li><a href="#${slugOf[i]}"><b>${esc(I[i].name)}</b></a><div>${words(I[i].schedule)}</div><div class="sub">${jobAbout(i)}</div></li>`,on=j.filter(i=>I[i].active),off=j.filter(i=>!I[i].active);
+ return`<h2 style="margin-top:0">${on.length} timed jobs run by themselves</h2><p class="lead">Read from the live database on ${esc(D.jobsReadOn)}. UTC is London winter time.</p>${D.groups.map(g=>{const l=on.filter(i=>byId[I[i].feature]?.group===g);return l.length?`<h2>${esc(g)}</h2><ul class="rows">${l.map(row).join('')}</ul>`:''}).join('')}<h2>Switched off</h2><ul class="rows">${off.map(row).join('')}</ul>`};
+V.rules=()=>`<h2 style="margin-top:0">Rules in the code today</h2><p class="lead">What the app really does, not what a document says. Open a source to see who else uses it.</p>${F.filter(f=>f.rules.length).map(f=>`<h2><a href="#feature-${f.id}" style="color:inherit">${esc(f.name)}</a></h2><ul class="rows">${f.rules.map(r=>ruleRow(r)).join('')}</ul>`).join('')}`;
+V.gaps=()=>{const by=k=>all.filter(p=>p.proof==='none'&&p.f.importance===k),grp=l=>F.filter(f=>l.some(p=>p.f===f)).map(f=>`<li><a href="#feature-${f.id}"><b>${esc(f.name)}</b></a>${l.filter(p=>p.f===f).map(p=>`<div>${esc(p.text)}</div>`).join('')}</li>`).join('');
+ return`<h2 style="margin-top:0">What nothing checks yet</h2><p class="lead">The most important first. This is the order for writing new tests.</p>${['high','medium','low'].map(k=>`<h2>${k[0].toUpperCase()+k.slice(1)} importance: ${by(k).length}</h2><ul class="rows">${grp(by(k))}</ul>`).join('')}
+<h2>Known problems: ${count('problem')}</h2><p class="sub">Already in the backlog.</p><ul class="rows">${all.filter(p=>p.proof==='problem').map(p=>`<li><b>${esc(p.text)}</b><div class="sub"><a href="#feature-${p.f.id}">${esc(p.f.name)}</a> · ${esc(p.issue)}: ${esc(p.about)}</div></li>`).join('')}</ul>
+<h2>Tests that prove nothing: ${D.weak.length}</h2><p class="sub">They pass, but would also pass if the feature were broken. They count for no promise.</p><ul class="rows">${D.weak.map(w=>`<li><b>${esc(w.test.split(': ').slice(1).join(': '))}</b><div class="sub">${esc(w.why)} <code>${esc(w.test.split(': ')[0])}</code></div></li>`).join('')}</ul>
+<h2>Largest files</h2><p class="sub">Harder to change safely. To be split once tests protect them.</p><ul class="rows">${I.map((x,i)=>i).filter(i=>I[i].lines).sort((a,b)=>I[b].lines-I[a].lines).slice(0,8).map(i=>`<li><a href="#${slugOf[i]}"><b>${esc(I[i].name)}</b></a> <span class="sub">${I[i].lines.toLocaleString('en')} lines · ${esc(byId[I[i].feature]?.name)}</span></li>`).join('')}</ul>`};
+
+function results(){const w=q.toLowerCase().split(/\s+/).filter(Boolean),r=[];
+ if(w.length&&(!kind||kind==='rule'))F.forEach(f=>{[...f.promises.map(p=>['Promise',p.text]),...f.rules.map(x=>['Rule',x.text])].forEach(([k,t])=>{if(w.every(y=>(t+' '+f.name).toLowerCase().includes(y)))r.push(`<li><a class="hitrow" href="#feature-${f.id}"><b>${esc(t)}</b><div class="sub">${k} · ${esc(f.name)}</div></a></li>`)})});
+ if(kind!=='rule')I.map((x,i)=>i).filter(i=>(!kind||I[i].kind===kind)&&w.every(y=>`${I[i].name} ${I[i].about||''} ${byId[I[i].feature]?.name}`.toLowerCase().includes(y))).sort((a,b)=>w.length?(I[b].name.toLowerCase().includes(w[0])-I[a].name.toLowerCase().includes(w[0])):0).forEach(i=>r.push(`<li><a class="hitrow" href="#${slugOf[i]}"><b>${esc(I[i].name)}</b><div class="sub">${KIND[I[i].kind][0]} · ${esc(byId[I[i].feature]?.name)}</div>${I[i].about?`<div class="sub">${esc(I[i].about)}</div>`:''}</a></li>`));
+ $('#res').innerHTML=`<p class="sub" style="margin-bottom:10px" role="status">${plural(r.length,'result')}</p><ul class="rows">${r.slice(0,shown).join('')}</ul>${r.length>shown?'<div class="bar"><button class="btn" id="more">Show more</button></div>':''}`}
+V.explore=()=>`<h2 style="margin-top:0">Explore everything</h2><p class="lead">${kindLine()}</p><div class="find"><div><label for="q">Search</label><input id="q" type="search" value="${esc(q)}" placeholder="captain, coins, transfer…" autocomplete="off"></div><div><label for="kind">Show</label><select id="kind"><option value="">Everything</option><option value="rule"${kind==='rule'?' selected':''}>Promises and rules</option>${Object.entries(KIND).map(([k,[n]])=>`<option value="${k}"${kind===k?' selected':''}>${n}s</option>`).join('')}</select></div></div><div id="res"></div>`;
+const kindLine=()=>kind&&KIND[kind]?`${KIND[kind][0]}: ${KIND[kind][1].toLowerCase()}`:'Search any screen, program, database function, table, job, promise or rule.';
+
+function radius(i){const seen=new Set([i]),todo=[i];while(todo.length)for(const[a,h]of inn[todo.pop()])if((h===0||h===3)&&!seen.has(a)){seen.add(a);todo.push(a)}seen.delete(i);
+ const maybe=new Set();if(I[i].kind==='table')inn[i].forEach(([a,h])=>h!==3&&maybe.add(a));out[i].forEach(([t,h])=>h===2&&inn[t].forEach(([a,g])=>g===1&&a!==i&&maybe.add(a)));
+ seen.forEach(x=>maybe.delete(x));const feats=s=>[...new Set([...s].map(x=>I[x].feature).filter(Boolean))].filter(x=>x!=='shared');
+ return{sure:[...seen],feats:feats([i,...seen]),maybe:feats(maybe)}}
+const links=(title,l,none)=>l.length?`<h2>${title}</h2>${l.length>14?`<details><summary>Show all ${l.length}</summary>`:''}<div class="chips">${l.map(chip).join('')}</div>${l.length>14?'</details>':''}`:none?`<h2>${title}</h2><p class="sub">${none}</p>`:'';
+V.item=i=>{const x=I[i],f=byId[x.feature],r=radius(i),o=h=>out[i].filter(l=>h.includes(l[1])).map(l=>l[0]),n=h=>inn[i].filter(l=>h.includes(l[1])).map(l=>l[0]),scr=r.sure.filter(k=>I[k].kind==='screen'),maybe=r.maybe.filter(k=>!r.feats.includes(k)),names=l=>l.map(k=>`<a href="#feature-${k}">${esc(byId[k].name)}</a>`).join(', ');
+ return`<a class="back" href="#explore">Back to search</a><h2 style="font-size:28px;margin-top:4px;overflow-wrap:anywhere">${esc(x.name)}</h2><p class="lead">${KIND[x.kind][0]} in <a href="#feature-${f?.id}">${esc(f?.name)}</a>. ${KIND[x.kind][1]}</p>${x.about?`<p>${esc(x.about)}</p>`:''}${x.schedule?`<p>${words(x.schedule)}${x.active?'':' <span class="off">Switched off</span>'}</p>`:''}
+${x.path?`<p class="sub" style="margin-top:8px"><a href="https://github.com/SMTCB/WCFantasyFootball/blob/main/${esc(x.path)}" target="_blank" rel="noopener"><code>${esc(x.path)}</code></a> · ${x.lines.toLocaleString('en')} lines</p>`:''}
+<div class="brk"><b>If this changes</b><p>Test for sure: ${x.feature==='shared'?'every feature':names(r.feats)}.${scr.length?` It is part of ${plural(scr.length,'screen')}.`:''}</p>${maybe.length?`<p>${x.kind==='table'?'Also works with this table':'Possibly also'}: ${names(maybe)}. ${x.kind==='table'?'':'They read information this writes.'}</p>`:''}</div>
+${x.kind==='table'?links('Written by',n([2]),'Nothing in the code writes here.')+links('Read by',n([1]))+links('A change here starts',o([3])):links('Used by',n([0]),x.kind==='job'||x.kind==='screen'?'':'Nothing in the code uses this by name.')+links('Started by',n([3]))+links(x.kind==='job'?'Starts':'Uses',o([0,3]))+links('Writes to',o([2]))+links('Reads from',o([1]))}${links('On these screens',scr)}`};
+V.notes=()=>{const n=noteCount();return`<h2 style="margin-top:0">Your notes</h2>${n?`<p class="lead">Copy this and paste it in our chat. I will update the blueprint.</p><div class="bar"><button class="btn go" id="copy">Copy my notes</button><button class="btn" id="wipe">Clear all notes</button><span id="said" role="status" class="sub"></span></div><textarea id="txt" readonly style="min-height:320px;margin-top:14px" aria-label="Your notes">${esc(notesText())}</textarea>`:'<p class="lead">Nothing yet. Open a feature, mark its promises as right or wrong, and they are collected here.</p><div class="bar"><a class="btn go" href="#feature-points">Start with Football points</a></div>'}`};
+
+function show(keep){const h=here(),m=$('#main'),y=scrollY;nav();
+ if(h.startsWith('feature-')&&byId[h.slice(8)]){sel=h.slice(8);m.innerHTML=V.feature(byId[sel])}
+ else if(slugs.has(h))m.innerHTML=V.item(slugs.get(h));
+ else{const k=VIEWS.some(v=>v[0]===h)?h:'map';m.innerHTML=V[k]();if(k==='map')pick();if(k==='explore')results()}
+ if(keep)scrollTo(0,y)}
+const promiseOf=id=>{const[a,b]=id.split('-');return[F[a],F[a].promises[b]]};
+addEventListener('hashchange',()=>{show();const n=$('nav');if(scrollY>n.offsetTop||here()!=='map')scrollTo(0,$('.top').offsetHeight)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tile){sel=d.tile;pick();$('#side').scrollTop=0}
+ else if(d.vote){const k=pkey(...promiseOf(d.p)),x=N.p[k]||{};x.v=x.v===d.vote?'':d.vote;N.p[k]=x;if(!x.v&&!x.n)delete N.p[k];save();show(true);document.querySelector(`[data-p="${d.p}"][data-vote="${d.vote}"]`)?.focus({preventScroll:true})}
+ else if(d.allok){const f=byId[d.allok];f.promises.forEach(p=>{const k=pkey(f,p);if(N.p[k]?.v!=='wrong')N.p[k]={...N.p[k],v:'ok'}});save();show(true)}
+ else if(b.id==='more'){shown+=40;results()}
+ else if(b.id==='wipe'){if(b.dataset.sure){N={p:{},imp:{},miss:{}};save();show()}else{b.dataset.sure=1;b.textContent='Press again to clear'}}
+ else if(b.id==='copy'){const say=t=>{$('#said').textContent=t};navigator.clipboard?.writeText(notesText()).then(()=>say('Copied.')).catch(()=>{$('#txt').select();say('Select the text and copy it.')})??say('Select the text and copy it.')}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(t.id==='q'){q=t.value;shown=40;results()}
+ else if(t.id==='kind'){kind=t.value;shown=40;show(true);$('#kind').focus({preventScroll:true})}
+ else if(d.note){const k=pkey(...promiseOf(d.note));N.p[k]={...N.p[k],n:t.value.trim()};save()}
+ else if(d.miss){if(t.value.trim())N.miss[d.miss]=t.value.trim();else delete N.miss[d.miss];save()}
+ else if(d.imp){if(t.value===byId[d.imp].importance)delete N.imp[d.imp];else N.imp[d.imp]=t.value;save()}});
+$('#sum').textContent=`The app makes ${all.length} promises to its users, in ${F.length} features. ${count('none')} of them have no test. Made from the code on ${D.madeOn}.`;
+$('#strip').innerHTML=F.flatMap(f=>f.promises.map(p=>`<i class="${p.proof}" title="${esc(f.name)}: ${esc(p.text)}"></i>`)).join('');
+$('#strip').setAttribute('aria-label',Object.keys(PROOF).map(k=>`${count(k)} ${PROOF[k].toLowerCase()}`).join(', '));
+$('#key').innerHTML=Object.keys(PROOF).map(k=>`<span><i class="${k}"></i><b>${count(k)}</b> ${PROOF[k].toLowerCase()}</span>`).join('');
+show();const resized=new ResizeObserver(draw);resized.observe($('#main'));document.fonts?.ready.then(draw);
+}
+</script>
+</body>
+</html>
