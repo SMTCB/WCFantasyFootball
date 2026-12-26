@@ -271,6 +271,7 @@ Always create a new file — never modify existing migrations.
 | 345 | `345_atp_finals_knockout_order.sql` | `submit_atp_finals_knockout_picks`: the semi-finals can be picked before the final's players are known. |
 | 346 | `346_seasons_after_2026.sql` | `current_season(sport)`; F1 and tennis groups play the season of their year, no default says 2026. |
 | 347 | `347_ace_cards_on_joining.sql` | Trigger on `player_box_members`: joining a tennis group gives the four Ace Cards of its season, and the people already in one get theirs. |
+| 348 | `348_my_data_admin_alerts_seasons.sql` | `export_user_data` rewritten (every table with a person's data), `get_admin_alerts` (what the app admin is told), `tournaments.provider_tournament_id` (each season its own tournament). |
 
 **Next migration**: `344_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 
