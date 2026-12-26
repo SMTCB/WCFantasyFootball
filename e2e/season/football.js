@@ -121,11 +121,6 @@ export async function makeDraftLeague(name, owner, others) {
   return league;
 }
 
-// The draft itself is checked elsewhere. Here only its last step matters: the lists have been used.
-export async function draftRuns(leagueId) {
-  await must('draft', db.from('draft_submissions').update({ status: 'processed' }).eq('league_id', leagueId));
-}
-
 // A league where the admin has set one bet, open for an hour. A team is needed to bet, players are not.
 export async function makeBetLeague(name, owner, other, title) {
   const [admin, member] = await Promise.all([owner, other].map(signedIn));

@@ -247,10 +247,10 @@
         {"text": "I can rank as many players as the league allows, whatever their position or price.", "tests": ["draft-allocation-e2e: draft screen loads with 30-slot", "draft-list: draft list: no position caps"]},
         {"text": "My list is saved while I build it.", "tests": ["draft: a draft list is saved"]},
         {"text": "I am told when my list could not be saved.", "tests": [], "issue": "DRAFT-SAVE-1"},
-        {"text": "After the draft no player belongs to two managers.", "tests": ["draft-allocation-e2e: overlap players are awarded", "autofill-draft-classic: 2.5 Allocations"]},
+        {"text": "After the draft no player belongs to two managers.", "tests": ["draft: Ana runs the draft", "draft-allocation-e2e: overlap players are awarded", "autofill-draft-classic: 2.5 Allocations"]},
         {"text": "Nobody gets more than 15 players, breaks position limits or goes over budget.", "tests": ["draft-allocation-e2e: allocation assigns", "snakeDraft: skips a target the user cannot afford"]},
         {"text": "Picking order turns around each round, so it is fair.", "tests": ["snakeDraft: alternates pick direction"]},
-        {"text": "The new players show in my squad.", "tests": ["draft-allocation-e2e: squads table is updated"]},
+        {"text": "The new players show in my squad.", "tests": ["draft: each of them finds", "draft-allocation-e2e: squads table is updated"]},
         {"text": "Between rounds, a wishlist run gives each released player to one manager only.", "tests": ["snakeDraft: grants a released player", "wishlistDraft: claims a scheduled window"]},
         {"text": "Other managers cannot see my list before the draft runs.", "tests": ["draft: the league admin sees that Ben sent", "private-lists: a ${what} is only mine"]},
         {"text": "The league admin sees who has sent a list, but not what is on it.", "tests": ["draft: the league admin sees that Ben sent", "private-lists: members can see who sent"]}
