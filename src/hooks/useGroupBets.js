@@ -125,11 +125,17 @@ export function useGroupBets(userId, circleId = null) {
   // answer data. A future get_bet_detail(p_bet_id) RPC could replace these direct
   // table reads; not implemented here (UI-only pass, RLS already scopes the rows).
   async function fetchParticipants(betId) {
-    return supabase.from('p2p_bet_participants').select('*').eq('bet_id', betId);
+    const { data, error: err } = await supabase.from('p2p_bet_participants').select('user_id').match({ bet_id: betId, status: 'joined' });
+    if (err || !data?.length) return { data, error: err };
+    const { data: people } = await supabase.from('users').select('id, username').in('id', data.map(p => p.user_id));
+    return { data: data.map(p => ({ ...p, username: people?.find(u => u.id === p.user_id)?.username })), error: null };
   }
 
   async function fetchAnswers(betId) {
-    return supabase.from('p2p_bet_participant_answers').select('*').eq('bet_id', betId);
+    // A typed answer is kept with the person, picked options in a table of their own.
+    const { data, error: err } = await supabase.from('p2p_bet_participants')
+      .select('user_id, answer_text, p2p_bet_participant_answers(option_id)').eq('bet_id', betId);
+    return { data: data?.map(({ p2p_bet_participant_answers: picked, ...a }) => ({ ...a, option_ids: (picked ?? []).map(o => o.option_id) })), error: err };
   }
 
   return {

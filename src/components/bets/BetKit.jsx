@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import Button from '../Button';
 import { Icon } from '../UiIcons';
 import Card from '../ui/Card';
+import { toLocalInput } from '../../lib/wishlistDraft';
 // Re-exported for ChallengeScreen, which reaches UiIcons through this file and so
 // must not import it directly (Rolldown TDZ rule, CLAUDE.md).
 export { Icon };
@@ -678,17 +679,9 @@ export function CreateGroupBetModal({
   });
   const [targetIds, setTargetIds]         = useState(initialTargetIds ?? []);
   const [stakeCoins, setStakeCoins]       = useState(initialStakeCoins ?? 100);
-  const [startsAt, setStartsAt]           = useState(() => {
-    const d = new Date(Date.now() + 5 * 60000);
-    d.setSeconds(0, 0);
-    return d.toISOString().slice(0, 16);
-  });
+  const [startsAt, setStartsAt]           = useState(() => toLocalInput(Date.now() + 5 * 60000));
   const [noEnd, setNoEnd]                 = useState(false);
-  const [endsAt, setEndsAt]               = useState(() => {
-    const d = new Date(Date.now() + 24 * 60 * 60000);
-    d.setSeconds(0, 0);
-    return d.toISOString().slice(0, 16);
-  });
+  const [endsAt, setEndsAt]               = useState(() => toLocalInput(Date.now() + 24 * 60 * 60000));
   const [submitting, setSubmitting]       = useState(false);
   const [error, setError]                 = useState(null);
   // The quick sentence covers who/how much/what; everything else hides until asked for.
@@ -1023,7 +1016,7 @@ export function SubmitAnswerModal({ bet, onClose, onSubmit, fetchAnswers, userId
       const mine = data.find(a => a.user_id === userId);
       if (!mine) return;
       if (mine.answer_text) setAnswerText(mine.answer_text);
-      if (mine.option_id) setOptionIds([mine.option_id]);
+      if (mine.option_ids.length) setOptionIds(mine.option_ids);
     })();
     return () => { cancelled = true; };
   }, [bet.id, fetchAnswers, userId]);
@@ -1596,6 +1589,7 @@ export function PickerRow({ selected, onClick, children }) {
   return (
     <button
       type="button"
+      aria-pressed={!!selected}
       onClick={onClick}
       style={{
         display: 'flex', alignItems: 'center', gap: 10, width: '100%',

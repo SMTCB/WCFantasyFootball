@@ -364,6 +364,15 @@ export async function tournamentIsOver(league_id) {
   await must('tournament', db.from('tournaments').upsert({ forza_id: 'TEST_over', name: 'TEST_over', slug: 'test-over' }, { onConflict: 'forza_id' }));
   await must('league', db.from('leagues').update({ tournament_id: 'TEST_over' }).eq('id', league_id));
 }
+/** Everybody can make five bets a day. Those made so far were yesterday's. */
+export async function aNewBettingDay() {
+  for (const table of ['p2p_bets', 'p2p_challenges']) await must(table, db.from(table).update({ created_at: inHours(-25) }).gt('created_at', inHours(-24)));
+}
+/** Nobody decided a disputed duel in time; then the nightly job ends it. */
+export async function disputeTimeIsUp(question) {
+  await must('duel', db.from('p2p_challenges').update({ dispute_deadline: inHours(-1) }).eq('question', question));
+  await must('nightly job', db.rpc('auto_void_stale_disputes'));
+}
 export const betTimeIsUp = question => must('bet', db.from('p2p_bets').update({ starts_at: inHours(-2), ends_at: inHours(-1) }).eq('question', question));
 
 /**
