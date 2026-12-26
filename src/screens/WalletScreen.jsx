@@ -202,7 +202,7 @@ export default function WalletScreen() {
                     </span>
                   </div>
                   <span className="num" style={{ fontSize: 'var(--fs-body)', fontWeight: 700, color: isCredit ? 'var(--pos)' : 'var(--neg)' }}>
-                    {isCredit ? '+' : '-'}{tx.amount.toLocaleString()}
+                    {isCredit ? '+' : '−'}{Math.abs(tx.amount).toLocaleString()}
                   </span>
                 </div>
               );

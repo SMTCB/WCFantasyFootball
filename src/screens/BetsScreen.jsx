@@ -354,7 +354,7 @@ function CoinsCard({ wallet, onHistory }) {
             return (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--rule)', fontSize: 'var(--fs-label)' }}>
                 <span style={{ color: 'var(--text2)' }}>{meta.label} <span style={{ color: 'var(--mute)' }}>· {timeAgo(tx.created_at)}</span></span>
-                <span className="num" style={{ fontWeight: 700, color: credit ? 'var(--pos)' : 'var(--neg)' }}>{credit ? '+' : '-'}{tx.amount}</span>
+                <span className="num" style={{ fontWeight: 700, color: credit ? 'var(--pos)' : 'var(--neg)' }}>{credit ? '+' : '−'}{Math.abs(tx.amount)}</span>
               </div>
             );
           })}
