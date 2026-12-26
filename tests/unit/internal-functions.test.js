@@ -3,7 +3,7 @@
  *
  * They run with the owner's rights and believe their arguments, so a person,
  * signed in or not, must never reach them. This reads the permissions; the calls
- * themselves are tried in e2e/season/coins.spec.js. (Trying one here, as an
+ * themselves are tried in e2e/season/free-coins.spec.js. (Trying one here, as an
  * administrator posing as a visitor, crashes the local database image.)
  */
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';

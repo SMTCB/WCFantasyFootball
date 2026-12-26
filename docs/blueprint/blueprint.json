@@ -595,14 +595,14 @@
       "db": ["credit_coins", "debit_coins_to_escrow", "release_escrow", "admin_grant_coins", "get_my_wallet", "get_coin_economy_stats", "guard_coin_columns", "_create_user_wallet"],
       "tables": ["coin_wallets", "coin_transactions", "coin_packs"],
       "jobs": [],
-      "tests": ["coins", "wallet-screen"],
+      "tests": ["coins", "wallet-screen", "free-coins"],
       "promises": [
-        {"text": "A new person starts with 500 coins.", "tests": []},
+        {"text": "A new person starts with 500 coins.", "tests": ["free-coins: a new person starts"]},
         {"text": "I cannot stake more than I have.", "tests": ["coins: debit_coins_to_escrow rejects"]},
         {"text": "Staked coins are set aside, then paid or returned.", "tests": ["season: a bet is offered", "coins: debit_coins_to_escrow moves", "coins: release_escrow moves"]},
         {"text": "Coins can never be turned into money.", "tests": ["coins: no cash_out, withdraw", "coins: coin_transactions CHECK constraint rejects a cash_out"]},
         {"text": "My balance always equals the sum of my history.", "tests": []},
-        {"text": "Nobody can change their own balance from outside the app.", "tests": []},
+        {"text": "Nobody can change their own balance, or anyone else's, from outside the app.", "tests": ["free-coins: a member cannot", "free-coins: a visitor cannot", "internal-functions: no person can call one"]},
         {"text": "The wallet shows the real balance and history.", "tests": ["wallet-screen: 1.1 loads"]}
       ],
       "rules": [
@@ -740,11 +740,13 @@
       "db": ["guard_users_privilege_columns"],
       "tables": [],
       "jobs": [],
+      "tests": ["internal-functions"],
       "promises": [
         {"text": "Nobody can change another person's team, captain or picks.", "tests": []},
         {"text": "Only members can read a Clubhouse's messages and bets.", "tests": []},
         {"text": "Only I can see my wallet and notices.", "tests": []},
         {"text": "Nobody can make themselves admin.", "tests": []},
+        {"text": "Steps only the server takes, like paying coins or closing an auction, cannot be started from outside.", "tests": ["internal-functions: no person can call one", "internal-functions: no other function"]},
         {"text": "Transfers need a signed-in person.", "tests": ["draft-allocation-e2e: process-transfer endpoint requires auth"]},
         {"text": "Normal use never runs into a refused database call.", "tests": ["season: nothing crashed", "round: nothing crashed"]}
       ],
