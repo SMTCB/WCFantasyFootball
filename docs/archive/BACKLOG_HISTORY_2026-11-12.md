@@ -6974,5 +6974,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **BET-DEADLINE-1 (2026-12-26, `round.spec.js`):** a bet on a whole round has its own dates for the matches and for the picks, filled in from the next round. Picks must close before the first match.
 - **TEN-LOCK-1 (2026-12-26, migration 338, `tennis-lock.test.js`, `tennis-screens`):** tennis squads and the group picks of the ATP Finals lock when the countdown ends, not only when an admin starts the tournament.
 - **REALTIME-1 (2026-12-26, migration 339, `useLiveUpdates`, `updates.spec.js`):** notices, bets, trades, coins and the league table update by themselves. Screens refresh quietly, several changes together give one refresh, and a screen waits for the sign-in before it listens. A member's total is only written when it changes.
+- **LEAGUE-CAP-1 (2026-12-26, migration 340, `league-size.test.js`, `leagueInviteCard.test.jsx`):** a football league takes 20 people (owner decision), and its own `max_members` decides in the join function and on the invite card. Two people who join at the same moment wait for each other, so the last place goes once.
 
 Last Updated: 2026-12-26
