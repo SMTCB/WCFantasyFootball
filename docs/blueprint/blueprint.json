@@ -127,7 +127,7 @@
       "ifBreaks": "Managers cannot set their team before the deadline, or their choices are lost.",
       "code": ["screens/SquadScreen", "components/PitchView", "components/MobilePitchField", "components/PlayerCard", "components/PlayerRow", "components/PositionChip", "components/CaptainPill", "components/AvailabilityBadge", "components/FormStrip", "components/PlayerStatsPanel", "components/player/*", "components/squad/PlayerActionSheet", "lib/formations", "lib/pitchLayout", "lib/players", "lib/projections", "lib/intelligence", "hooks/usePlayerStats", "hooks/usePlayerFullStats", "hooks/usePlayerCards", "hooks/useAvailabilityFlag"],
       "programs": [],
-      "db": ["set_lineup", "set_captain", "sanitize_starting_xi", "lock_lineups_for_fixture", "guard_squad_protected_columns", "snapshot_squads_for_matchday", "trg_fn_snapshot_squads_on_kickoff", "sync_squad_matchdays", "get_snapshot_bench", "_log_squad_event", "preserve_manual_matchday_id"],
+      "db": ["set_lineup", "set_captain", "sanitize_starting_xi", "lock_lineups_for_fixture", "guard_squad_protected_columns", "snapshot_squads_for_matchday", "keep_team_of_finished_round", "trg_fn_snapshot_squads_on_kickoff", "sync_squad_matchdays", "get_snapshot_bench", "_log_squad_event", "preserve_manual_matchday_id"],
       "tables": ["squads", "squad_matchday_snapshots", "squad_events", "player_availability_flags", "projection_snapshots"],
       "jobs": ["sync-squad-matchdays"],
       "tests": ["lineup", "own-team", "formations", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
@@ -139,7 +139,7 @@
         {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player"]},
         {"text": "A player taken off during their match cannot come back that round.", "tests": ["lineup: locks a player subbed out"]},
         {"text": "Only valid formations are accepted.", "tests": ["formations: accepts a normal 4-4-2", "formations: rejects a second goalkeeper"]},
-        {"text": "The team I had at kick-off is the one that is scored, whatever I change afterwards.", "tests": []},
+        {"text": "The team and captain I had when the round ended are the ones that are scored, substitutions included, whatever I pick for the next round.", "tests": ["round: after the last match", "round: a player whose match is still to come"]},
         {"text": "Injured or suspended players are marked.", "tests": []}
       ],
       "rules": [

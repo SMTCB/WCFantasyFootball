@@ -598,8 +598,9 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
   );
 
   // v30: load squad_matchday_snapshots for this round.
-  // These are written at fixture kickoff (before any transfer window re-opens) and are
-  // immutable (ON CONFLICT DO NOTHING). They are the most reliable source for baseXI
+  // These are written at the round's first kickoff and renewed when the squad leaves the
+  // round (migration 333), so they hold the team as it played, substitutions included.
+  // They are the most reliable source for baseXI and captain once the squad has moved on,
   // and take priority over the live_xi in points_breakdown.
   // Key: `${league_id}:${user_id}` — matches the mgrKey used per squad below.
   const snapshotMap = {};
@@ -691,6 +692,8 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
     // v32: each branch is formation-validated and repaired with pickValidStarters — a snapshot
     // or frozen breakdown can itself predate this guard and carry a bad (0/2+ GK) XI.
     const snapshot = snapshotMap[mgrKey];
+    // Once the squad has moved on, squad.captain_id is already the pick for the next round.
+    const captainId = (squadAdvanced && snapshot?.captain_id) || squad.captain_id;
     let baseXI;
     if (squadAdvanced && snapshot?.starting_xi?.length) {
       baseXI = isValidFormation(snapshot.starting_xi, posLookup)
@@ -739,11 +742,11 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
     // amplify a loss); if no starter scored positive, no captain bonus applies this round.
     // Max Cap chip: the manager's own captain pick is ignored (see scoring-logic.js).
     const { effectiveCaptainId, moved: captainMoved } = resolveEffectiveCaptain({
-      captainId: squad.captain_id, pitchPlayers, roundPoints: fullRoundLookup, isMaxCap,
+      captainId, pitchPlayers, roundPoints: fullRoundLookup, isMaxCap,
     });
     if (captainMoved) {
       logError('warning', 'Captain not in XI; bonus moved to highest positive starter (if any)', {
-        fixture_id, squad_id: squad.id, captain_id: squad.captain_id, effective_captain_id: effectiveCaptainId,
+        fixture_id, squad_id: squad.id, captain_id: captainId, effective_captain_id: effectiveCaptainId,
       }); // fire-and-forget
       // TDD-07: notify manager so they know the reallocation happened
       supabase.from('league_notifications').insert({
@@ -848,7 +851,7 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
 
     if (roundComplete) {
       breakdown.base_xi = baseXI;
-      breakdown.base_captain_id = squad.captain_id;
+      breakdown.base_captain_id = captainId;
       breakdown.effective_xi = pitchPlayers;
       breakdown.bench_players = benchPlayers;
       breakdown.effective_captain_id = effectiveCaptainId;
@@ -859,7 +862,7 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
       if (autoSubs.length) breakdown.auto_subs = autoSubs;
       else delete breakdown.auto_subs;
 
-      if (effectiveCaptainId !== squad.captain_id) breakdown.captain_reassigned = true;
+      if (effectiveCaptainId !== captainId) breakdown.captain_reassigned = true;
       else delete breakdown.captain_reassigned;
     }
 

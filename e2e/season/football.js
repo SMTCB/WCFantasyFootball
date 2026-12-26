@@ -55,6 +55,18 @@ export async function settleRound() {
   await score(MATCHES[0]);
 }
 
+// Within half an hour of the last whistle a timed job moves every team on to the next round,
+// long before the round just played is settled.
+export async function nextRoundOpens() {
+  const next = ROUND + 1;
+  await must('matches', db.from('fixtures').upsert({
+    id: 'round-next', forza_match_id: 'round-next', home_team: 'Seed FC A', away_team: 'Seed FC C', home_team_forza_id: 'team-A', away_team_forza_id: 'team-C',
+    competition: 'Seed EPL', tournament_id: TOURNAMENT, matchday_id: `${TOURNAMENT}-r${next}`, round_number: next, kickoff_at: inHours(170), status: 'scheduled',
+  }));
+  await must('deadline', db.from('matchday_deadlines').upsert({ matchday_id: `${TOURNAMENT}-r${next}`, tournament_id: TOURNAMENT, deadline_at: inHours(168) }, { onConflict: 'matchday_id' }));
+  await must('teams move on', db.rpc('sync_squad_matchdays'));
+}
+
 async function score(match) {
   const answer = await fetch(`${url}/functions/v1/calculate-scores`, {
     method: 'POST',
@@ -169,3 +181,12 @@ export async function makePrivateClubhouse(name, owner, other) {
 }
 /** What is really stored, whoever may see it. */
 export const stored = (what, table, column, value) => must(what, db.from(table).select('*').eq(column, value).single());
+
+/** The numbers of the players in someone's line-up in TEST_League, as stored. */
+export async function lineUp(name) {
+  const { id } = await signedIn(name);
+  const [league] = await must('league', db.from('leagues').select('id').eq('name', 'TEST_League'));
+  const { starting_xi } = await must('team', db.from('squads').select('starting_xi').match({ user_id: id, league_id: league.id }).single());
+  const players = await must('players', db.from('players').select('name').in('id', starting_xi));
+  return players.map(p => Number(p.name.match(/\d+$/)[0]));
+}

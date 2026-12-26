@@ -82,6 +82,7 @@ const PENDING_MIGRATIONS = [
   '330_picks_close_at_the_deadline.sql',
   '331_internal_functions_are_internal.sql',
   '332_own_team_follows_the_rules.sql',
+  '333_the_team_that_played_is_the_one_scored.sql',
 ];
 
 async function applyPendingMigrations(client) {
