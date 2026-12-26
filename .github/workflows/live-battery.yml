@@ -2,7 +2,7 @@ name: Live battery
 
 # Plays a small season as two TEST_ people on the site Vercel has just built: every branch
 # preview, and the live app after a release. See docs/testing/LIVE_BATTERY.md.
-# GitHub only starts this from the copy of the file that is on main.
+# Until the TEST_PEOPLE_PASSWORD secret exists the battery shows as skipped, not passed.
 on:
   deployment_status:
   workflow_dispatch:
@@ -21,11 +21,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  play:
-    name: Play a season
+  ready:
+    name: Is the battery set up?
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.deployment_status.state == 'success' && github.event.deployment.creator.login == 'vercel[bot]')
+    runs-on: ubuntu-latest
+    outputs:
+      password: ${{ steps.look.outputs.password }}
+    steps:
+      - id: look
+        env:
+          HAS_PASSWORD: ${{ secrets.TEST_PEOPLE_PASSWORD != '' }}
+        run: |
+          echo "password=$HAS_PASSWORD" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_PASSWORD" != true ]; then
+            echo "::warning::The live battery did NOT run: the TEST_PEOPLE_PASSWORD secret is missing. See docs/testing/LIVE_BATTERY.md."
+          fi
+
+  play:
+    name: Play a season
+    needs: ready
+    if: needs.ready.outputs.password == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -49,7 +66,7 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chrome
 
       - name: Play
         run: npm run test:live

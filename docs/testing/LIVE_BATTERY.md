@@ -18,7 +18,7 @@ Not covered yet: match scoring, draft leagues, F1, tennis, sign-up.
 
 ## Where it runs
 
-`.github/workflows/live-battery.yml` runs it on every preview Vercel builds, and on the live app after each release. It can also be started by hand from the Actions tab. By hand from a terminal:
+`.github/workflows/live-battery.yml` runs it on every preview Vercel builds, and on the live app after each release. It can also be started by hand from the Actions tab. Until the password secret exists it shows as skipped, with a warning. By hand from a terminal:
 
 ```bash
 LIVE_URL=https://... TEST_PEOPLE_PASSWORD=... npm run test:live
