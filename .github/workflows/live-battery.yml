@@ -43,7 +43,7 @@ jobs:
     name: Play a season
     needs: ready
     if: needs.ready.outputs.password == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright does not support ubuntu-26.04 yet, as in ci.yml
     timeout-minutes: 15
     env:
       LIVE_URL: >-
@@ -66,7 +66,7 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npx playwright install --with-deps chrome
+      - run: npx playwright install --with-deps chromium
 
       - name: Play
         run: npm run test:live

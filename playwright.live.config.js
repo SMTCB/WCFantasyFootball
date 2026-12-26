@@ -15,8 +15,6 @@ export default defineConfig({
   outputDir: 'live-results',
   use: {
     baseURL: process.env.LIVE_URL,
-    // Real Chrome, as in ci.yml: this Playwright has no Chromium build for the newest Ubuntu runners.
-    channel: process.env.CI ? 'chrome' : undefined,
     actionTimeout: 15_000,
     // The repo is public and a trace holds sign-in tokens, so screenshots only.
     trace: 'off',
