@@ -6,7 +6,7 @@
 //   two saves 1, yellow card -1, red card -3. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { deadlinePasses, fullTime, kickOff, leaguePath, lineUp, nextRoundOpens, putRoundOnTheCalendar, report, settleRound, signedIn } from './football.js';
+import { deadlinePasses, fullTime, kickOff, leaguePath, lineUp, nextRoundOpens, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, signedIn } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -124,6 +124,58 @@ test('an extra transfer shows what it costs before it is confirmed', async () =>
   await expect(ben.page.getByText('Transfers confirmed: 2 changes.')).toBeVisible({ timeout: 30_000 });
 });
 
+test('nobody gets a sixteenth player or a third goalkeeper, even around the app', async () => {
+  const { client, id } = await signedIn('TEST_Ana');
+  const league_id = league.split('/').pop();
+  const team = async () => (await client.from('squads').select('players, starting_xi').match({ user_id: id, league_id }).single()).data;
+  const transfer = async (action, player_id) => {
+    const { data, error } = await client.functions.invoke('process-transfer', { body: { action, player_id, league_id } });
+    return error ? (await error.context.json()).error : data.ok;
+  };
+  const before = await team();
+  expect(before.players).toHaveLength(15);
+  const { data: others } = await client.from('players').select('id, position').eq('tournament_id', '426').lt('price', 6)
+    .like('name', 'Seed EPL Player %').not('id', 'in', `(${before.players.join()})`);
+  const { data: bench } = await client.from('players').select('id').neq('position', 'GK')
+    .in('id', before.players.filter(p => !before.starting_xi.includes(p))).limit(1).single();
+
+  expect(await transfer('buy', others.find(p => p.position !== 'GK').id)).toMatch(/full/i);
+  expect(await transfer('sell', bench.id)).toBe(true);
+  expect(await transfer('buy', others.find(p => p.position === 'GK').id)).toMatch(/maximum GK/i);
+  expect(await transfer('buy', bench.id)).toBe(true);
+  expect((await team()).players.toSorted()).toEqual(before.players.toSorted());
+});
+
+// The chips open from a pill on the team page. Every change asks for a second tap.
+async function openChips(p) {
+  await open(p, 'My team');
+  await p.page.getByRole('button', { name: /^Triple Captain chip/ }).filter({ visible: true }).click();
+}
+const chip = (p, name) => p.page.getByLabel(new RegExp(`^${name} — `)).filter({ visible: true });
+async function playChip(p, name, button, confirm) {
+  await chip(p, name).getByRole('button', { name: button }).click();
+  await p.page.getByRole('button', { name: confirm, exact: true }).click();
+}
+
+test('a chip can be played, taken back before the deadline and kept for later', async () => {
+  await openChips(ana);
+  await playChip(ana, 'Max Cap', /^Activate/, 'Activate');
+  await expect(ana.page.getByLabel('Max Cap — active')).toBeVisible();
+  await expect(ana.page.getByLabel('Triple Captain — blocked')).toBeVisible(); // one captain chip a round
+  await playChip(ana, 'Max Cap', 'Deactivate', 'Switch off');
+  await expect(ana.page.getByLabel('Max Cap — available')).toBeVisible();
+  await playChip(ana, 'Triple Captain', /^Activate/, 'Activate');
+  await expect(ana.page.getByLabel('Triple Captain — active')).toBeVisible();
+
+  await openChips(ben);
+  await chip(ben, 'Joker').getByRole('button').first().click();
+  await ben.page.getByLabel('Search players').fill('Seed EPL Player 28');
+  await ben.page.getByRole('button', { name: /Seed EPL Player 28/ }).click();
+  await ben.page.getByRole('button', { name: 'Play Joker' }).click();
+  await expect(ben.page.getByLabel('Joker — active')).toBeVisible();
+  await sameTeam('TEST_Cleo', 'TEST_Ben'); // no extra transfer and no Joker
+});
+
 test('at kick-off the market shuts and a player on the pitch cannot become captain', async () => {
   await deadlinePasses();
   await kickOff('EF');
@@ -152,6 +204,26 @@ test('a goal by the captain shows up on both screens when they look again', asyn
   for (const p of [ana, ben]) await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(pointsThisWeek(ben)).toHaveText('13');
   await expectTable(ana, [['TEST_Ben', 13, 13], ['You', 2, 2]]);
+});
+
+test('the Live screen shows the match, who scored for me and why, and keeps up by itself', async () => {
+  await setMatch('EF', { home_score: 0, away_score: 1 });
+  await ben.page.clock.install();
+  await ben.page.goto('/live');
+  // The page holds a phone and a computer version; only one of them is on screen.
+  const shows = text => expect(ben.page.getByTestId('main-content').getByText(text, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await shows('0–1');
+  await shows("45'");
+  await shows('+13');
+  await ben.page.getByText(/^POINTS · /).filter({ visible: true }).click();
+  await shows('1G');
+
+  await setMatch('EF', { away_score: 2, minute: 60 });
+  await report('EF', n => ({ 10: { minutes_played: 45, saves: 2 }, 82: { minutes_played: 45, yellow_cards: 1 }, 19: { minutes_played: 45, goals: 2 }, 11: { minutes_played: 45 }, 91: { minutes_played: 45 } })[n]);
+  await ben.page.clock.runFor(61_000); // it looks again every minute
+  await shows('0–2');
+  await shows('+20'); // 4 x 2 for the goal, -1 for the card
+  await shows('2G');
 });
 
 test('while matches are on, Ben cannot rewrite his line-up or his transfers around the app', async () => {
@@ -198,21 +270,32 @@ test('after the last match the round is settled with the right points', async ()
 
   // Ben: captain 19 (2 + 8) x 2 = 20, keeper 10 with four saves 4, 63 with a clean sheet 6, 72 booked 1,
   // and 73, 81, 82, 45, 46 and 54 with 2 each = 12. 36 did not play, nor did 55, the first on his bench,
-  // so 27 comes in: half an hour and an assist, 4. Together 47, less 4 for the extra transfer: 43.
-  // Ana: captain 28 scored and was sent off (2 + 4 - 3) x 2 = 6, the substitute 38 scored 6, nine others
-  // 2 each = 18. Together 30. Her captain for the next round, 56, does not count double yet.
+  // so 27 comes in: half an hour and an assist, 4. Together 47, less 4 for the extra transfer,
+  // and his Joker 28 (Ana's captain) adds 3 x 2 = 6: 49. Cleo has the same team without either: 47.
+  // Ana: captain 28 scored and was sent off (2 + 4 - 3) x 3 = 9 with Triple Captain, the substitute 38 scored 6, nine others
+  // 2 each = 18. Together 33. Her captain for the next round, 56, does not count double yet.
   await open(ben, 'My team');
-  await expect(pointsThisWeek(ben)).toHaveText('43');
+  await expect(pointsThisWeek(ben)).toHaveText('49');
   for (const p of [ana, ben]) {
     await openWeekTable(p);
-    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 43, 43], [p === ana ? 'You' : 'TEST_Ana', 30, 30]]);
+    await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 49, 49], ['TEST_Cleo', 47, 47], [p === ana ? 'You' : 'TEST_Ana', 33, 33]]);
   }
 });
 
 test('a correction that comes too late no longer changes the table', async () => {
   await report('EF', n => ({ 10: { ...full, saves: 4 }, 19: { ...full, goals: 5 }, 27: { minutes_played: 30, assists: 1 } })[n] ?? full);
   await openWeekTable(ana);
-  await expectTable(ana, [['TEST_Ben', 43, 43], ['You', 30, 30]]);
+  await expectTable(ana, [['TEST_Ben', 49, 49], ['You', 33, 33]]);
+});
+
+test('a chip that was played is gone for the rest of the tournament', async () => {
+  await openChips(ana);
+  await expect(ana.page.getByLabel('Triple Captain — used')).toBeVisible();
+  await expect(chip(ana, 'Triple Captain').getByRole('button')).toHaveCount(0);
+  await expect(ana.page.getByLabel('Max Cap — available')).toBeVisible();
+  const { client, id } = await signedIn('TEST_Ana');
+  const { data } = await client.rpc('activate_chip', { p_user_id: id, p_league_id: league.split('/').pop(), p_chip_type: 'triple_captain' });
+  expect(data.code).toBe('CHIP_ALREADY_USED');
 });
 
 test('nothing crashed and no database call was refused along the way', async () => {

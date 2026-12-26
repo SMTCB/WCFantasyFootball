@@ -6952,5 +6952,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **"+" went to Home on a slow connection (2026-12-26):** until the Clubhouses had loaded, the app thought there were none, so the button skipped the new league form. Found by the live season on a phone; now covered by `e2e/season/newcomer.spec.js`.
 - **Group bets have payout tests (2026-12-26):** the pot shared by everyone who was right, coins back when nobody was, when no result comes and when an objection is never decided, and the history adding up to the balance (`tests/unit/group-bets.test.js`).
 - **The unit tests check the functions that are really live (2026-12-26):** they loaded a database snapshot without the newer migrations, so a dozen functions were tested in an older version. They now load the same list as the browser tests. One test turned out to guard the November line-up bug (benching a player cost far more than his points) and is corrected.
+- **Tests for chips, the Live screen, squad limits and kick-off (2026-12-26):** the round test now plays Triple Captain and a Joker, takes a chip back, tries a sixteenth player and a third goalkeeper around the app, watches the Live screen refresh by itself, and gives two people the same team. `tests/unit/kick-off.test.js` checks that matches start without the feed.
 
 Last Updated: 2026-12-26

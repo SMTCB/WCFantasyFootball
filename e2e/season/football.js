@@ -191,6 +191,15 @@ export async function lineUp(name) {
   return players.map(p => Number(p.name.match(/\d+$/)[0]));
 }
 
+/** Gives one person the players, line-up and captain another person has in TEST_League. */
+export async function sameTeam(name, asName) {
+  const [{ id: from }, { id: to }] = [await signedIn(asName), await signedIn(name)];
+  const [league] = await must('league', db.from('leagues').select('id').eq('name', 'TEST_League'));
+  const team = await must('team', db.from('squads').select('league_id, matchday_id, players, starting_xi, captain_id').match({ user_id: from, league_id: league.id }).single());
+  await must('old team', db.from('squads').delete().match({ user_id: to, league_id: league.id }));
+  await must('same team', db.from('squads').insert({ ...team, user_id: to, initial_build_complete: true }));
+}
+
 export const inviteCode = async name => (await stored('clubhouse', 'circles', 'name', name)).invite_code;
 
 /** What someone has, and what every line of their coin history adds up to. */

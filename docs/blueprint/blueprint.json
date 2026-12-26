@@ -64,7 +64,7 @@
         {"text": "A round is settled about three hours after the last kick-off and never changes afterwards.", "tests": ["round: a correction that comes too late", "scoring-logic: is false at the final whistle"]},
         {"text": "Every extra transfer costs the points shown in the market.", "tests": ["round: an extra transfer shows", "round: after the last match"]},
         {"text": "If the scoring rules cannot be read, the app still scores the same way.", "tests": [], "issue": "FALLBACK-1"},
-        {"text": "Two people with the same team, captain and bench get the same total.", "tests": []}
+        {"text": "Two people with the same team, captain and bench get the same total.", "tests": ["round: after the last match the round"]}
       ],
       "rules": [
         {"text": "Playing at all: 1 point. Playing 60 minutes or more: 1 more.", "where": ["scoring_rules", "calculate-scores"]},
@@ -99,13 +99,13 @@
       "db": ["get_active_matchday_id"],
       "tables": ["match_events", "player_match_stats"],
       "jobs": ["ingest-match-events-live", "flip-fixtures-live"],
-      "tests": ["scoring", "platform: shows Live heading"],
+      "tests": ["scoring", "platform: shows Live heading", "kick-off"],
       "promises": [
         {"text": "A goal by one of my players shows in my points when I look again.", "tests": ["round: a goal by the captain"]},
-        {"text": "The Live screen shows matches being played, with score and minute.", "tests": []},
-        {"text": "Goals and cards appear in the match feed.", "tests": []},
-        {"text": "Live points refresh about every minute without reloading.", "tests": []},
-        {"text": "A match is marked as started at kick-off, even if the data feed is late.", "tests": []}
+        {"text": "The Live screen shows matches being played, with score and minute.", "tests": ["round: the Live screen shows"]},
+        {"text": "The points log shows which of my players scored points and what for: goals, assists, clean sheets, saves, cards.", "tests": ["round: the Live screen shows"]},
+        {"text": "Live points refresh about every minute without reloading.", "tests": ["round: the Live screen shows"]},
+        {"text": "A match is marked as started at kick-off, even if the data feed is late.", "tests": ["kick-off: a match is live from"]}
       ],
       "rules": [
         {"text": "A match turns live at its kick-off time. The check runs every 2 minutes.", "where": ["flip-fixtures-live"]},
@@ -177,7 +177,7 @@
         {"text": "I cannot have more players from one club than the limit.", "tests": ["transfer: rejects a buy that would exceed", "platform: a full club is blocked"]},
         {"text": "The market closes at the round deadline.", "tests": ["round: at kick-off the market shuts", "transfer: reports the window as not open"]},
         {"text": "Going over the free transfers is allowed and is counted as a paid transfer.", "tests": ["transfer: allows an over-limit buy"]},
-        {"text": "Nobody can own more than 15 players or go over the limit for a position.", "tests": []},
+        {"text": "Nobody can own more than 15 players or go over the limit for a position.", "tests": ["round: nobody gets a sixteenth"]},
         {"text": "If one transfer in a list fails, the rest wait and nothing is lost.", "tests": ["platform: a failed transfer stops"]},
         {"text": "Confirming a first team is quick.", "tests": [], "issue": "MARKET-SLOW-1"},
         {"text": "Confirming right after Fill signs every player shown.", "tests": [], "issue": "MARKET-FILL-1"}
@@ -214,9 +214,9 @@
         {"text": "Triple Captain makes the captain count three times.", "tests": ["scoring-logic: Triple Captain: captain"]},
         {"text": "Max Cap doubles whoever turns out to be the best scorer.", "tests": ["scoring-logic: Max Cap ignores"]},
         {"text": "The Joker adds a player from outside my squad, counted twice.", "tests": ["scoring-logic: Joker: outside player"]},
-        {"text": "Each chip can be used once per tournament.", "tests": []},
-        {"text": "I can cancel a chip before the deadline and use it later.", "tests": []},
-        {"text": "A chip played in the app really changes my round total.", "tests": []},
+        {"text": "Each chip can be used once per tournament.", "tests": ["round: a chip that was played is gone"]},
+        {"text": "I can cancel a chip before the deadline and use it later.", "tests": ["round: a chip can be played, taken back"]},
+        {"text": "A chip played in the app really changes my round total.", "tests": ["round: after the last match the round"]},
         {"text": "A chip the league admin turned off is not offered.", "tests": ["ChipsRow: hides a chip the commissioner turned off"]}
       ],
       "rules": [
@@ -321,7 +321,7 @@
         {"text": "The table is in the right order after a round.", "tests": ["round: after the last match"]},
         {"text": "Leagues can only be made for tournaments still being played.", "tests": ["newCompetition: waits for the tournaments"]},
         {"text": "Only the league admin can change its settings.", "tests": ["round: only the league admin"]},
-        {"text": "Changing a league setting has the effect it says.", "tests": []},
+        {"text": "Changing a league setting has the effect it says.", "tests": ["round: an extra transfer shows"]},
         {"text": "The number of members follows the league's own limit.", "tests": [], "issue": "LEAGUE-CAP-1"},
         {"text": "The table updates by itself when points change.", "tests": [], "issue": "REALTIME-1"}
       ],
@@ -604,7 +604,7 @@
         {"text": "I cannot stake more than I have.", "tests": ["coins: debit_coins_to_escrow rejects"]},
         {"text": "Staked coins are set aside, then paid or returned.", "tests": ["season: a bet is offered", "coins: debit_coins_to_escrow moves", "coins: release_escrow moves"]},
         {"text": "Coins can never be turned into money.", "tests": ["coins: no cash_out, withdraw", "coins: coin_transactions CHECK constraint rejects a cash_out"]},
-        {"text": "My balance always equals the sum of my history.", "tests": []},
+        {"text": "My balance always equals the sum of my history.", "tests": ["newcomer: a newcomer opens", "group-bets: everyone who was right"]},
         {"text": "Nobody can change their own balance, or anyone else's, from outside the app.", "tests": ["free-coins: a member cannot", "free-coins: a visitor cannot", "internal-functions: no person can call one"]},
         {"text": "The wallet shows the real balance and history.", "tests": ["wallet-screen: 1.1 loads"]}
       ],
