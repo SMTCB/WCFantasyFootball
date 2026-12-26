@@ -35,6 +35,9 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
     }
   }
 
+  // The same message can come from the history, from sending it and over the live connection.
+  const addMessage = (m) => setMessages(prev => (prev.some(x => x.id === m.id) ? prev : [...prev, m]));
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -42,9 +45,10 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
         .from('clubhouse_messages')
         .select('id, user_id, content, created_at')
         .eq('thread_kind', kind).eq('thread_id', id)
-        .order('created_at', { ascending: true }).limit(200);
-      await nameFor((data ?? []).map(m => m.user_id));
-      if (alive) setMessages(data ?? []);
+        .order('created_at', { ascending: false }).limit(200);
+      const newestLast = [...(data ?? [])].reverse();
+      await nameFor(newestLast.map(m => m.user_id));
+      if (alive) setMessages(newestLast);
     })();
     if (kind === 'bet') {
       supabase.from('p2p_bet_participants').select('user_id').eq('bet_id', id).then(async ({ data }) => {
@@ -58,7 +62,7 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
         filter: `thread_id=eq.${id}`,
       }, async ({ new: m }) => {
         await nameFor([m.user_id]);
-        setMessages(prev => (prev.some(x => x.id === m.id) ? prev : [...prev, m]));
+        addMessage(m);
       })
       .subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
@@ -83,10 +87,11 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
     const content = text.trim();
     if (!content || !channelId) return;
     setText(''); setError('');
-    const { error: err } = await supabase.from('clubhouse_messages').insert({
+    const { data, error: err } = await supabase.from('clubhouse_messages').insert({
       channel_id: channelId, user_id: userId, content, thread_kind: kind, thread_id: id,
-    });
-    if (err) { setText(content); setError('Message not sent. Try again.'); }
+    }).select('id, user_id, content, created_at').single();
+    if (err) { setText(content); setError('Message not sent. Try again.'); return; }
+    addMessage(data); // the live connection may be down
   }
 
   return (

@@ -106,9 +106,9 @@ export const readAs = async (name, table, leagueId) =>
 
 const testClubhouse = async () => (await must('clubhouse', db.from('leagues').select('circle_id').eq('name', 'TEST_League')))[0].circle_id;
 
-async function makeLeague(name, format, admin, others) {
+async function makeLeague(name, format, admin, others, h2h = false) {
   const league = await must('league', admin.client.rpc('create_league', {
-    p_name: name, p_format: format, p_user_id: admin.id, p_tournament_id: TOURNAMENT, p_h2h_enabled: false, p_circle_id: await testClubhouse(),
+    p_name: name, p_format: format, p_user_id: admin.id, p_tournament_id: TOURNAMENT, p_h2h_enabled: h2h, p_circle_id: await testClubhouse(),
   }));
   for (const other of others) await must('join', other.client.rpc('join_league_by_code', { p_code: league.join_code }));
   return (await must('league', db.from('leagues').select('id').eq('name', name)))[0];
@@ -193,6 +193,25 @@ export async function sameTeam(name, asName) {
   const team = await must('team', db.from('squads').select('league_id, matchday_id, players, starting_xi, captain_id').match({ user_id: from, league_id: league.id }).single());
   await must('old team', db.from('squads').delete().match({ user_id: to, league_id: league.id }));
   await must('same team', db.from('squads').insert({ ...team, user_id: to, initial_build_complete: true }));
+}
+
+/** A draft league with head-to-head duels, after its draft, where both have the team they have in TEST_League. */
+export async function makeDuelLeague(name, owner, other) {
+  const people = await Promise.all([owner, other].map(signedIn));
+  const league = await makeLeague(name, 'noduplicate', people[0], [people[1]], true);
+  const from = await stored('league', 'leagues', 'name', 'TEST_League');
+  const teams = await must('teams', db.from('squads').select('user_id, matchday_id, players, starting_xi, captain_id').eq('league_id', from.id).in('user_id', people.map(p => p.id)));
+  await must('same teams', db.from('squads').insert(teams.map(t => ({ ...t, league_id: league.id, initial_build_complete: true }))));
+  await must('draft done', db.from('draft_allocations').insert(teams.map(t => ({ league_id: league.id, user_id: t.user_id, allocated_players: t.players }))));
+}
+
+/** A long conversation, one message a minute. */
+export async function fillRoom(clubhouse, writer, messages) {
+  const { id: circle_id } = await stored('clubhouse', 'circles', 'name', clubhouse);
+  const { id: user_id } = await stored('person', 'users', 'username', writer);
+  const [{ id: channel_id }] = await must('room', db.from('clubhouse_channels').select('id').match({ circle_id, is_default: true }));
+  await must('messages', db.from('clubhouse_messages').insert(Array.from({ length: messages }, (_, i) =>
+    ({ channel_id, user_id, content: `TEST_message ${i + 1}`, created_at: inHours((i - messages) / 60) }))));
 }
 
 export const inviteCode = async name => (await stored('clubhouse', 'circles', 'name', name)).invite_code;

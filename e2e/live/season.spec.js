@@ -161,7 +161,7 @@ test('a message in the Room reaches the other person without a reload', async ()
     await expect(p.page.getByLabel('Message the Room').filter({ visible: true })).toBeVisible();
   }
   await ana.page.getByLabel('Message the Room').filter({ visible: true }).fill(text);
-  await ana.page.getByLabel('Message the Room').filter({ visible: true }).press('Enter');
+  await ana.page.getByRole('button', { name: 'SEND' }).filter({ visible: true }).click(); // once the Room is ready
   await expect(ben.page.getByText(text).filter({ visible: true })).toBeVisible();
   await ana.page.getByText(text).filter({ visible: true }).click();
   await ana.page.getByRole('button', { name: 'Delete message' }).click();

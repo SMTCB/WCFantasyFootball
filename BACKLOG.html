@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>100</strong><span>open</span></div>
+      <div class="total-pill"><strong>101</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (56)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (57)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">100</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">101</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">56</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">57</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -431,7 +431,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">56</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">57</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1306,6 +1306,23 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>The draft list says "saved" even when saving failed</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 while writing the draft test. The three automatic saves in <code>DraftScreen.jsx</code> (after 3 s, every 30 s, on leaving) never look at the error the database returns, so a refused save still shows "Draft saved". Submit does check. Check the error in all three, and test it with a refused save.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="h2h-regen-1 making the duel calendar again adds a second duel to rounds already decided found 2026-12-26 by the new calendar tests. the form promises that finished rounds stay as they are, and suggests the first round. the extra duel would be scored too. nobody hit it so far (0 of 48 live duels are doubled). fix and test are ready as migration 334; it waits for the owner&#x27;s approval. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">Making the duel calendar again adds a second duel to rounds already decided</h3>
+        <p class="card-summary">Found 2026-12-26 by the new calendar tests. The form promises that finished rounds stay as they are, and suggests the first round. The extra duel would be scored too. Nobody hit it so far (0 of 48 live duels are doubled). Fix and test are ready as migration 334; it waits for the owner's approval.</p>
+        <div class="card-foot"><span class="foot-id">H2H-REGEN-1</span><span class="foot-effort">~1 h</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">Making the duel calendar again adds a second duel to rounds already decided</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Making the duel calendar again adds a second duel to rounds already decided</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 by the new calendar tests. The form promises that finished rounds stay as they are, and suggests the first round. The extra duel would be scored too. Nobody hit it so far (0 of 48 live duels are doubled). Fix and test are ready as migration 334; it waits for the owner's approval.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

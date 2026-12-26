@@ -6,7 +6,7 @@
 //   two saves 1, yellow card -1, red card -3. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { deadlinePasses, fullTime, kickOff, leaguePath, lineUp, nextRoundOpens, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, signedIn } from './football.js';
+import { deadlinePasses, fullTime, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, signedIn } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -17,7 +17,7 @@ const TEAMS = {
 };
 const full = { minutes_played: 90 };
 
-let ana, ben, league;
+let ana, ben, league, duels;
 
 test.beforeAll(async ({ browser }, info) => {
   requireSettings();
@@ -176,6 +176,14 @@ test('a chip can be played, taken back before the deadline and kept for later', 
   await sameTeam('TEST_Cleo', 'TEST_Ben'); // no extra transfer and no Joker
 });
 
+test('the league admin makes the calendar for the duels', async () => {
+  await makeDuelLeague('TEST_DuelLeague', 'TEST_Ana', 'TEST_Ben');
+  duels = await leaguePath('TEST_DuelLeague');
+  await ana.page.goto(`${duels}?tab=commissioner`);
+  await ana.page.getByRole('button', { name: /^GENERATE/ }).filter({ visible: true }).click();
+  await expect(ana.page.getByText(/^Calendar generated — \d+ matchdays scheduled for 2 managers/).filter({ visible: true })).toBeVisible();
+});
+
 test('at kick-off the market shuts and a player on the pitch cannot become captain', async () => {
   await deadlinePasses();
   await kickOff('EF');
@@ -282,6 +290,20 @@ test('after the last match the round is settled with the right points', async ()
     await openWeekTable(p);
     await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 49, 49], ['TEST_Cleo', 47, 47], [p === ana ? 'You' : 'TEST_Ana', 33, 33]]);
   }
+});
+
+test('the better team wins the duel and gets the five points', async () => {
+  // Ben 47, as above without the extra transfer and the Joker. Ana 26: her captain only doubles (6),
+  // and 21 (2) stayed in where 38 came on in the other league; nine others 2 each = 18.
+  await ben.page.goto(duels);
+  await expect(ben.page.getByText('You lead by 21')).toBeVisible();
+  await ben.page.getByRole('tab', { name: 'Table', exact: true }).click();
+  await ben.page.getByRole('button', { name: 'H2H fixtures' }).click();
+  await expect(ben.page.getByText(/^(47 – 26|26 – 47)$/)).toBeVisible();
+  const standings = ben.page.getByTestId('h2h-standing');
+  await expect(standings).toHaveCount(2);
+  await expect(standings.nth(0)).toHaveText(/TEST_Ben1-0-05$/);
+  await expect(standings.nth(1)).toHaveText(/TEST_Ana0-0-10$/);
 });
 
 test('a correction that comes too late no longer changes the table', async () => {
