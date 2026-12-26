@@ -16,7 +16,8 @@ import { supabase } from '../lib/supabase';
  * remaining (status != 'finished' AND kickoff_at > NOW()) is eliminated.
  * Same definition sync_cup_eliminations uses, just computed on read instead
  * of persisted — classic leagues never restrict the transfer market by club,
- * so there's nothing to self-heal here.
+ * so there's nothing to self-heal here. A club that waits for the next draw while others
+ * play is marked too: see ELIM-1 in BACKLOG.md.
  */
 export function useEliminatedClubs(leagueId, tournamentId) {
   const [eliminatedClubs, setEliminatedClubs] = useState(new Set());
@@ -82,6 +83,8 @@ export function useEliminatedClubs(leagueId, tournamentId) {
         }
       });
     });
+    // Between two rounds, before the draw, no club has a match: then nobody is known to be out.
+    if (hasFuture.size === 0) { setEliminatedClubs(new Set()); return; }
     setEliminatedClubs(new Set([...allClubs].filter(c => !hasFuture.has(c))));
   }, [leagueId, tournamentId]);
 

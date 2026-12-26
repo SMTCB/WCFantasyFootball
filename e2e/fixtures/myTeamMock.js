@@ -5,7 +5,11 @@
 // process-transfer request, as name 'process-transfer') so a test can check
 // what the tab sent. Options: `xi` (starting XI ids), `backwards` (the database
 // lists the players the other way round), `window` ('open' | 'upcoming'), `joker` (chip
-// status) and `failTransfer(body)` (true makes that transfer fail).
+// status), `failTransfer(body)` (true makes that transfer fail), `owned` (player ids, when
+// the team is not complete; null: no team yet) and the `budget` that goes with it, `locks` (players taken off this round), `lineup` (what the
+// server answers to a substitution), `next` (the two clubs of a match next round), `sentOff` (red cards: player, club, kick-off), `auctions` (listings) and `refuse(method, table)`
+// (true makes that call fail). Writes are recorded too, as 'PATCH squads', and transfers
+// and changes to the squad stay, as they would in the database.
 
 export const MOCK_LEAGUE_ID = 'TEST_L1';
 const DEMO = '00000000-0000-0000-0000-000000000000';
@@ -35,7 +39,7 @@ const league = {
 
 // `draft` (S32): a draft (no-duplicate) league whose lottery has run, with the
 // market locked for the wishlist window, so free buys are not allowed.
-function tables({ draft = false, xi = XI, backwards = false } = {}) {
+function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map(p => p.id), locks = [], auctions = [], budget = 3.5, sentOff = [], next = null } = {}) {
   const lg = draft ? { ...league, format: 'noduplicate', league_mode: 'draft' } : league;
   return {
     draft_allocations: draft ? [{ id: 'TEST_DA1', league_id: MOCK_LEAGUE_ID, user_id: DEMO, allocated_players: PLAYERS.map(p => p.id) }] : [],
@@ -46,8 +50,8 @@ function tables({ draft = false, xi = XI, backwards = false } = {}) {
     ],
     leagues: [lg],
     squads: [{
-      id: 'TEST_S1', user_id: DEMO, league_id: MOCK_LEAGUE_ID, matchday_id: 'M1', players: PLAYERS.map(p => p.id),
-      starting_xi: xi, captain_id: 'p10', budget_remaining: 3.5, is_triple_captain: false, lineup_locks: {},
+      id: 'TEST_S1', user_id: DEMO, league_id: MOCK_LEAGUE_ID, matchday_id: 'M1', players: owned,
+      starting_xi: xi, captain_id: 'p10', budget_remaining: budget, is_triple_captain: false, lineup_locks: { M1: locks },
       created_at: '2026-11-20T00:00:00Z',
     }],
     players: backwards ? [...PLAYERS, ...MARKET].reverse() : [...PLAYERS, ...MARKET],
@@ -56,18 +60,21 @@ function tables({ draft = false, xi = XI, backwards = false } = {}) {
       { player_id: 'p13', status: 'doubtful', reason: 'Knock', confidence: 50 },
     ],
     player_match_stats: [
+      ...sentOff.map(([player_id, club, kickoff_at]) => ({ player_id, red_cards: 1, fantasy_points: 0, fixture_id: 'F0', players: { club }, fixtures: { kickoff_at } })),
       { player_id: 'p10', fantasy_points: 8, fixture_id: 'F1' },
       { player_id: 'p14', fantasy_points: 9, fixture_id: 'F2' },
     ],
     fixtures: [
       { id: 'F1', matchday_id: 'M1', status: 'finished', home_team: 'Chelsea', away_team: 'Arsenal', home_score: 1, away_score: 1, kickoff_at: '2026-11-20T15:00:00Z', tournament_id: 'T1' },
       { id: 'F2', matchday_id: 'M1', status: 'finished', home_team: 'Manchester City', away_team: 'Liverpool', home_score: 2, away_score: 0, kickoff_at: '2026-11-20T17:30:00Z', tournament_id: 'T1' },
+      ...(next ? [{ id: 'F3', matchday_id: 'M2', status: 'scheduled', home_team: next[0], away_team: next[1], home_score: null, away_score: null, kickoff_at: future(9), tournament_id: 'T1' }] : []),
     ],
+    auction_listings: auctions.map(a => ({ status: 'open', league_id: MOCK_LEAGUE_ID, seller_id: 'TEST_S1', starting_bid: 5, current_bid: 5, highest_bidder_id: null, deadline_at: future(1), ...a })),
     matchday_deadlines: [{ deadline_at: future(2), matchday_id: 'M1', tournament_id: 'T1' }],
   };
 }
 
-function rpcs({ window = 'open', joker = 'used', draft = false } = {}) {
+function rpcs({ window = 'open', joker = 'used', draft = false, lineup = { ok: true } } = {}) {
   const windowType = draft ? 'wishlist' : 'unlimited';
   return {
     get_my_chips: { round: 'M1', disabled: false, chips: { triple_captain: { status: 'available' }, joker: { status: joker }, max_cap: { status: 'available' } } },
@@ -76,7 +83,7 @@ function rpcs({ window = 'open', joker = 'used', draft = false } = {}) {
       : { status: window, closes_at: null, opens_at: future(1), transfers_remaining: null, window_type: windowType },
     get_club_cap: 3,
     set_captain: { ok: true },
-    set_lineup: { ok: true },
+    set_lineup: lineup,
   };
 }
 
@@ -87,13 +94,17 @@ export async function mockMyTeam(page, opts = {}) {
   const calls = [];
   const TABLE = tables(opts);
   const RPC = rpcs(opts);
+  const row = TABLE.squads[0];
+  if (opts.owned === null) { Object.assign(row, { players: [], starting_xi: [], captain_id: null }); TABLE.squads = []; }
   await page.route('**/functions/v1/process-transfer?*', async route => {
     const body = route.request().postDataJSON();
     calls.push({ name: 'process-transfer', args: body });
     if (opts.failTransfer?.(body)) {
       return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Squad full', player_id: body.buys[0] }) });
     }
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, players: [], budget_remaining: 3.5 }) });
+    const mine = TABLE.squads[0] ??= row; // the first signing makes the team
+    mine.players = [...mine.players.filter(id => !(body.sells ?? []).includes(id)), ...(body.buys ?? [])];
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, players: mine.players, budget_remaining: 3.5 }) });
   });
   await page.route(/\/rest\/v1\//, async route => {
     const req = route.request();
@@ -102,8 +113,14 @@ export async function mockMyTeam(page, opts = {}) {
     const isRpc = !!m?.[1];
     const name = m?.[2];
     if (isRpc) calls.push({ name, args: req.postDataJSON?.() ?? null });
+    if (!isRpc && !['GET', 'HEAD'].includes(req.method())) calls.push({ name: `${req.method()} ${name}`, args: req.postDataJSON?.() ?? null });
+    if (opts.refuse?.(req.method(), name)) {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: 'Refused by the test' }) });
+    }
+    if (!isRpc && name === 'squads' && req.method() === 'PATCH') Object.assign(TABLE.squads[0], req.postDataJSON());
     const single = (req.headers()['accept'] || '').includes('pgrst.object');
     let body = isRpc ? (RPC[name] ?? null) : (TABLE[name] ?? []);
+    if (name === 'player_match_stats' && url.searchParams.has('red_cards')) body = body.filter(row => row.red_cards > 0);
     if (!isRpc && Array.isArray(body)) {
       for (const [k, v] of url.searchParams) {
         if (v.startsWith('in.(')) {

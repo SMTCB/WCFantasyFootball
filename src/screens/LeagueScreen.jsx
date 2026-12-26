@@ -1513,7 +1513,7 @@ export default function LeagueScreen() {
            >
              {(sideMatches) => (
                <Suspense fallback={<LoadingRows />}>
-                 <SquadScreen leagueId={activeLeague.league_id} sideExtra={sideMatches} />
+                 <SquadScreen key={activeLeague.league_id} leagueId={activeLeague.league_id} sideExtra={sideMatches} />
                </Suspense>
              )}
            </MatchweekView>
