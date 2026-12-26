@@ -714,6 +714,17 @@ describe('freeform result chain: declare / confirm / dispute / arbitrate', () =>
       'INVALID_WINNER');
   });
 
+  it('arbitrate: OWNER_IN_BET when the circle owner is one of the two, who is not asked to decide either', async () => {
+    const challengeId = await disputedFreeform('Arbitrate own duel test');
+    await query('UPDATE p2p_challenges SET status = $2, opponent_id = $3 WHERE id = $1', [challengeId, 'accepted', COMMISSIONER]);
+    await query('DELETE FROM clubhouse_notifications WHERE source_id = $1', [challengeId]);
+    await callRpc('dispute_freeform_result', { p_challenge_id: challengeId }, { actingUserId: COMMISSIONER });
+    assert.equal((await query('SELECT 1 FROM clubhouse_notifications WHERE source_id = $1', [challengeId])).length, 0);
+    await expectThrows(() => callRpc('arbitrate_freeform_result',
+      { p_challenge_id: challengeId, p_winner_id: COMMISSIONER }, { actingUserId: COMMISSIONER }),
+      'OWNER_IN_BET');
+  });
+
   it('arbitrate: circle owner resolves a win with the same payout math as confirm', async () => {
     const stake = 20;
     const beforeA = await wallet(USER_A);

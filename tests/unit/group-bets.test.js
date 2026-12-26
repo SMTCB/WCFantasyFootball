@@ -27,14 +27,14 @@ describe('group bets', () => {
   afterEach(async () => { await rollbackTx(); });
 
   /** Ana asks, everyone stakes 50 and answers, betting closes. */
-  async function closedBet(answers) {
+  async function closedBet(answers, joining = [BEN, OWNER]) {
     const bet = await callRpc('create_p2p_bet', {
       p_circle_id: CIRCLE, p_question: 'TEST_Who wins?', p_stake_coins: STAKE,
       p_answer_mode: 'multiple_choice', p_allow_multiple_answers: false, p_options: ['Home', 'Away', 'Draw'],
       p_target_mode: 'whole_clubhouse', p_target_user_ids: null, p_starts_at: null, p_ends_at: null,
     }, { actingUserId: ANA });
     const options = Object.fromEntries((await query('SELECT id, label FROM p2p_bet_options WHERE bet_id = $1', [bet])).map((o) => [o.label, o.id]));
-    for (const user of [BEN, OWNER]) await callRpc('join_p2p_bet', { p_bet_id: bet }, { actingUserId: user });
+    for (const user of joining) await callRpc('join_p2p_bet', { p_bet_id: bet }, { actingUserId: user });
     for (const [user, answer] of Object.entries(answers)) {
       await callRpc('submit_bet_answer', { p_bet_id: bet, p_option_ids: [options[answer]] }, { actingUserId: user });
     }
@@ -105,5 +105,24 @@ describe('group bets', () => {
     await past(bet, 'dispute_deadline');
     await nightly('auto_void_stale_bet_disputes');
     assert.deepEqual(await outcome(bet), { [ANA]: 0, [BEN]: 0, [OWNER]: 0 });
+  });
+
+  const told = async (bet) => (await query("SELECT user_id FROM clubhouse_notifications WHERE source_id = $1 AND type = 'dispute'", [bet])).map((n) => n.user_id);
+
+  it('a Clubhouse owner with coins in the bet cannot settle it, and is not asked to', async () => {
+    const { bet, options } = await closedBet({ [ANA]: 'Home', [BEN]: 'Away', [OWNER]: 'Away' });
+    await callRpc('declare_bet_outcome', { p_bet_id: bet, p_winning_option_ids: [options.Home] }, { actingUserId: ANA });
+    await callRpc('dispute_bet_outcome', { p_bet_id: bet }, { actingUserId: BEN });
+    assert.deepEqual(await told(bet), []);
+    await assert.rejects(callRpc('arbitrate_bet_outcome', { p_bet_id: bet, p_winning_option_ids: [options.Away] }, { actingUserId: OWNER }), /OWNER_IN_BET/);
+  });
+
+  it('a Clubhouse owner who is not in the bet is asked, decides, and the right people are paid', async () => {
+    const { bet, options } = await closedBet({ [ANA]: 'Home', [BEN]: 'Away' }, [BEN]);
+    await callRpc('declare_bet_outcome', { p_bet_id: bet, p_winning_option_ids: [options.Home] }, { actingUserId: ANA });
+    await callRpc('dispute_bet_outcome', { p_bet_id: bet }, { actingUserId: BEN });
+    assert.deepEqual(await told(bet), [OWNER]);
+    await callRpc('arbitrate_bet_outcome', { p_bet_id: bet, p_winning_option_ids: [options.Away] }, { actingUserId: OWNER });
+    assert.deepEqual(await outcome(bet), { [ANA]: -50, [BEN]: 45, [OWNER]: 0 });
   });
 });

@@ -586,12 +586,12 @@
         {"text": "A tie gives both people their coins back.", "tests": ["p2p-challenges: tie: both stakes", "p2p-challenge-lifecycle: 4.1 create"]},
         {"text": "If the offer is declined, cancelled or runs out, the coins come back.", "tests": ["p2p-challenges: decline_p2p_challenge refunds", "p2p-challenges: cancel_p2p_challenge refunds"]},
         {"text": "I cannot confirm my own claim that I won.", "tests": ["p2p-challenges: confirm: CANNOT_CONFIRM_OWN"]},
-        {"text": "A dispute goes to the Clubhouse owner, who decides.", "tests": ["wagers: for a typed answer", "wagers: Ben and Cleo disagree", "p2p-challenges: dispute: non-proposer", "p2p-challenges: arbitrate: circle owner resolves"]},
+        {"text": "A dispute goes to the Clubhouse owner, who decides.", "tests": ["wagers: for a typed answer", "wagers: Ben and Cleo disagree", "group-bets: a Clubhouse owner who is not in the bet", "p2p-challenges: dispute: non-proposer", "p2p-challenges: arbitrate: circle owner resolves"]},
         {"text": "Nobody outside a bet can settle it.", "tests": ["p2p-challenge-lifecycle: 4.2 non-participant", "p2p-challenges: confirm: NOT_PARTICIPANT"]},
         {"text": "Group bets: everyone who was right shares the pot.", "tests": ["group-bets: everyone who was right"]},
         {"text": "I can ask the whole Clubhouse a question, with answers to pick from or typed, and change my answer.", "tests": ["wagers: Ana asks the whole", "wagers: Ben joins, and each"]},
         {"text": "Whoever gives the result sees who answered what.", "tests": ["wagers: for a typed answer"]},
-        {"text": "The Clubhouse owner cannot decide a bet they are in themselves. If nobody decides, everyone gets their coins back.", "tests": ["wagers: Ana closes the bet", "wagers: Ben objects in a duel"]},
+        {"text": "The Clubhouse owner cannot decide a bet they are in themselves. If nobody decides, everyone gets their coins back.", "tests": ["wagers: Ana closes the bet", "wagers: Ben objects in a duel", "group-bets: a Clubhouse owner with coins", "p2p-challenges: arbitrate: OWNER_IN_BET"]},
         {"text": "Alone in a Clubhouse, I can make a bet and share its link. It opens for people without an account.", "tests": ["wagers: someone alone"]},
         {"text": "I can play a settled bet again with one tap.", "tests": ["wagers: a settled bet"]},
         {"text": "On the People tab, I can offer a bet to a member with one tap.", "tests": ["wagers: from the People tab"]},
@@ -603,6 +603,7 @@
         {"text": "At most 5 new bets a day per person and Clubhouse.", "where": ["create_p2p_bet", "create_p2p_challenge"]},
         {"text": "5% of the pot is removed when there is a winner. Nothing is removed when coins are returned.", "where": ["settle_bet_coins", "resolve_p2p_challenge"]},
         {"text": "Group bet: 24 hours to object after the result is given. A dispute nobody decides ends after 7 days with coins returned.", "where": ["declare_bet_outcome", "dispute_bet_outcome"]},
+        {"text": "Only a Clubhouse owner without coins in the bet can settle a dispute, and only they are asked to.", "where": ["arbitrate_bet_outcome", "arbitrate_freeform_result", "dispute_bet_outcome", "dispute_freeform_result"]},
         {"text": "Group bet with no result given 7 days after it closes: coins returned. A duel with no result: 14 days.", "where": ["finalize_declared_bets", "settle_due_freeform_challenges"]}
       ],
       "affects": [

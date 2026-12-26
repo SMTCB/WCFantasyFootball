@@ -65,6 +65,7 @@ test('Ana asks the whole Clubhouse a question with answers to pick from', async 
   await sheet(ana).getByRole('button', { name: 'Create bet' }).click();
   await expect(sheet(ana)).toHaveCount(0);
   await expect.poll(() => coins(ana)).toBe(before.ana - 50);
+  await expect(ana.page.getByLabel('Your coins').getByText('−50', { exact: true })).toBeVisible();
 
   // Unless you change it, a bet runs for a day, whatever your clock says.
   const bet = await stored('bet', 'p2p_bets', 'question', WHO);
