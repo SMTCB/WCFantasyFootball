@@ -2,8 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useSport } from '../../context/SportContext';
 
-const CURRENT_SEASON = 2026;
-
 export function usePlayerBox() {
   const { activePlayerBoxId, setActivePlayerBoxId } = useSport();
   const [myBoxes, setMyBoxes] = useState([]);
@@ -14,17 +12,15 @@ export function usePlayerBox() {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: err } = await supabase.rpc('get_my_player_boxes', {
-        p_season_year: CURRENT_SEASON,
-      });
+      const { data, error: err } = await supabase.rpc('get_my_player_boxes');
       if (err) throw err;
       const boxes = data ?? [];
       setMyBoxes(boxes);
-      // Prefer a non-archived box so a user isn't silently dropped onto a
-      // dormant one (B-13-TENNIS).
+      // When the active box is gone, take one of the newest season that is not archived
+      // (B-13-TENNIS).
       if (boxes.length > 0) {
         const stillExists = boxes.some(b => b.player_box_id === activePlayerBoxId);
-        if (!stillExists) setActivePlayerBoxId((boxes.find(b => !b.archived) ?? boxes[0]).player_box_id);
+        if (!stillExists) setActivePlayerBoxId([...boxes].sort((a, b) => a.archived - b.archived || b.season_year - a.season_year)[0].player_box_id);
       }
     } catch (e) {
       setError(e.message);
@@ -38,7 +34,6 @@ export function usePlayerBox() {
   const createPlayerBox = useCallback(async (name, circleId = null) => {
     const { data, error: err } = await supabase.rpc('create_player_box', {
       p_name: name,
-      p_season_year: CURRENT_SEASON,
       p_circle_id: circleId,
     });
     if (err) throw err;

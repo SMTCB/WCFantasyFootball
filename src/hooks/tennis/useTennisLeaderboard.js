@@ -48,7 +48,7 @@ export function shapeTennisSeason(lbRows, sumRows) {
   return { standings, seasonSummary };
 }
 
-export function useTennisLeaderboard(playerBoxId, seasonYear = 2026) {
+export function useTennisLeaderboard(playerBoxId) {
   const [standings, setStandings] = useState([]);
   const [seasonSummary, setSeasonSummary] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -60,14 +60,8 @@ export function useTennisLeaderboard(playerBoxId, seasonYear = 2026) {
     setError(null);
     try {
       const [lbRes, sumRes] = await Promise.all([
-        supabase.rpc('get_player_box_leaderboard', {
-          p_player_box_id: playerBoxId,
-          p_season_year: seasonYear,
-        }),
-        supabase.rpc('get_tennis_season_summary', {
-          p_player_box_id: playerBoxId,
-          p_season_year: seasonYear,
-        }),
+        supabase.rpc('get_player_box_leaderboard', { p_player_box_id: playerBoxId }),
+        supabase.rpc('get_tennis_season_summary', { p_player_box_id: playerBoxId }),
       ]);
       if (lbRes.error) throw lbRes.error;
       if (sumRes.error) throw sumRes.error;
@@ -79,7 +73,7 @@ export function useTennisLeaderboard(playerBoxId, seasonYear = 2026) {
     } finally {
       setLoading(false);
     }
-  }, [playerBoxId, seasonYear]);
+  }, [playerBoxId]);
 
   useEffect(() => { fetch(); }, [fetch]);
 

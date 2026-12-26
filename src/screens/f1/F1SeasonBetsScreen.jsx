@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { usePaddock } from '../../hooks/f1/usePaddock';
+import { useSeason } from '../../hooks/useSeason';
 import { DRIVERS, TEAMS } from '../../lib/f1/f1-data';
 import { SEASON_BETS, seasonBetPoints, tiedAnswers } from '../../lib/f1/season-bets';
 import { F1Header } from '../../components/f1/F1Kit';
@@ -30,8 +31,9 @@ function FieldInput({ field, value, onChange, races }) {
 export default function F1SeasonBetsScreen() {
   const { paddockId } = useParams();
   const { user } = useAuth();
-  const { myPaddocks } = usePaddock();
+  const { myPaddocks, loading: loadingPaddocks } = usePaddock();
   const paddock = myPaddocks.find(p => p.paddock_id === paddockId);
+  const season = useSeason('f1', paddock?.season, loadingPaddocks);
 
   const [races, setRaces] = useState([]);
   const [yearResults, setYearResults] = useState(null);
@@ -42,11 +44,11 @@ export default function F1SeasonBetsScreen() {
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !season) return;
     Promise.all([
-      supabase.from('f1_races').select('round_number, gp_name').eq('season', 2026).order('round_number'),
-      supabase.from('f1_year_results').select('*').eq('season', 2026).maybeSingle(),
-      supabase.from('f1_bets_year').select('*').eq('user_id', user.id).eq('season', 2026).maybeSingle(),
+      supabase.from('f1_races').select('round_number, gp_name').eq('season', season).order('round_number'),
+      supabase.from('f1_year_results').select('*').eq('season', season).maybeSingle(),
+      supabase.from('f1_bets_year').select('*').eq('user_id', user.id).eq('season', season).maybeSingle(),
     ]).then(([{ data: r }, { data: yr }, { data: b }]) => {
       setRaces(r ?? []);
       setYearResults(yr);
@@ -57,7 +59,7 @@ export default function F1SeasonBetsScreen() {
       }
       setLoading(false);
     });
-  }, [user?.id]);
+  }, [user?.id, season]);
 
   const isLocked = yearResults?.is_bets_locked ?? false;
 
@@ -66,7 +68,7 @@ export default function F1SeasonBetsScreen() {
     setSaving(true); setErr('');
     try {
       const payload = {
-        user_id: user.id, season: 2026,
+        user_id: user.id, season,
         ...bet,
         updated_at: new Date().toISOString(),
       };

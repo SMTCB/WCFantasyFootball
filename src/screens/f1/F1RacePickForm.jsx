@@ -63,7 +63,7 @@ export default function F1RacePickForm({ race, paddock, myPoints, onSaved, onOpe
     resolveUserId(user.id).then(uid => {
       if (cancelled) return;
       supabase.from('f1_bets_race')
-        .select('*').eq('user_id', uid).eq('season', 2026).eq('round_number', race.round_number)
+        .select('*').eq('user_id', uid).eq('season', race.season).eq('round_number', race.round_number)
         .maybeSingle()
         .then(({ data }) => {
           // Don't stomp picks the user already started entering — this fetch
@@ -137,7 +137,7 @@ export default function F1RacePickForm({ race, paddock, myPoints, onSaved, onOpe
     try {
       const uid = await resolveUserId(user.id);
       const payload = {
-        user_id: uid, season: 2026, round_number: race.round_number,
+        user_id: uid, season: race.season, round_number: race.round_number,
         p1, p2, p3, dnf_driver: dnf, team_most_points: team,
         special_category_answer: special, updated_at: new Date().toISOString(),
       };

@@ -2,8 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 
-const SEASON_YEAR = 2026;
-
 // Where the user stands in every active league of every clubhouse (MD-2).
 // Takes the clubhouses and the leagues Home already loaded with
 // get_clubhouse_competitions, so it adds no extra round trip for them.
@@ -56,7 +54,7 @@ export function useMyLeaguePositions(circles, compsByCircle) {
       ...entries.filter(e => e.sport !== 'football').map(e => (
         e.sport === 'f1'
           ? supabase.rpc('get_paddock_leaderboard', { p_paddock_id: e.leagueId })
-          : supabase.rpc('get_player_box_leaderboard', { p_player_box_id: e.leagueId, p_season_year: SEASON_YEAR })
+          : supabase.rpc('get_player_box_leaderboard', { p_player_box_id: e.leagueId })
       )),
     ]);
 

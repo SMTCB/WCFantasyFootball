@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { usePaddock } from '../../hooks/f1/usePaddock';
+import { useSeason } from '../../hooks/useSeason';
 import { LoadingRows } from '../../components/Skeleton';
 import { F1Header, MemberRow } from '../../components/f1/F1Kit';
 
@@ -15,7 +16,7 @@ const VIEWS = [
 export default function F1StandingsScreen() {
   const { paddockId } = useParams();
   const { user } = useAuth();
-  const { myPaddocks } = usePaddock();
+  const { myPaddocks, loading: loadingPaddocks } = usePaddock();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('total');
@@ -23,13 +24,15 @@ export default function F1StandingsScreen() {
   const [lastRound, setLastRound] = useState(null);
 
   const paddock = myPaddocks.find(p => p.paddock_id === paddockId);
+  const season = useSeason('f1', paddock?.season, loadingPaddocks);
 
   useEffect(() => {
+    if (!season) return;
     let cancelled = false;
     Promise.all([
       supabase.rpc('get_paddock_leaderboard', { p_paddock_id: paddockId }),
-      supabase.from('f1_year_results').select('is_final').eq('season', 2026).maybeSingle(),
-      supabase.from('f1_races').select('round_number').eq('season', 2026).eq('is_scored', true)
+      supabase.from('f1_year_results').select('is_final').eq('season', season).maybeSingle(),
+      supabase.from('f1_races').select('round_number').eq('season', season).eq('is_scored', true)
         .order('round_number', { ascending: false }).limit(1),
     ]).then(([lb, yr, last]) => {
       if (cancelled) return;
@@ -39,7 +42,7 @@ export default function F1StandingsScreen() {
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [paddockId]);
+  }, [paddockId, season]);
 
   const field = VIEWS.find(v => v[0] === view)[2];
   const sorted = [...rows].sort((a, b) => (b[field] ?? 0) - (a[field] ?? 0));

@@ -29,6 +29,7 @@ vi.mock('../../src/lib/supabase', () => ({
     },
   },
 }));
+vi.mock('../../src/hooks/tennis/usePlayerBox', () => ({ usePlayerBox: () => ({ activeBox: { season_year: 2026 }, loading: false }) }));
 const { default: TennisAtpFinalsScreen } = await import('../../src/screens/tennis/TennisAtpFinalsScreen');
 const open = () => render(<MemoryRouter><TennisAtpFinalsScreen /></MemoryRouter>);
 const pick = (label, name) => fireEvent.click(within(screen.getByRole('radiogroup', { name: label })).getByRole('radio', { name: new RegExp(name) }));

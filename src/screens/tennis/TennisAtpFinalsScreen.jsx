@@ -2,6 +2,8 @@ import { LoadingRows } from '../../components/Skeleton';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAtpFinalsPicks } from '../../hooks/tennis/useAtpFinalsPicks';
+import { usePlayerBox } from '../../hooks/tennis/usePlayerBox';
+import { useSeason } from '../../hooks/useSeason';
 import { TenHeader, PlayerName, CheckIcon, XIcon } from '../../components/tennis/TennisKit';
 import { picksOpen, useNow } from '../../lib/tennis/tennis-data';
 
@@ -13,7 +15,9 @@ const MOST = POINTS.reduce((sum, [type, , matches]) => sum + MATCH_PTS[type] * m
 export default function TennisAtpFinalsScreen() {
   const navigate = useNavigate();
   const now = useNow();
-  const { atpTournament, groupMatches, knockoutMatches, myPickMap, loading, error, submitGroupPicks, submitKnockoutPicks } = useAtpFinalsPicks(2026);
+  const { activeBox, loading: boxLoading } = usePlayerBox();
+  const season = useSeason('tennis', activeBox?.season_year, boxLoading);
+  const { atpTournament, groupMatches, knockoutMatches, myPickMap, loading, error, submitGroupPicks, submitKnockoutPicks } = useAtpFinalsPicks(season);
 
   const [groupDraft, setGroupDraft] = useState({});
   const [knockoutDraft, setKnockoutDraft] = useState({});
@@ -21,7 +25,7 @@ export default function TennisAtpFinalsScreen() {
   const [submitErr, setSubmitErr] = useState('');
 
   const header = (
-    <TenHeader eyebrow="ATP Finals · 2026" title="ATP Finals picks" onBack={() => navigate('/tennis')} backLabel="Back to calendar" />
+    <TenHeader eyebrow={`ATP Finals${season ? ` · ${season}` : ''}`} title="ATP Finals picks" onBack={() => navigate('/tennis')} backLabel="Back to calendar" />
   );
 
   if (loading) {

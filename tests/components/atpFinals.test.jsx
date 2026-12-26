@@ -13,6 +13,7 @@ vi.mock('../../src/hooks/tennis/useAtpFinalsPicks', () => ({
     myPickMap: { 1: 'a', 2: 'a', 13: 'a', 15: 'a' }, // the second one is wrong
   }),
 }));
+vi.mock('../../src/hooks/tennis/usePlayerBox', () => ({ usePlayerBox: () => ({ activeBox: { season_year: 2026 }, loading: false }) }));
 const { default: TennisAtpFinalsScreen } = await import('../../src/screens/tennis/TennisAtpFinalsScreen');
 
 it('shows the real points, and mine added up', () => {

@@ -95,6 +95,7 @@ const PENDING_MIGRATIONS = [
   '343_season_trophies_on.sql',
   '344_transfers_in_one_go.sql',
   '345_atp_finals_knockout_order.sql',
+  '346_seasons_after_2026.sql',
 ];
 
 async function applyPendingMigrations(client) {

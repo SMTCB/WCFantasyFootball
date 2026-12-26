@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 
-export function useAtpFinalsPicks(seasonYear = 2026) {
+export function useAtpFinalsPicks(seasonYear) {
   const [matches, setMatches] = useState([]);
   const [myPicks, setMyPicks] = useState([]);
   const [atpTournament, setAtpTournament] = useState(null);
@@ -9,6 +9,7 @@ export function useAtpFinalsPicks(seasonYear = 2026) {
   const [error, setError] = useState(null);
 
   const fetch = useCallback(async () => {
+    if (!seasonYear) return;
     setLoading(true);
     setError(null);
     try {

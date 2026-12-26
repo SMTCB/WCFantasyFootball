@@ -160,7 +160,6 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
       } else if (sport === 'tennis') {
         const { data, error: err } = await supabase.rpc('create_player_box', {
           p_name:         name.trim(),
-          p_season_year:  2026,
           p_circle_id:    circleId,
         });
         if (err) throw err;
