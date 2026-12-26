@@ -49,14 +49,19 @@ async function must(label, request) {
   return data;
 }
 
+/**
+ * Looks up the test people by username, then checks the sign-in email. Not
+ * auth.admin.listUsers: one malformed auth row makes that fail for everyone.
+ */
 async function findAccounts() {
-  const emails = new Set(PEOPLE.map((p) => p.email));
+  const profiles = await must('find accounts', admin.from('users').select('id, username').in('username', PEOPLE.map((p) => p.username)));
   const found = [];
-  for (let page = 1; ; page++) {
-    const { users } = await must('list accounts', admin.auth.admin.listUsers({ page, perPage: 1000 }));
-    found.push(...users.filter((u) => emails.has(u.email)));
-    if (users.length < 1000) return found;
+  for (const { id, username } of profiles) {
+    const { data, error } = await admin.auth.admin.getUserById(id);
+    if (error && error.status !== 404) throw new Error(`look up ${username}: ${error.message}`);
+    if (data?.user?.email === PEOPLE.find((p) => p.username === username).email) found.push(data.user);
   }
+  return found;
 }
 
 /** Only clubhouses that are named TEST_Clubhouse AND were made by a test account. */
