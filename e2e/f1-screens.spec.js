@@ -215,12 +215,6 @@ test.describe('F1 admin — save result and score race', () => {
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1200);
 
-    const adminGate = await page.locator('body').innerText().catch(() => '');
-    if (/ADMIN ACCESS REQUIRED/i.test(adminGate)) {
-      console.log('⚠ USER_A not recognized as paddock admin — skipping');
-      return;
-    }
-
     // "SELECT RACE" dropdown defaults to round 1 — explicitly pick round 2 by
     // option text (option strings can carry a trailing space/checkmark artifact,
     // so match by substring + index rather than an exact label).
@@ -267,5 +261,58 @@ test.describe('F1 admin — save result and score race', () => {
     expect(trophyErr).toBeNull();
     expect(trophy?.trophy_type, 'expected an event_win trophy for the paddock winner').toBe('event_win');
     console.log('✅ round-2 scored: 32 pts for USER_A, event_win trophy landed in trophy_ledger');
+  });
+
+  test('4.2 only the app admin sees the panel', async ({ page, browser }) => {
+    await injectSession(page, sessionA);
+    await page.goto(`/f1/${PADDOCK_ID}`);
+    await expect(page.getByRole('button', { name: 'ADMIN', exact: true })).toBeVisible();
+
+    const other = await (await browser.newContext()).newPage();
+    await injectSession(other, sessionB);
+    await other.goto(`/f1/${PADDOCK_ID}`);
+    await expect(other.locator('.f1-hero, .f1-hd, h1').first()).toBeVisible();
+    await other.waitForLoadState('networkidle');
+    await expect(other.getByRole('button', { name: 'ADMIN', exact: true })).toHaveCount(0);
+    await other.goto(`/f1/${PADDOCK_ID}/admin`);
+    await expect(other.getByText('Admin access required')).toBeVisible();
+    await other.context().close();
+  });
+
+  test('4.3 season results: a wrong name is refused, saving keeps the bets locked, and a refused save says so', async ({ page }) => {
+    const stored = async () => (await serviceSupabase.from('f1_year_results').select('*').eq('season', 2026).single()).data;
+    const { id, ...before } = await stored();
+    const answer = page.getByLabel('Drivers’ champion (200 points)');
+    const save = page.getByRole('button', { name: 'Save season results' });
+    try {
+      // USER_B is the app admin for this test only: the tennis admin test needs USER_A to stay one.
+      await serviceSupabase.from('users').update({ is_admin: true }).eq('id', USER_B_ID);
+      await serviceSupabase.from('f1_year_results').update({ is_bets_locked: false, driver_champion: null }).eq('id', id);
+      await injectSession(page, sessionB);
+      await page.goto(`/f1/${PADDOCK_ID}/admin`);
+      await page.getByRole('button', { name: 'Season bets' }).click();
+
+      await answer.fill('Lando Noris');
+      await save.click();
+      await expect(page.getByText('Unknown name: Lando Noris')).toBeVisible();
+      expect((await stored()).driver_champion).toBeNull();
+
+      await page.getByRole('button', { name: 'Lock bets' }).click();
+      await expect(page.getByText('Season bets locked.')).toBeVisible();
+      await answer.fill('Lando Norris, Oscar Piastri');
+      await save.click();
+      await expect(page.getByText('Season results saved.')).toBeVisible();
+      expect(await stored()).toMatchObject({ is_bets_locked: true, driver_champion: 'Lando Norris,Oscar Piastri' });
+
+      await serviceSupabase.from('users').update({ is_admin: false }).eq('id', USER_B_ID);
+      await answer.fill('Lewis Hamilton');
+      await save.click();
+      await expect(page.getByText('nothing was saved')).toBeVisible();
+      expect((await stored()).driver_champion).toBe('Lando Norris,Oscar Piastri');
+    } finally {
+      await serviceSupabase.from('users').update({ is_admin: false }).eq('id', USER_B_ID);
+      await serviceSupabase.from('f1_year_results').update({ ...before, is_bets_locked: false }).eq('id', id);
+      await serviceSupabase.from('f1_scores').delete().eq('season', 2026).eq('score_type', 'year');
+    }
   });
 });

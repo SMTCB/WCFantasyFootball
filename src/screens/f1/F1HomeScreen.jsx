@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { usePaddock } from '../../hooks/f1/usePaddock';
 import { useSport } from '../../context/SportContext';
 import { useAuth } from '../../hooks/useAuth';
+import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
 import { gpCode, picksLockAt, picksLocked, useNow, formatWhen, formatDay } from '../../lib/f1/f1-data';
 import { useShowArchived } from '../../hooks/useShowArchived';
 import { ArchivedBadge } from '../../components/league/LeagueBadges';
@@ -59,6 +60,7 @@ export default function F1HomeScreen() {
   const { paddockId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isAppAdmin = useIsAppAdmin();
   const { setActivePaddockId } = useSport();
   const { myPaddocks, activePaddock, setActivePaddockId: switchPaddock, refresh: refreshPaddocks } = usePaddock();
   const now = useNow(30000);
@@ -163,8 +165,7 @@ export default function F1HomeScreen() {
       {paddockId && activePaddock?.role === 'owner' && (
         <button type="button" className="f1-ib" aria-label="League settings" onClick={() => setShowSettings(true)}><GearIcon /></button>
       )}
-      {/* Visible to everyone; the admin screen checks access itself. */}
-      {paddockId && (
+      {paddockId && isAppAdmin && (
         <button type="button" className="f1-ib wide" onClick={() => navigate(`/f1/${paddockId}/admin`)}>ADMIN</button>
       )}
     </>

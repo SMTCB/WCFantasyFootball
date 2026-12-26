@@ -3,13 +3,22 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
+import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
 import { DRIVERS, TEAMS } from '../../lib/f1/f1-data';
+import { SEASON_BETS, tiedAnswers } from '../../lib/f1/season-bets';
+
+// The database answers a change it refuses with "no rows", not with an error.
+async function change(query) {
+  const { data, error } = await query.select('season');
+  if (error) throw error;
+  if (!data?.length) throw new Error('nothing was saved. Only the app admin can do this.');
+}
 
 export default function F1AdminScreen() {
   const { paddockId } = useParams();
   const { user } = useAuth();
 
-  const [isAdmin, setIsAdmin] = useState(false);
+  const isAdmin = useIsAppAdmin();
   const [races, setRaces] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [race, setRace] = useState(null);
@@ -29,8 +38,6 @@ export default function F1AdminScreen() {
 
   useEffect(() => {
     if (!user?.id || !paddockId) return;
-    supabase.rpc('is_competition_admin', { p_competition_type: 'paddock', p_competition_id: paddockId })
-      .then(({ data }) => setIsAdmin(data ?? false));
     supabase.from('f1_races').select('*').eq('season', 2026).order('round_number')
       .then(({ data }) => {
         setRaces(data ?? []);
@@ -58,15 +65,14 @@ export default function F1AdminScreen() {
     if (!race || !p1 || !p2 || !p3) { setMsg('P1, P2, P3 required.'); return; }
     setBusy(true); setMsg('');
     try {
-      const { error } = await supabase.from('f1_races').update({
+      await change(supabase.from('f1_races').update({
         result_p1: p1, result_p2: p2, result_p3: p3,
         result_dnf_drivers: dnfs.filter(Boolean),
         result_team_most_points: team || null,
         special_category_answer: specialAns || null,
         is_manual_unlock: manualUnlock,
         status: 'finished',
-      }).eq('id', race.id);
-      if (error) throw error;
+      }).eq('id', race.id));
       setMsg('Race result saved.');
       setRaces(rs => rs.map(r => r.id === race.id ? { ...r, result_p1: p1, result_p2: p2, result_p3: p3, status: 'finished' } : r));
     } catch (e) { setMsg('Error: ' + e.message); }
@@ -85,11 +91,16 @@ export default function F1AdminScreen() {
     finally { setBusy(false); }
   }
 
+  const seasonOptions = { driver: DRIVERS, team: TEAMS, race: races.map(r => r.gp_name) };
+
   async function saveYearResults() {
+    const unknown = SEASON_BETS.flatMap(b => tiedAnswers(yearFields[b.key]).filter(name => !seasonOptions[b.type].includes(name)));
+    if (unknown.length) { setMsg(`Not saved. Unknown name: ${unknown.join(', ')}. Pick it from the list.`); return; }
     setBusy(true); setMsg('');
     try {
-      const { error } = await supabase.from('f1_year_results').update({ ...yearFields, updated_at: new Date().toISOString() }).eq('season', 2026);
-      if (error) throw error;
+      // Only the answers: the lock has its own button.
+      const answers = Object.fromEntries(SEASON_BETS.map(b => [b.key, tiedAnswers(yearFields[b.key]).join(',') || null]));
+      await change(supabase.from('f1_year_results').update({ ...answers, updated_at: new Date().toISOString() }).eq('season', 2026));
       setMsg('Season results saved.');
     } catch (e) { setMsg('Error: ' + e.message); }
     finally { setBusy(false); }
@@ -97,9 +108,13 @@ export default function F1AdminScreen() {
 
   async function toggleYearLock() {
     const next = !(yearResults?.is_bets_locked);
-    await supabase.from('f1_year_results').update({ is_bets_locked: next }).eq('season', 2026);
-    setYearResults(r => ({ ...r, is_bets_locked: next }));
-    setMsg(`Season bets ${next ? 'locked' : 'unlocked'}.`);
+    setBusy(true); setMsg('');
+    try {
+      await change(supabase.from('f1_year_results').update({ is_bets_locked: next }).eq('season', 2026));
+      setYearResults(r => ({ ...r, is_bets_locked: next }));
+      setMsg(`Season bets ${next ? 'locked' : 'unlocked'}.`);
+    } catch (e) { setMsg('Error: ' + e.message); }
+    finally { setBusy(false); }
   }
 
   if (!isAdmin) {
@@ -228,12 +243,16 @@ export default function F1AdminScreen() {
               </button>
             </div>
             <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-body)', color: 'var(--mute)', margin: 0 }}>
-              Enter final season results to score all season bets. Each correct prediction = 10 pts.
+              Everyone’s season bets get their points when you save, once the bets are locked. For a tie, write both names with a comma between them.
             </p>
-            {[['driver_champion','Driver Champion'],['driver_p2','P2'],['driver_p3','P3'],['constructor_champion','Constructor Champion'],['last_constructor','Last Constructor'],['fewest_finishers_race','Fewest Finishers Race'],['most_dnfs_driver','Most DNFs Driver'],['first_driver_replaced','First Driver Replaced'],['most_poles','Most Poles'],['most_podiums_no_win','Most Podiums No Win']].map(([key, label]) => (
+            {Object.entries(seasonOptions).map(([type, names]) => (
+              <datalist key={type} id={`season-${type}`}>{names.map(n => <option key={n} value={n} />)}</datalist>
+            ))}
+            {SEASON_BETS.map(({ key, label, type, points }) => (
               <div key={key}>
-                <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>{label}</label>
+                <label htmlFor={`season-answer-${key}`} style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>{label} ({points} points)</label>
                 <input
+                  id={`season-answer-${key}`} list={`season-${type}`}
                   value={yearFields[key] ?? ''}
                   onChange={e => setYearFields(f => ({ ...f, [key]: e.target.value || null }))}
                   placeholder="Enter result…"

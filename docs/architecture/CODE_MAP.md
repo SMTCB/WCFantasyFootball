@@ -31,17 +31,17 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [ChallengeScreen](#challengescreen) | `/challenges` | 22 | challenge-screen, platform |
 | [MyBetsScreen](#mybetsscreen) | `/my-bets` | 12 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 21 | f1-screens, platform |
-| [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 22 | f1-screens |
+| [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 23 | f1-screens |
 | [F1SeasonBetsScreen](#f1seasonbetsscreen) | `/f1/:paddockId/season` | 10 | f1-screens |
 | [F1StandingsScreen](#f1standingsscreen) | `/f1/:paddockId/standings` | 9 | f1-screens |
 | [F1ReportScreen](#f1reportscreen) | `/f1/:paddockId/report` | 10 | f1-screens |
-| [F1AdminScreen](#f1adminscreen) | `/f1/:paddockId/admin` | 6 | f1-screens |
+| [F1AdminScreen](#f1adminscreen) | `/f1/:paddockId/admin` | 8 | f1-screens |
 | [TennisHomeScreen](#tennishomescreen) | `/tennis` | 22 | platform, tennis-screens |
 | [PlayerBoxScreen](#playerboxscreen) | `/tennis/box` | 17 | platform, tennis-screens |
 | [TennisTournamentScreen](#tennistournamentscreen) | `/tennis/tournament/:id` | 9 | tennis-screens |
 | [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 10 | platform, tennis-screens |
 | [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 5 | platform, tennis-screens |
-| [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 8 | tennis-screens |
+| [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 9 | tennis-screens |
 | [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 45 | platform |
 | [HomeDashboardScreen](#homedashboardscreen) | `/home` | 31 | platform |
 | [TrophyCabinetScreen](#trophycabinetscreen) | `/trophy` | 8 | platform, trophy-cabinet-screen |
@@ -209,8 +209,8 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/f1/F1HomeScreen.jsx](../../src/screens/f1/F1HomeScreen.jsx)
 
-- **Hooks:** `useAuth`, `useCompetitionArchive`, `useConfirmDialog`, `usePaddock`, `useShowArchived`
-- **Tables:** `f1_bets_race`, `f1_races`, `f1_scores`
+- **Hooks:** `useAuth`, `useCompetitionArchive`, `useConfirmDialog`, `useIsAppAdmin`, `usePaddock`, `useShowArchived`
+- **Tables:** `f1_bets_race`, `f1_races`, `f1_scores`, `users`
 - **Database functions:** `create_paddock`, `get_my_paddocks`, `get_paddock_leaderboard`, `join_paddock_by_code`, `set_competition_archived`
 - **Edge Functions:** none
 
@@ -245,9 +245,9 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/f1/F1AdminScreen.jsx](../../src/screens/f1/F1AdminScreen.jsx)
 
-- **Hooks:** `useAuth`
-- **Tables:** `f1_races`, `f1_year_results`
-- **Database functions:** `is_competition_admin`
+- **Hooks:** `useAuth`, `useIsAppAdmin`
+- **Tables:** `f1_races`, `f1_year_results`, `users`
+- **Database functions:** none
 - **Edge Functions:** `score-f1-race`
 
 ### TennisHomeScreen
@@ -299,7 +299,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/tennis/TennisAdminScreen.jsx](../../src/screens/tennis/TennisAdminScreen.jsx)
 
-- **Hooks:** `useAuth`, `useTennisCalendar`
+- **Hooks:** `useAuth`, `useIsAppAdmin`, `useTennisCalendar`
 - **Tables:** `tennis_tournament_players`, `users`
 - **Database functions:** `get_tennis_tournament_list`
 - **Edge Functions:** none
@@ -393,7 +393,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `transfer_windows` | League |
 | `transfers` | Recap |
 | `trophy_ledger` | TrophyCabinet |
-| `users` | League, WishlistDraft, Settings, Bets, TennisAdmin, Clubhouse, HomeDashboard |
+| `users` | League, WishlistDraft, Settings, Bets, F1Home, F1Admin, TennisAdmin, Clubhouse, HomeDashboard |
 | `wishlist_draft_submissions` | League, WishlistDraft |
 
 ---
@@ -461,7 +461,6 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `get_unread_notification_count` | League |
 | `get_wishlist_draft_status` | League, WishlistDraft, AdminSeed |
 | `get_wishlist_next_draft` | League |
-| `is_competition_admin` | F1Admin |
 | `join_league_by_code` | League |
 | `join_p2p_bet` | Bets, Challenge, Clubhouse |
 | `join_paddock_by_code` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report |

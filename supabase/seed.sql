@@ -603,10 +603,7 @@ BEGIN
 END $$;
 
 -- ── 10. Admin gating ────────────────────────────────────────────────────────
--- TennisAdminScreen checks users.is_admin directly. F1AdminScreen instead
--- uses is_competition_admin('paddock', paddock_id) — user_a already passes
--- that via paddocks.created_by (migration 243_competition_admin_model.sql),
--- no extra seed needed for F1.
+-- Both admin screens open for the app admin only (users.is_admin).
 UPDATE public.users SET is_admin = true WHERE id = 'e0000000-0000-4000-a000-00000000000a';
 
 -- ── 11. P2P challenge: resolved gw_total bet (Challenge screen smoke) ──────
