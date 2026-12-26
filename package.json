@@ -19,7 +19,7 @@
     "icons:generate": "node scripts/generate-app-icons.js",
     "native:sync": "npm run build && npx cap sync",
     "check:drift": "node scripts/check-function-drift.js",
-    "map": "node scripts/generate-code-map.mjs",
+    "map": "node scripts/generate-code-map.mjs && node scripts/generate-blueprint.mjs",
     "test:league": "node scripts/test-league.mjs",
     "report:engagement": "node scripts/engagement-report.mjs",
     "update:checksums": "node scripts/update-function-checksums.js",

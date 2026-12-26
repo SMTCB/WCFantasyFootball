@@ -26,6 +26,7 @@ Never run a migration, `db query --linked` write, or `functions deploy` without 
 | Resource | Purpose |
 |----------|---------|
 | [DOCS_MAP.md](DOCS_MAP.md) | The one index of all documentation. Read first |
+| [BLUEPRINT.html](docs/architecture/BLUEPRINT.html) | Every feature, what it promises users, the test behind each promise, its rules and what else it affects. The hand-kept part is [blueprint.json](docs/blueprint/blueprint.json) |
 | [CODE_MAP.md](docs/architecture/CODE_MAP.md) | Which screen uses which tables, functions and tests. Check it before changing a shared table or function |
 | [BACKLOG.md](BACKLOG.md) | The single backlog (open items only, P0-P3). Also [Notion BACKLOG](https://www.notion.so/361fe9c7e4c2803c9fc7c898a0c4bbac) |
 | [Ways of Working](#ways-of-working) | How Claude Code and you collaborate |
@@ -479,7 +480,7 @@ vercel inspect wc-fantasy-football.vercel.app  # deployment details
 
 5. **After merge:** update [BACKLOG.md](BACKLOG.md) (delete shipped rows, log them in the history file; `TRACKER.md` only if the work touched platform-revision modules) and move the Notion card to Done.
    - **If BACKLOG.md changed:** regenerate `BACKLOG.html` in the same PR by running `python scripts/generate_backlog_html.py` and committing the result. The two must never drift apart. If it's not feasible in-session, say so explicitly rather than leaving it stale.
-   - **If screens, routes, data calls or `e2e/` specs changed:** run `npm run map` and commit the updated `CODE_MAP.md`.
+   - **If screens, routes, data calls or `e2e/` specs changed:** run `npm run map` and commit the updated `CODE_MAP.md` and `BLUEPRINT.html`. If it lists problems (a file no feature owns, a test that is gone), fix `docs/blueprint/blueprint.json` in the same PR. A new feature gets its promises and rules there; a promise only names a test that would fail if the feature broke.
    - **If root files, `src/` structure, `supabase/functions/`, or `docs/` were added/removed/materially changed:** update [DOCS_MAP.md](DOCS_MAP.md) in the same PR (one line per doc, in the right topic section) and regenerate `DOCS_MAP.html` with `python scripts/generate_docs_map_html.py`.
 
 6. **Before any DB migration** — dump a full backup first: `npx supabase db dump --linked > backups/pre_migration_$(date +%Y%m%d_%H%M%S).sql` (Docker is available on this machine). If Docker is ever down, fall back to `SELECT`ing the affected rows and saving to `backups/*.json`; see [Pilot Safeguards](#️-pilot-safeguards--read-before-every-db-operation)
