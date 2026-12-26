@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTennisCalendar } from '../../hooks/tennis/useTennisCalendar';
 import { supabase } from '../../lib/supabase';
 import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
+import { useSeason } from '../../hooks/useSeason';
 import Card from '../../components/ui/Card';
 
 const STATUS_ORDER = ['upcoming', 'roster_open', 'in_progress', 'qf_captain_open', 'completed'];
@@ -12,7 +13,8 @@ const ROUND_REACHED_OPTIONS = ['r128', 'r64', 'r32', 'r16', 'qf', 'sf', 'runner_
 
 export default function TennisAdminScreen() {
   const navigate = useNavigate();
-  const { tournaments, loading, refresh } = useTennisCalendar(2026);
+  const season = useSeason('tennis');
+  const { tournaments, loading, refresh } = useTennisCalendar(season);
 
   const isAdmin = useIsAppAdmin();
   const [selected, setSelected] = useState(null);
@@ -81,7 +83,7 @@ export default function TennisAdminScreen() {
 
   async function enterAtpResult() {
     if (!atpMatchNumber || !atpWinnerId) { setErr('Enter match number and winner ID.'); return; }
-    await rpc('admin_enter_atp_finals_result', { p_season_year: 2026, p_match_number: parseInt(atpMatchNumber, 10), p_winner_player_id: atpWinnerId });
+    await rpc('admin_enter_atp_finals_result', { p_season_year: season, p_match_number: parseInt(atpMatchNumber, 10), p_winner_player_id: atpWinnerId });
     setAtpMatchNumber(''); setAtpWinnerId('');
   }
 
@@ -90,7 +92,7 @@ export default function TennisAdminScreen() {
     setScoringBusy(true); setMsg(''); setErr('');
     try {
       const fnName = isAtp ? 'score-atp-finals' : 'score-tennis-tournament';
-      const body = isAtp ? { season_year: 2026 } : { tournament_id: selected };
+      const body = isAtp ? { season_year: season } : { tournament_id: selected };
       const { error: e } = await supabase.functions.invoke(fnName, { body });
       if (e) throw e;
       setMsg(`✓ Scoring triggered for ${t?.name ?? selected}`);

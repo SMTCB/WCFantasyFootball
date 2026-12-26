@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase, FUNCTIONS_BASE } from '../lib/supabase';
 import { useAuth } from './useAuth';
 
-// One transfer asks the database about 15 things in a row, so the function runs next to it.
-// Left alone it runs near the person, which from America meant 4 to 12 seconds each.
+// The function asks the database about 15 things in a row, so it runs next to it.
+// Left alone it runs near the person, which from America meant 4 to 12 seconds.
 const DATABASE_REGION = 'eu-central-1';
 
 async function invokeTransfer(body) {
@@ -29,14 +29,13 @@ async function invokeTransfer(body) {
       signal:  stop.signal,
     });
   } catch {
-    return { ok: false, error: 'Network problem or timeout — please try again' };
+    return { ok: false, unanswered: true, error: 'Network problem or timeout — please try again' };
   } finally {
     clearTimeout(timer);
   }
   if (!res.ok) {
-    let msg = 'Transfer failed';
-    try { const b = await res.json(); msg = b?.error ?? msg; } catch { /* ignore */ }
-    return { ok: false, error: msg };
+    const refusal = await res.json().catch(() => null);
+    return { ok: false, error: refusal?.error ?? 'Transfer failed', player_id: refusal?.player_id };
   }
   try {
     const payload = await res.json();
@@ -48,7 +47,7 @@ async function invokeTransfer(body) {
 
 /**
  * Manages transfer state for a specific league.
- * Provides takenMap (player_id → { userId, managerName }) and buy/sell actions.
+ * Provides takenMap (player_id → { userId, managerName }) and confirm for a whole basket.
  */
 export function useTransfer(leagueId) {
   const { user } = useAuth();
@@ -103,65 +102,27 @@ export function useTransfer(leagueId) {
 
   useEffect(() => { loadTakenMap(); }, [loadTakenMap]);
 
-  const buy = useCallback(async (player) => {
-    const data = await invokeTransfer({
-      action:       'buy',
-      player_id:    player.id,
-      player_price: player.price,
-      league_id:    leagueId,
-    });
-
-    if (!data?.ok) {
-      return { ok: false, error: data?.error ?? 'Transfer failed', code: data?.code ?? '' };
+  // Saves all pending changes, or none of them. Returns { ok, budget_remaining } or { ok: false, error, item }.
+  const confirm = useCallback(async (basket) => {
+    const idsOf = type => basket.filter(i => i.type === type).map(i => i.player.id);
+    const sells = idsOf('sell'), buys = idsOf('buy');
+    const res = await invokeTransfer({ action: 'basket', sells, buys, league_id: leagueId });
+    if (!res.ok && res.unanswered) {
+      // The connection dropped, but the server may have saved it. Look before saying it failed.
+      const { data: rows } = await supabase.from('squads').select('players')
+        .eq('user_id', user?.id).eq('league_id', leagueId).order('created_at', { ascending: false }).limit(1);
+      const mine = rows?.[0]?.players;
+      if (mine && buys.every(id => mine.includes(id)) && sells.every(id => !mine.includes(id))) res.ok = true;
     }
-
-    // Optimistic update: mark this player as owned by current manager
-    // (additive — other existing owners under relaxation are preserved)
-    setTakenMap(prev => {
-      const existing = prev[player.id] ?? [];
-      if (existing.some(o => o.userId === user?.id)) return prev;
-      return { ...prev, [player.id]: [...existing, { userId: user?.id, managerName: 'You' }] };
-    });
-
-    return {
-      ok:                  true,
-      players:             data.players,
-      budget_remaining:    data.budget_remaining,
-      penalty_buy:         data.penalty_buy         ?? false,
-      free_transfers_used: data.free_transfers_used ?? null,
-      penalty_count:       data.penalty_count       ?? 0,
-    };
-  }, [leagueId, user]);
-
-  const sell = useCallback(async (player) => {
-    const data = await invokeTransfer({
-      action:       'sell',
-      player_id:    player.id,
-      player_price: player.price,
-      league_id:    leagueId,
-    });
-
-    if (!data?.ok) {
-      return { ok: false, error: data?.error ?? 'Transfer failed' };
-    }
-
-    // Optimistic update: remove only the current manager from this player's owner list
-    setTakenMap(prev => {
-      const existing = prev[player.id] ?? [];
-      const remaining = existing.filter(o => o.userId !== user?.id);
-      const next = { ...prev };
-      if (remaining.length) next[player.id] = remaining;
-      else delete next[player.id];
-      return next;
-    });
-
-    return { ok: true, players: data.players, budget_remaining: data.budget_remaining };
-  }, [leagueId, user]);
+    loadTakenMap();
+    if (res.ok) return { ok: true, budget_remaining: res.budget_remaining };
+    return { ok: false, error: res.error ?? 'Transfer failed', item: basket.find(i => i.player.id === res.player_id) ?? null };
+  }, [leagueId, user?.id, loadTakenMap]);
 
   const isTaken     = useCallback((playerId) => !!takenMap[playerId]?.length, [takenMap]);
   const takenBy     = useCallback((playerId) => takenMap[playerId]?.[0]?.managerName ?? null, [takenMap]);
   const takenByAll  = useCallback((playerId) => takenMap[playerId] ?? [], [takenMap]);
   const isOwnedBy   = useCallback((playerId) => (takenMap[playerId] ?? []).some(o => o.userId === user?.id), [takenMap, user]);
 
-  return { takenMap, takenMapLoading, takenMapError, buy, sell, isTaken, takenBy, takenByAll, isOwnedBy, reload: loadTakenMap };
+  return { takenMap, takenMapLoading, takenMapError, confirm, isTaken, takenBy, takenByAll, isOwnedBy, reload: loadTakenMap };
 }

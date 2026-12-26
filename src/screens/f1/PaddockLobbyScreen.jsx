@@ -2,6 +2,7 @@ import { LoadingRows } from '../../components/Skeleton';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePaddock } from '../../hooks/f1/usePaddock';
+import { useSeason } from '../../hooks/useSeason';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../lib/supabase';
 import { useShowArchived } from '../../hooks/useShowArchived';
@@ -40,23 +41,24 @@ export default function PaddockLobbyScreen() {
     });
   }, []);
 
+  const season = useSeason('f1');
   // The next race, and whether this user's picks are in (picks are per user, shared by all their leagues).
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !season) return;
     let cancelled = false;
     supabase.from('f1_races').select('round_number, gp_name, race_at, status, is_manual_unlock')
-      .eq('season', 2026).neq('status', 'finished').order('round_number').limit(1)
+      .eq('season', season).neq('status', 'finished').order('round_number').limit(1)
       .then(async ({ data }) => {
         const race = data?.[0] ?? null;
         if (cancelled) return;
         setNextRace(race);
         if (!race) return;
         const { data: bet } = await supabase.from('f1_bets_race').select('round_number')
-          .eq('user_id', user.id).eq('season', 2026).eq('round_number', race.round_number).maybeSingle();
+          .eq('user_id', user.id).eq('season', season).eq('round_number', race.round_number).maybeSingle();
         if (!cancelled) setPicksIn(!!bet);
       });
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [user?.id, season]);
 
   // My place in each league, for the card.
   useEffect(() => {
@@ -117,7 +119,7 @@ export default function PaddockLobbyScreen() {
         <header style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <CircuitMark />
           <div style={{ minWidth: 0 }}>
-            <div className="f1-eb">Formula 1 · 2026</div>
+            <div className="f1-eb">Formula 1{season ? ` · ${season}` : ''}</div>
             <h1 className="f1-h" style={{ fontSize: 'var(--fs-title)', marginTop: 2 }}>Your F1 leagues</h1>
           </div>
         </header>

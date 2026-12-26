@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTennisCalendar } from '../../hooks/tennis/useTennisCalendar';
 import { usePlayerBox } from '../../hooks/tennis/usePlayerBox';
+import { useSeason } from '../../hooks/useSeason';
 import { useTennisLeaderboard } from '../../hooks/tennis/useTennisLeaderboard';
 import { useTennisTournament } from '../../hooks/tennis/useTennisTournament';
 import { useShowArchived } from '../../hooks/useShowArchived';
@@ -22,9 +23,10 @@ export default function TennisHomeScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const now = useNow();
-  const { tournaments, activeOrNext, loading: calLoading } = useTennisCalendar(2026);
   const { myBoxes, activeBox, setActivePlayerBoxId, loading: boxLoading, refresh: refreshBoxes } = usePlayerBox();
-  const { standings, seasonSummary, loading: lbLoading } = useTennisLeaderboard(activeBox?.player_box_id, 2026);
+  const season = useSeason('tennis', activeBox?.season_year, boxLoading);
+  const { tournaments, activeOrNext, loading: calLoading } = useTennisCalendar(season);
+  const { standings, seasonSummary, loading: lbLoading } = useTennisLeaderboard(activeBox?.player_box_id);
   const [showArchived, setShowArchived] = useShowArchived('ffl_show_archived_player_boxes');
   const [showSettings, setShowSettings] = useState(false);
   const [showSelector, setShowSelector] = useState(false);
@@ -57,7 +59,7 @@ export default function TennisHomeScreen() {
     <div className="ten-screen">
       <div className="sport-col ten-body">
         <TenHeader
-          eyebrow={activeBox ? `Tennis · 2026 · ${activeBox.member_count} ${activeBox.member_count === 1 ? 'member' : 'members'}` : 'Tennis · 2026 season'}
+          eyebrow={activeBox ? `Tennis · ${activeBox.season_year} · ${activeBox.member_count} ${activeBox.member_count === 1 ? 'member' : 'members'}` : `Tennis${season ? ` · ${season} season` : ''}`}
           title={<>{activeBox?.name ?? 'Tennis'}{activeBox?.archived ? ' (archived)' : ''}</>}
           onTitleClick={myBoxes.length > 0 ? () => setShowSelector(s => !s) : undefined}
           titleLabel="Switch league"
@@ -115,7 +117,7 @@ export default function TennisHomeScreen() {
         <div className="sport-split ten-home">
           <div className="sport-main ten-col">
             {calLoading ? <LoadingRows rows={2} /> : (
-              <Hero t={activeOrNext} now={now} onOpen={openTournament} />
+              <Hero season={season} t={activeOrNext} now={now} onOpen={openTournament} />
             )}
           </div>
 
@@ -148,7 +150,7 @@ export default function TennisHomeScreen() {
           )}
 
           <div className="sport-main ten-col">
-            <Calendar tournaments={tournaments} loading={calLoading} myPts={myPts} dropped={dropped} onOpen={openTournament} />
+            <Calendar season={season} tournaments={tournaments} loading={calLoading} myPts={myPts} dropped={dropped} onOpen={openTournament} />
           </div>
         </div>
       </div>
@@ -157,14 +159,14 @@ export default function TennisHomeScreen() {
 }
 
 // The next or current tournament on the dark green board.
-function Hero({ t, now, onOpen }) {
+function Hero({ season, t, now, onOpen }) {
   const id = t?.tournament_id;
   const { roster, players, captain } = useTennisTournament(id);
 
   if (!t) {
     return (
       <section className="ten-bd ten-hero" aria-label="Season">
-        <span className="ten-eb">2026 season</span>
+        <span className="ten-eb">{season} season</span>
         <h2 className="ten-h nm">Season complete</h2>
         <p className="ten-sub" style={{ margin: 0 }}>Every tournament this season is finished. The final table is under Standings.</p>
       </section>
@@ -226,10 +228,10 @@ function Hero({ t, now, onOpen }) {
   );
 }
 
-function Calendar({ tournaments, loading, myPts, dropped, onOpen }) {
+function Calendar({ season, tournaments, loading, myPts, dropped, onOpen }) {
   if (loading) return <LoadingRows rows={4} />;
   if (tournaments.length === 0) {
-    return <div className="ten-card" style={{ padding: 16 }}><p className="ten-sub" style={{ margin: 0 }}>The 2026 calendar is not published yet.</p></div>;
+    return <div className="ten-card" style={{ padding: 16 }}><p className="ten-sub" style={{ margin: 0 }}>The {season} calendar is not published yet.</p></div>;
   }
   const clickable = t => t.status !== 'upcoming';
   const value = t => {
@@ -241,7 +243,7 @@ function Calendar({ tournaments, loading, myPts, dropped, onOpen }) {
   return (
     <>
       <div className="ten-card ten-phone">
-        <div className="ten-card-head"><span className="ten-eb">2026 calendar</span><span className="ten-eb">Your pts</span></div>
+        <div className="ten-card-head"><span className="ten-eb">{season} calendar</span><span className="ten-eb">Your pts</span></div>
         {tournaments.map((t, i) => {
           const isDrop = dropped.has(t.tournament_id);
           const done = t.status === 'completed';
@@ -263,7 +265,7 @@ function Calendar({ tournaments, loading, myPts, dropped, onOpen }) {
 
       <div className="ten-card ten-desk" style={{ padding: 16 }}>
         <div className="ten-card-head" style={{ padding: '0 0 12px' }}>
-          <span className="ten-eb">2026 season board</span>
+          <span className="ten-eb">{season} season board</span>
           <span className="ten-eb">Best 4 Masters count · struck-through scores are dropped</span>
         </div>
         <div className="ten-board">

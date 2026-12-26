@@ -57,4 +57,31 @@ describe('tennis picks lock on time', () => {
   it('ATP Finals group picks cannot be saved after it', async () => {
     await assert.rejects(pickGroups('-1 minute'), /GROUP_PICKS_LOCKED/);
   });
+
+  it('the semi-finals can be picked first, the final once its players are known, and nothing that was played', async () => {
+    const { id, players: p } = await tournament('atp_finals', null);
+    await query("UPDATE tennis_tournaments SET status = 'qf_captain_open' WHERE id = $1", [id]);
+    const match = (n, type, a, b) => query(`INSERT INTO tennis_atp_finals_matches (season_year, match_number, match_type, player_a_id, player_b_id) VALUES ($1, $2, $3, $4, $5)
+      ON CONFLICT (season_year, match_number) DO UPDATE SET player_a_id = EXCLUDED.player_a_id, player_b_id = EXCLUDED.player_b_id`, [YEAR, n, type, a, b]);
+    const pick = async (...picks) => {
+      await query('SAVEPOINT pick');
+      try {
+        return (await callRpc('submit_atp_finals_knockout_picks', { p_season_year: YEAR, p_picks: JSON.stringify(picks.map(([n, who]) => ({ match_number: n, picked_player_id: who }))) }, { actingUserId: USER })).locked_count;
+      } catch (e) { await query('ROLLBACK TO SAVEPOINT pick'); return e.message; }
+    };
+    await match(13, 'sf', p.p_tier1, p.p_tier2a);
+    await match(14, 'sf', p.p_tier2b, p.p_tier3a);
+    await match(15, 'final', null, null);
+
+    assert.equal(await pick([13, p.p_tier1], [14, p.p_tier3a]), 2);
+    assert.match(String(await pick([15, p.p_tier1])), /KNOCKOUT_MATCH_NOT_SEEDED/);
+    assert.match(String(await pick([13, p.p_tier4a])), /INVALID_PICK_FOR_KNOCKOUT_MATCH/);
+
+    await query('UPDATE tennis_atp_finals_matches SET winner_player_id = player_b_id, result_entered_at = now() WHERE season_year = $1 AND match_type = $2', [YEAR, 'sf']);
+    await match(15, 'final', p.p_tier2a, p.p_tier3a);
+    assert.match(String(await pick([13, p.p_tier2a])), /MATCH_ALREADY_DECIDED/);
+    assert.equal(await pick([15, p.p_tier3a]), 1);
+    const saved = await query('SELECT match_number n, picked_player_id p FROM tennis_atp_finals_picks WHERE season_year = $1 ORDER BY 1', [YEAR]);
+    assert.deepEqual(saved, [{ n: 13, p: p.p_tier1 }, { n: 14, p: p.p_tier3a }, { n: 15, p: p.p_tier3a }]);
+  });
 });

@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 
-export function useTennisCalendar(seasonYear = 2026) {
+export function useTennisCalendar(seasonYear) {
   const [tournaments, setTournaments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchCalendar = useCallback(async () => {
+    if (!seasonYear) return;
     setLoading(true);
     setError(null);
     try {

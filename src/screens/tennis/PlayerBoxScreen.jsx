@@ -2,6 +2,7 @@ import { LoadingRows } from '../../components/Skeleton';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePlayerBox } from '../../hooks/tennis/usePlayerBox';
+import { useSeason } from '../../hooks/useSeason';
 import { useTennisCalendar } from '../../hooks/tennis/useTennisCalendar';
 import { supabase } from '../../lib/supabase';
 import { useShowArchived } from '../../hooks/useShowArchived';
@@ -16,7 +17,8 @@ export default function PlayerBoxScreen() {
   const navigate = useNavigate();
   const now = useNow();
   const { myBoxes, loading, createPlayerBox, joinByCode, setActivePlayerBoxId, refresh: refreshBoxes } = usePlayerBox();
-  const { activeOrNext } = useTennisCalendar(2026);
+  const season = useSeason('tennis');
+  const { activeOrNext } = useTennisCalendar(season);
 
   const [tab, setTab] = useState('my');
   const [name, setName] = useState('');
@@ -87,7 +89,7 @@ export default function PlayerBoxScreen() {
   return (
     <div className="ten-screen">
       <div className="sport-col ten-body">
-        <TenHeader eyebrow="Tennis · 2026 season" title="Your leagues" />
+        <TenHeader eyebrow={`Tennis${season ? ` · ${season} season` : ''}`} title="Your leagues" />
         <div className="ten-seg" role="tablist" aria-label="Leagues" style={{ maxWidth: 480 }}>
           {SEG.map(t => (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}

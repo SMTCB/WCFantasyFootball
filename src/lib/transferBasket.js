@@ -38,22 +38,6 @@ export function useTransferBasket(leagueId) {
   return [basket, setBasket];
 }
 
-// Sells first (they free money and slots), then buys, one at a time. Stops at the first
-// failure so the manager sees exactly which change did not go through; everything after it
-// stays pending. Returns { done: item[], failed: { item, error } | null, budget }.
-export async function runBasket(basket, { buy, sell }) {
-  const ordered = [...basket.filter(i => i.type === 'sell'), ...basket.filter(i => i.type === 'buy')];
-  const done = [];
-  let budget = null;
-  for (const item of ordered) {
-    const res = item.type === 'sell' ? await sell(item.player) : await buy(item.player);
-    if (!res?.ok) return { done, failed: { item, error: res?.error || 'Transfer failed' }, budget };
-    if (res.budget_remaining != null) budget = res.budget_remaining;
-    done.push(item);
-  }
-  return { done, failed: null, budget };
-}
-
 // Pairs each pending sell with a buy in the same position, so the pitch can show the
 // incoming player where the outgoing one stood. Unpaired items are returned on their own.
 export function pairBasket(basket) {

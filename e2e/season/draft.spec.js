@@ -112,10 +112,11 @@ test('each of them finds their new players in their team', async () => {
 test('after the draft a team stays at fifteen, and a player another manager has cannot be signed', async () => {
   const { client, id } = await signedIn('TEST_Ben');
   const team = async who => (await readAs('TEST_Ben', 'squads', league.id)).find(t => (t.user_id === id) === (who === 'Ben'));
-  const transfer = async (action, player_id) => {
-    const { data, error } = await client.functions.invoke('process-transfer', { body: { action, player_id, league_id: league.id } });
-    return error ? (await error.context.json()).error : data.ok;
+  const send = async body => {
+    const { data, error } = await client.functions.invoke('process-transfer', { body: { ...body, league_id: league.id } });
+    return error ? error.context.json() : data;
   };
+  const transfer = async (action, player_id) => { const { ok, error } = await send({ action, player_id }); return ok || error; };
   const before = await team('Ben');
   const taken = [before, await team('Ana')].flatMap(t => t.players);
   const { data: all } = await client.from('players').select('id, position').eq('tournament_id', '426').like('name', 'Seed EPL Player %');
@@ -127,6 +128,10 @@ test('after the draft a team stays at fifteen, and a player another manager has 
   expect(await transfer('buy', free), 'closed until a wishlist draft has run').toMatch(/window closed/i);
   await openMarket(league.id);
   expect(await transfer('buy', free)).toMatch(/full/i);
+  // Together: the sale and the free player would have been fine, but nothing is saved.
+  const another = midfielder(p => before.players.includes(p) && p !== mine);
+  expect(await send({ action: 'basket', sells: [mine, another], buys: [free, anas] })).toMatchObject({ ok: false, code: 'PLAYER_TAKEN', player_id: anas });
+  expect(await team('Ben')).toEqual(before);
   expect(await transfer('sell', mine)).toBe(true);
   expect(await transfer('buy', anas)).toMatch(/already owned by TEST_Ana/);
   expect(await transfer('buy', mine)).toBe(true);

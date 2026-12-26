@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { usePaddock } from '../../hooks/f1/usePaddock';
+import { useSeason } from '../../hooks/useSeason';
 import { useSport } from '../../context/SportContext';
 import { useAuth } from '../../hooks/useAuth';
 import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
@@ -62,7 +63,8 @@ export default function F1HomeScreen() {
   const { user } = useAuth();
   const isAppAdmin = useIsAppAdmin();
   const { setActivePaddockId } = useSport();
-  const { myPaddocks, activePaddock, setActivePaddockId: switchPaddock, refresh: refreshPaddocks } = usePaddock();
+  const { myPaddocks, activePaddock, setActivePaddockId: switchPaddock, loading: loadingPaddocks, refresh: refreshPaddocks } = usePaddock();
+  const season = useSeason('f1', (paddockId ? myPaddocks.find(p => p.paddock_id === paddockId) : activePaddock)?.season, loadingPaddocks);
   const now = useNow(30000);
 
   const [races, setRaces] = useState([]);
@@ -84,15 +86,16 @@ export default function F1HomeScreen() {
   }, [paddockId, setActivePaddockId]);
 
   useEffect(() => {
+    if (!season) return;
     let cancelled = false;
     async function load() {
       setLoading(true);
       const none = Promise.resolve({ data: [] });
       const [{ data: raceData }, { data: lbData }, { data: scoreData }, { data: betData }] = await Promise.all([
-        supabase.from('f1_races').select('*').eq('season', 2026).order('round_number'),
+        supabase.from('f1_races').select('*').eq('season', season).order('round_number'),
         paddockId ? supabase.rpc('get_paddock_leaderboard', { p_paddock_id: paddockId }) : none,
-        user?.id ? supabase.from('f1_scores').select('round_number,total_points').eq('user_id', user.id).eq('season', 2026).eq('score_type', 'race') : none,
-        user?.id ? supabase.from('f1_bets_race').select('round_number').eq('user_id', user.id).eq('season', 2026) : none,
+        user?.id ? supabase.from('f1_scores').select('round_number,total_points').eq('user_id', user.id).eq('season', season).eq('score_type', 'race') : none,
+        user?.id ? supabase.from('f1_bets_race').select('round_number').eq('user_id', user.id).eq('season', season) : none,
       ]);
       if (cancelled) return;
       setRaces(raceData ?? []);
@@ -103,7 +106,7 @@ export default function F1HomeScreen() {
     }
     load();
     return () => { cancelled = true; };
-  }, [paddockId, user?.id]);
+  }, [paddockId, user?.id, season]);
 
   const nextRace = races.find(r => r.status !== 'finished' && raceEnd(r) >= now) ?? races[races.length - 1];
   const selected = races.find(r => r.round_number === selectedRound) ?? nextRace;
@@ -175,7 +178,7 @@ export default function F1HomeScreen() {
     <div className="f1-screen">
       <div className="sport-col f1-body">
         <F1Header
-          eyebrow={activePaddock?.member_count ? `F1 2026 · ${activePaddock.member_count} members` : 'F1 2026'}
+          eyebrow={activePaddock?.member_count ? `F1 ${season} · ${activePaddock.member_count} ${Number(activePaddock.member_count) === 1 ? 'member' : 'members'}` : `F1 ${season}`}
           title={<>{activePaddock?.name ?? 'F1 league'}{activePaddock?.archived && <ArchivedBadge />}</>}
           onTitleClick={() => setShowSelector(s => !s)}
           titleLabel="Switch league"
@@ -280,7 +283,7 @@ export default function F1HomeScreen() {
           <div className="sport-main" style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
             <div className="f1-card" style={{ padding: '12px 12px 8px' }}>
               <div className="f1-card-head" style={{ padding: '0 4px 10px' }}>
-                <span className="f1-eb">2026 calendar</span>
+                <span className="f1-eb">{season} calendar</span>
                 <span className="f1-eb">{finishedCount}/{totalRounds} done</span>
               </div>
               <div className="f1-rs" ref={stripRef} role="tablist" aria-label="Rounds">

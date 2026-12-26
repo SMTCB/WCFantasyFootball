@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 
-export function useAtpFinalsPicks(seasonYear = 2026) {
+export function useAtpFinalsPicks(seasonYear) {
   const [matches, setMatches] = useState([]);
   const [myPicks, setMyPicks] = useState([]);
   const [atpTournament, setAtpTournament] = useState(null);
@@ -9,13 +9,14 @@ export function useAtpFinalsPicks(seasonYear = 2026) {
   const [error, setError] = useState(null);
 
   const fetch = useCallback(async () => {
+    if (!seasonYear) return;
     setLoading(true);
     setError(null);
     try {
       const [matchRes, pickRes, tournRes] = await Promise.all([
         supabase
           .from('tennis_atp_finals_matches')
-          .select('*')
+          .select('*, player_a:tennis_tournament_players!player_a_id(player_name), player_b:tennis_tournament_players!player_b_id(player_name)')
           .eq('season_year', seasonYear)
           .order('match_number'),
         supabase

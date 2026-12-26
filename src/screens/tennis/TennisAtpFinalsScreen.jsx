@@ -2,6 +2,8 @@ import { LoadingRows } from '../../components/Skeleton';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAtpFinalsPicks } from '../../hooks/tennis/useAtpFinalsPicks';
+import { usePlayerBox } from '../../hooks/tennis/usePlayerBox';
+import { useSeason } from '../../hooks/useSeason';
 import { TenHeader, PlayerName, CheckIcon, XIcon } from '../../components/tennis/TennisKit';
 import { picksOpen, useNow } from '../../lib/tennis/tennis-data';
 
@@ -13,7 +15,9 @@ const MOST = POINTS.reduce((sum, [type, , matches]) => sum + MATCH_PTS[type] * m
 export default function TennisAtpFinalsScreen() {
   const navigate = useNavigate();
   const now = useNow();
-  const { atpTournament, groupMatches, knockoutMatches, myPickMap, loading, error, submitGroupPicks, submitKnockoutPicks } = useAtpFinalsPicks(2026);
+  const { activeBox, loading: boxLoading } = usePlayerBox();
+  const season = useSeason('tennis', activeBox?.season_year, boxLoading);
+  const { atpTournament, groupMatches, knockoutMatches, myPickMap, loading, error, submitGroupPicks, submitKnockoutPicks } = useAtpFinalsPicks(season);
 
   const [groupDraft, setGroupDraft] = useState({});
   const [knockoutDraft, setKnockoutDraft] = useState({});
@@ -21,7 +25,7 @@ export default function TennisAtpFinalsScreen() {
   const [submitErr, setSubmitErr] = useState('');
 
   const header = (
-    <TenHeader eyebrow="ATP Finals · 2026" title="ATP Finals picks" onBack={() => navigate('/tennis')} backLabel="Back to calendar" />
+    <TenHeader eyebrow={`ATP Finals${season ? ` · ${season}` : ''}`} title="ATP Finals picks" onBack={() => navigate('/tennis')} backLabel="Back to calendar" />
   );
 
   if (loading) {
@@ -37,7 +41,9 @@ export default function TennisAtpFinalsScreen() {
   const isCompleted = status === 'completed';
 
   const allGroupPicked = groupMatches.every(m => groupDraft[m.match_number] || myPickMap[m.match_number]);
-  const allKnockoutPicked = knockoutMatches.every(m => knockoutDraft[m.match_number] || myPickMap[m.match_number]);
+  // A knockout match can be picked once its two players are known, until it has a winner.
+  const nowOpen = knockoutMatches.filter(m => isKnockoutOpen && m.player_a_id && m.player_b_id && !m.winner_player_id);
+  const allKnockoutPicked = nowOpen.every(m => knockoutDraft[m.match_number] || myPickMap[m.match_number]);
 
   const all = [...groupMatches, ...knockoutMatches];
   const decided = all.filter(m => m.winner_player_id);
@@ -118,23 +124,24 @@ export default function TennisAtpFinalsScreen() {
             )}
 
             {(isKnockoutOpen || isCompleted) && knockoutMatches.length > 0 && (
-              <form onSubmit={e => submit(e, knockoutMatches, knockoutDraft, submitKnockoutPicks, setKnockoutDraft)} className="ten-card">
+              <form onSubmit={e => submit(e, nowOpen, knockoutDraft, submitKnockoutPicks, setKnockoutDraft)} className="ten-card">
                 <div className="ten-thd">
                   <span>Knockouts · 3 matches</span>
                   <b>{isKnockoutOpen ? 'Open' : 'Locked'}</b>
                 </div>
                 {knockoutMatches.map((m, i) => (
                   <MatchPick key={m.match_number} match={m} first={i === 0}
-                    label={i < knockoutMatches.length - 1 ? `SF${i + 1}` : 'Final'}
+                    label={m.match_type === 'final' ? 'Final' : `SF${i + 1}`}
                     current={knockoutDraft[m.match_number] ?? myPickMap[m.match_number]}
-                    locked={!isKnockoutOpen}
+                    locked={!nowOpen.includes(m)}
                     onChange={pid => setKnockoutDraft(prev => ({ ...prev, [m.match_number]: pid }))} />
                 ))}
-                {isKnockoutOpen && (
+                {nowOpen.length > 0 && (
                   <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--ten-line)' }}>
+                    {nowOpen.length < knockoutMatches.length && <p className="ten-sub" style={{ margin: 0 }}>Each match can be picked once its two players are known, until it has been played.</p>}
                     {submitErr && <div className="ten-note red" role="alert">{submitErr}</div>}
                     <button type="submit" className="ten-btn" disabled={busy || !allKnockoutPicked}>
-                      {busy ? 'Saving…' : 'Lock knockout picks'}
+                      {busy ? 'Saving…' : 'Save knockout picks'}
                     </button>
                   </div>
                 )}
@@ -161,8 +168,8 @@ export default function TennisAtpFinalsScreen() {
 
 function MatchPick({ match, label, current, locked, onChange, first }) {
   const sides = [
-    { id: match.player_a_id, name: match.player_a_name ?? 'To be decided' },
-    { id: match.player_b_id, name: match.player_b_name ?? 'To be decided' },
+    { id: match.player_a_id, name: match.player_a?.player_name ?? 'To be decided' },
+    { id: match.player_b_id, name: match.player_b?.player_name ?? 'To be decided' },
   ];
   const result = match.winner_player_id;
   return (

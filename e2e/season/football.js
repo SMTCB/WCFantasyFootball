@@ -152,8 +152,27 @@ export async function makePaddock(name, owner, other) {
   return id;
 }
 export const raceIsAboutToStart = () => must('race', db.from('f1_races').update({ race_at: inHours(0.05) }).match(RACE));
-export const racePicksFor = async name =>
-  (await must(`${name} reads the race picks`, (await signedIn(name)).client.from('f1_bets_race').select('p1').match(RACE))).map(r => r.p1);
+export const racePicksFor = async (name, season = RACE.season) =>
+  (await must(`${name} reads the race picks`, (await signedIn(name)).client.from('f1_bets_race').select('p1').match({ ...RACE, season }))).map(r => r.p1);
+
+/** Last year's Formula 1 group with points, then a new season and a new group. */
+export async function nextFormula1Season() {
+  const last = await makePaddock('TEST_Paddock_last', 'TEST_Ana', 'TEST_Ben');
+  const NEXT = { ...RACE, season: RACE.season + 1 };
+  await must('season', db.from('f1_seasons').update({ ends_at: inHours(-24) }).eq('season', RACE.season));
+  await must('next season', db.from('f1_seasons').upsert({ season: NEXT.season, starts_at: inHours(-24), ends_at: inHours(24 * 300) }, { onConflict: 'season' }));
+  await must('next race', db.from('f1_races').upsert({ ...NEXT, gp_name: 'TEST Next Year Grand Prix', circuit: 'TEST', race_date: inHours(1).slice(0, 10), race_at: inHours(1), status: 'scheduled' }, { onConflict: 'season,round_number' }));
+  const now = await makePaddock('TEST_Paddock_now', 'TEST_Ana', 'TEST_Ben');
+  const { id: user_id } = await signedIn('TEST_Ben');
+  const points = [[RACE, 25], [NEXT, 7]].map(([race, total_points]) => ({ user_id, ...race, score_type: 'race', total_points }));
+  await must('points', db.from('f1_scores').insert(points));
+  // The files after this one play the old season.
+  const takeAway = async () => {
+    await must('points', db.from('f1_scores').delete().match({ user_id, round_number: RACE.round_number, score_type: 'race' }));
+    await must('next season', db.from('f1_seasons').delete().eq('season', NEXT.season));
+  };
+  return { last, now, takeAway };
+}
 
 // A Clubhouse with something in it: a message, a bet, and a team with a captain for each person.
 export async function makePrivateClubhouse(name, owner, other) {
@@ -292,7 +311,11 @@ export const pointsIn = async (league_id, name) => {
 };
 
 /** The next picks deadline, and a league whose tournament has none left. */
-export const deadlineIn = hours => must('deadline', db.from('matchday_deadlines').update({ deadline_at: inHours(hours) }).eq('matchday_id', MATCHDAY));
+export async function deadlineIn(hours) {
+  const deadline_at = inHours(hours);
+  await must('deadline', db.from('matchday_deadlines').update({ deadline_at }).eq('matchday_id', MATCHDAY));
+  return deadline_at;
+}
 export async function tournamentIsOver(league_id) {
   await must('tournament', db.from('tournaments').upsert({ forza_id: 'TEST_over', name: 'TEST_over', slug: 'test-over' }, { onConflict: 'forza_id' }));
   await must('league', db.from('leagues').update({ tournament_id: 'TEST_over' }).eq('id', league_id));

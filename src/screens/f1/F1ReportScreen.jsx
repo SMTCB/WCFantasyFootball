@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { usePaddock } from '../../hooks/f1/usePaddock';
+import { useSeason } from '../../hooks/useSeason';
 import { gpCode, driverCode, formatDay } from '../../lib/f1/f1-data';
 import { SEASON_BETS, seasonBetPoints } from '../../lib/f1/season-bets';
 import { F1Header, MemberRow } from '../../components/f1/F1Kit';
@@ -98,8 +99,9 @@ function PicksList({ bet, score, race, withNotes }) {
 export default function F1ReportScreen() {
   const { paddockId } = useParams();
   const { user } = useAuth();
-  const { myPaddocks } = usePaddock();
+  const { myPaddocks, loading: loadingPaddocks } = usePaddock();
   const paddock = myPaddocks.find(p => p.paddock_id === paddockId);
+  const season = useSeason('f1', paddock?.season, loadingPaddocks);
 
   const [tab, setTab] = useState('race'); // 'race' | 'year'
   const [members, setMembers] = useState([]);
@@ -114,7 +116,7 @@ export default function F1ReportScreen() {
   const stripRef = useRef(null);
 
   useEffect(() => {
-    if (!paddockId) return;
+    if (!paddockId || !season) return;
     supabase.rpc('get_paddock_leaderboard', { p_paddock_id: paddockId }).then(({ data: m }) => {
       const memberList = m ?? [];
       setMembers(memberList);
@@ -122,11 +124,11 @@ export default function F1ReportScreen() {
       if (memberIds.length === 0) { setLoading(false); return; }
 
       Promise.all([
-        supabase.from('f1_races').select('*').eq('season', 2026).eq('status', 'finished').order('round_number'),
-        supabase.from('f1_bets_race').select('*').eq('season', 2026).in('user_id', memberIds),
-        supabase.from('f1_scores').select('*').eq('season', 2026).eq('score_type', 'race').in('user_id', memberIds),
-        supabase.from('f1_year_results').select('*').eq('season', 2026).maybeSingle(),
-        supabase.from('f1_bets_year').select('*').eq('season', 2026).in('user_id', memberIds),
+        supabase.from('f1_races').select('*').eq('season', season).eq('status', 'finished').order('round_number'),
+        supabase.from('f1_bets_race').select('*').eq('season', season).in('user_id', memberIds),
+        supabase.from('f1_scores').select('*').eq('season', season).eq('score_type', 'race').in('user_id', memberIds),
+        supabase.from('f1_year_results').select('*').eq('season', season).maybeSingle(),
+        supabase.from('f1_bets_year').select('*').eq('season', season).in('user_id', memberIds),
       ]).then(([{ data: r }, { data: b }, { data: s }, { data: yr }, { data: yb }]) => {
         setRaces(r ?? []);
         setBets(b ?? []);
@@ -136,7 +138,7 @@ export default function F1ReportScreen() {
         setLoading(false);
       });
     });
-  }, [paddockId]);
+  }, [paddockId, season]);
 
   const race = races.find(r => r.round_number === round) ?? races[races.length - 1];
 

@@ -22,13 +22,12 @@ test.afterAll(() => ben?.context.close());
 test('the next deadline is counted down to the minute, and gone once it has passed', async () => {
   await putRoundOnTheCalendar();
   await makeBetLeague('TEST_NextRound', 'TEST_Ana', 'TEST_Ben', 'TEST_Any goals?');
-  await deadlineIn(5.51);
+  const deadline = await deadlineIn(5.51);
   const { page } = ben;
   await page.goto('/home');
   await expect(page.getByText(/Picks close in 5h 30m/)).toBeVisible();
-  const at = new Date(Date.now() + 5.51 * 3600_000);
-  const day = await page.evaluate(ms => new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), at.getTime() - 5_000);
-  await expect(page.getByText(day.slice(0, -1)).first()).toBeVisible();
+  const day = await page.evaluate(at => new Date(at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), deadline);
+  await expect(page.getByText(day).first()).toBeVisible();
 
   await deadlineIn(-0.01);
   await page.reload();

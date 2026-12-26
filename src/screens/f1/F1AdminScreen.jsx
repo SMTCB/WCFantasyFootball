@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
 import { DRIVERS, TEAMS } from '../../lib/f1/f1-data';
+import { usePaddock } from '../../hooks/f1/usePaddock';
+import { useSeason } from '../../hooks/useSeason';
 import { SEASON_BETS, tiedAnswers } from '../../lib/f1/season-bets';
 
 // The database answers a change it refuses with "no rows", not with an error.
@@ -19,6 +21,8 @@ export default function F1AdminScreen() {
   const { user } = useAuth();
 
   const isAdmin = useIsAppAdmin();
+  const { myPaddocks, loading: loadingPaddocks } = usePaddock();
+  const season = useSeason('f1', myPaddocks.find(p => p.paddock_id === paddockId)?.season, loadingPaddocks);
   const [races, setRaces] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [race, setRace] = useState(null);
@@ -37,16 +41,16 @@ export default function F1AdminScreen() {
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
-    if (!user?.id || !paddockId) return;
-    supabase.from('f1_races').select('*').eq('season', 2026).order('round_number')
+    if (!user?.id || !paddockId || !season) return;
+    supabase.from('f1_races').select('*').eq('season', season).order('round_number')
       .then(({ data }) => {
         setRaces(data ?? []);
         const first = data?.find(r => !r.is_scored) ?? data?.[0];
         if (first) setSelectedId(first.id);
       });
-    supabase.from('f1_year_results').select('*').eq('season', 2026).maybeSingle()
+    supabase.from('f1_year_results').select('*').eq('season', season).maybeSingle()
       .then(({ data }) => { setYearResults(data); if (data) setYearFields(data); });
-  }, [user?.id, paddockId]);
+  }, [user?.id, paddockId, season]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -100,7 +104,7 @@ export default function F1AdminScreen() {
     try {
       // Only the answers: the lock has its own button.
       const answers = Object.fromEntries(SEASON_BETS.map(b => [b.key, tiedAnswers(yearFields[b.key]).join(',') || null]));
-      await change(supabase.from('f1_year_results').update({ ...answers, updated_at: new Date().toISOString() }).eq('season', 2026));
+      await change(supabase.from('f1_year_results').update({ ...answers, updated_at: new Date().toISOString() }).eq('season', season));
       setMsg('Season results saved.');
     } catch (e) { setMsg('Error: ' + e.message); }
     finally { setBusy(false); }
@@ -110,7 +114,7 @@ export default function F1AdminScreen() {
     const next = !(yearResults?.is_bets_locked);
     setBusy(true); setMsg('');
     try {
-      await change(supabase.from('f1_year_results').update({ is_bets_locked: next }).eq('season', 2026));
+      await change(supabase.from('f1_year_results').update({ is_bets_locked: next }).eq('season', season));
       setYearResults(r => ({ ...r, is_bets_locked: next }));
       setMsg(`Season bets ${next ? 'locked' : 'unlocked'}.`);
     } catch (e) { setMsg('Error: ' + e.message); }

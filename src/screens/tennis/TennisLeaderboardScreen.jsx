@@ -11,7 +11,7 @@ export default function TennisLeaderboardScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { myBoxes, activeBox, setActivePlayerBoxId, loading: boxLoading } = usePlayerBox();
-  const { standings, seasonSummary, loading, error } = useTennisLeaderboard(activeBox?.player_box_id, 2026);
+  const { standings, seasonSummary, loading, error } = useTennisLeaderboard(activeBox?.player_box_id);
   const [showSelector, setShowSelector] = useState(false);
 
   const tournaments = seasonSummary[0]?.tournament_scores ?? [];
@@ -27,7 +27,7 @@ export default function TennisLeaderboardScreen() {
     <div className="ten-screen">
       <div className="sport-col ten-body">
         <TenHeader
-          eyebrow="Tennis · 2026 standings"
+          eyebrow={`Tennis${activeBox ? ` · ${activeBox.season_year}` : ''} standings`}
           title={<>{activeBox?.name ?? 'Standings'}{activeBox?.archived ? ' (archived)' : ''}</>}
           onTitleClick={myBoxes.length > 1 ? () => setShowSelector(s => !s) : undefined}
           titleLabel="Switch league"

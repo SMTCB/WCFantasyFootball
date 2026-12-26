@@ -94,6 +94,8 @@ Commissioner can override at any time by updating `league_config`.
 
 Free buy counts are tracked in `squads.round_transfers[current_matchday_id]` (a JSONB key per round), incremented atomically inside `execute_transfer_atomic`. A new round key starts at 0 — no manual reset needed.
 
+The app sends all pending transfers in one request. `execute_transfers_atomic` (migration 344) runs the flow below for each player, sells first, and saves everything or nothing.
+
 Enforcement flow (inside `execute_transfer_atomic`):
 ```
 SELL: skip limit check entirely — sells are free, counter never touched.
