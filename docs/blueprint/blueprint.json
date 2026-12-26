@@ -245,6 +245,7 @@
         {"text": "Nobody gets more than 15 players, breaks position limits or goes over budget.", "tests": ["draft: after the draft a team stays", "draft-allocation-e2e: allocation assigns", "snakeDraft: skips a target the user cannot afford"]},
         {"text": "Picking order turns around each round, so it is fair.", "tests": ["snakeDraft: alternates pick direction"]},
         {"text": "The new players show in my squad.", "tests": ["draft: each of them finds", "draft-allocation-e2e: squads table is updated"]},
+        {"text": "Once the draft has run, its page takes me to the league.", "tests": ["draft: once the draft has run, its page"]},
         {"text": "Between rounds, a wishlist run gives each released player to one manager only.", "tests": ["snakeDraft: grants a released player", "wishlistDraft: claims a scheduled window"]},
         {"text": "Other managers cannot see my list before the draft runs.", "tests": ["draft: the league admin sees that Ben sent", "private-lists: a ${what} is only mine"]},
         {"text": "The league admin sees who has sent a list, but not what is on it.", "tests": ["draft: the league admin sees that Ben sent", "private-lists: members can see who sent"]}
@@ -345,7 +346,7 @@
       "importance": "medium",
       "what": "Weekly duels between managers, the knockout bracket, and clubs going out of a cup.",
       "ifBreaks": "A duel goes to the wrong manager, or a club that is out can still be bought.",
-      "code": ["screens/BracketScreen", "components/league/H2HView", "components/H2HSheet", "components/KnockoutKeepSelector", "hooks/useKnockoutKeep", "hooks/useEliminatedClubs"],
+      "code": ["screens/BracketScreen", "components/league/H2HView", "components/H2HSheet", "hooks/useEliminatedClubs"],
       "programs": ["eliminate-cup-club"],
       "db": ["*h2h*", "*cup*", "submit_knockout_keeps"],
       "tables": ["h2h_records", "h2h_schedule", "cup_active_clubs", "knockout_keep_submissions", "top_scorer_predictions"],
@@ -361,7 +362,7 @@
       "rules": [
         {"text": "Duel points: win 5, draw 2, loss 0. The league admin can change them.", "where": ["create_league", "league_config"]},
         {"text": "With an odd number of managers, one rests each round.", "where": ["generate_h2h_schedule"]},
-        {"text": "There is no second draft before the knockout rounds (your decision, June 2026). Its code is still there but no screen shows it (KO-DRAFT-1).", "where": ["submit_knockout_keeps"]}
+        {"text": "There is no second draft before the knockout rounds (your decision, June 2026). No screen offers it; parts are still on the server (KO-DRAFT-1).", "where": ["submit_knockout_keeps"]}
       ],
       "affects": [
         {"to": "league", "why": "Duel standings sit next to the table."},
@@ -909,8 +910,9 @@
       "db": [],
       "tables": [],
       "jobs": [],
-      "tests": ["platform", "ConfirmDialog", "autofill-draft-classic: 4."],
+      "tests": ["platform", "deadButtons", "ConfirmDialog", "autofill-draft-classic: 4."],
       "promises": [
+        {"text": "Every button does something.", "tests": ["deadButtons: every button"]},
         {"text": "Every screen opens without an error.", "tests": ["platform: ${route} opens", "f1-screens: 1.x", "tennis-screens: 1.x"]},
         {"text": "Nothing sticks out sideways on a phone.", "tests": ["platform: mobile — no horizontal overflow"]},
         {"text": "The menus take me to the right place.", "tests": ["platform: desktop sidebar navigation", "platform: mobile bottom nav navigation"]},

@@ -481,7 +481,7 @@ export default function LeagueScreen() {
         .from('league_members')
         .select(`
           league_id, rank, total_points, role,
-          leagues ( id, name, format, tournament_id, created_by, h2h_enabled, draft_deadline, knockout_draft_deadline, cup_phase, league_mode, archived )
+          leagues ( id, name, format, tournament_id, created_by, h2h_enabled, draft_deadline, cup_phase, league_mode, archived )
         `)
         .eq('user_id', userId);
 
@@ -660,27 +660,22 @@ export default function LeagueScreen() {
       // P1-2: only draft (no-duplicate) leagues run a draft — never show draft UI
       // for a classic league even if a draft_deadline somehow got set.
       const isDraftLeague = lData?.format === 'noduplicate' || lData?.league_mode === 'draft';
-      // For cup+draft leagues in group_stage phase, the active deadline is knockout_draft_deadline.
-      // For all other cases (group phase or no cup phase) use draft_deadline.
-      const isKnockoutWindow = lData?.cup_phase === 'group_stage' && !!lData?.knockout_draft_deadline;
-      const deadline = isKnockoutWindow ? lData.knockout_draft_deadline : lData?.draft_deadline;
-      const deadlineDate = deadline ? new Date(deadline) : null;
-      const currentPhase = isKnockoutWindow ? 'knockout' : 'group';
+      const deadlineDate = lData?.draft_deadline ? new Date(lData.draft_deadline) : null;
       if (isDraftLeague && deadlineDate) {
         setDraftDeadlineDate(deadlineDate);
-        // Check if current user submitted their wish list for this phase.
+        // Check if current user submitted their wish list.
         const { data: subs } = await supabase
           .from('draft_submissions')
           .select('id')
           .eq('league_id', id)
           .eq('user_id', uid)
-          .eq('phase', currentPhase)
+          .eq('phase', 'group')
           .limit(1);
         // Only show the "submit now" banner when the deadline is still in the future.
         setDraftOpen(!(subs && subs.length) && deadlineDate > new Date());
         // Fetch total submission count for the commissioner overview banner.
         const { data: sent } = await supabase.rpc('who_sent_draft_lists', { p_league_id: id });
-        setDraftSubmissionCount((sent ?? []).filter(s => s.kind === 'draft' && s.phase === currentPhase).length);
+        setDraftSubmissionCount((sent ?? []).filter(s => s.kind === 'draft' && s.phase === 'group').length);
       } else {
         setDraftDeadlineDate(null);
         setDraftOpen(false);
@@ -1098,7 +1093,7 @@ export default function LeagueScreen() {
                       rows: [
                         ['Draft', 'Managers submit a ranked wishlist of up to 30 players before the deadline — no position, club, or budget constraints during submission. The allocation engine resolves conflicts by lottery and assigns squads.'],
                         ['After draft', 'Transfers are first-come-first-served from the remaining unallocated pool. No other manager can own the same player.'],
-                        ['Cup format', 'A second draft runs at the group → knockout transition. Club cap and player-repeat rules relax automatically as clubs are eliminated.'],
+                        ['Cup format', 'Club cap and player-repeat rules relax automatically as clubs are eliminated.'],
                         ['Incomplete squad', 'If your wishlist runs out before 15 players are filled, you complete the squad from what\'s left — first come, first served.'],
                         ['Best for', 'Competitive leagues where fairness and player uniqueness define the game.'],
                       ],

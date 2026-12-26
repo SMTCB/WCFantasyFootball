@@ -137,7 +137,6 @@ export default function DraftScreen() {
   const [expandedId,  setExpandedId]  = useState(null);
   const [lastSaved,   setLastSaved]   = useState(null);  // timestamp of last auto-save
   const [saveError,   setSaveError]   = useState(null);
-  const [phase,       setPhase]       = useState('group'); // 'group' | 'knockout'
   const dirtyRef = useRef(false); // the list has changes that are not saved
   const [showScoringModal, setShowScoringModal] = useState(false);
 
@@ -155,20 +154,12 @@ export default function DraftScreen() {
       try {
         setLoading(true);
 
-        // Load league for deadline + cup_phase (needed to determine submission phase)
-        const { data: league } = await supabase
-          .from('leagues')
-          .select('draft_deadline, knockout_draft_deadline, cup_phase')
-          .eq('id', leagueId)
-          .maybeSingle();
-        // group_stage means group allocation ran → next submission is for knockout
-        const derivedPhase = league?.cup_phase === 'group_stage' ? 'knockout' : 'group';
-        // Show the deadline relevant to the current phase
-        const activeDeadline = derivedPhase === 'knockout'
-          ? (league?.knockout_draft_deadline ?? league?.draft_deadline)
-          : (league?.draft_deadline ?? null);
-        setDeadline(activeDeadline);
-        setPhase(derivedPhase);
+        const [{ data: league }, { count: allocated }] = await Promise.all([
+          supabase.from('leagues').select('draft_deadline').eq('id', leagueId).maybeSingle(),
+          supabase.from('draft_allocations').select('id', { count: 'exact', head: true }).eq('league_id', leagueId),
+        ]);
+        if (allocated > 0) { setIsProcessed(true); return; }
+        setDeadline(league?.draft_deadline ?? null);
 
         // Load players — RPC respects cup pool restriction.
         // For non-cup leagues returns the full pool.
@@ -178,13 +169,12 @@ export default function DraftScreen() {
         const seen = new Set();
         setPlayers(normalised.filter(p => { if (seen.has(p.id)) return false; seen.add(p.id); return true; }));
 
-        // Load existing submission for the current phase
         const { data: sub } = await supabase
           .from('draft_submissions')
           .select('*')
           .eq('league_id', leagueId)
           .eq('user_id', user?.id)
-          .eq('phase', derivedPhase)
+          .eq('phase', 'group')
           .maybeSingle();
 
         if (sub?.player_ids?.length) {
@@ -192,10 +182,6 @@ export default function DraftScreen() {
             .map(id => normalisePlayers(pData ?? []).find(p => p.id === id))
             .filter(Boolean);
           setList(ordered);
-          if (sub.status === 'processed') {
-            setSubmitted(true);
-            setIsProcessed(true);
-          }
         }
       } catch (err) {
         console.error(err);
@@ -335,7 +321,7 @@ export default function DraftScreen() {
     const { error } = await supabase.from('draft_submissions').upsert({
       league_id:  leagueId,
       user_id:    user.id,
-      phase,
+      phase:      'group',
       player_ids: listRef.current.map(p => p.id),
       status:     'pending',
     }, { onConflict: 'league_id,user_id,phase' });
@@ -347,7 +333,7 @@ export default function DraftScreen() {
     }
     setLastSaved(new Date());
     setSaveError(null);
-  }, [leagueId, user?.id, phase]);
+  }, [leagueId, user?.id]);
 
   // 3 s after the last change
   useEffect(() => {
@@ -371,7 +357,7 @@ export default function DraftScreen() {
       const { error } = await supabase.from('draft_submissions').upsert({
         league_id:    leagueId,
         user_id:      user?.id,
-        phase,
+        phase:        'group',
         player_ids:   list.map(p => p.id),
         submitted_at: new Date().toISOString(),
         status:       'pending',
