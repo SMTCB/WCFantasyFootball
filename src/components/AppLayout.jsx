@@ -64,7 +64,7 @@ export default function AppLayout({ children }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { unreadCount: totalUnread, unreadByCircle } = useContext(ClubhouseNotifContext);
-  const { myCircles, competitions, activeCircleId, setActiveCircleId, refreshCompetitions, showNewCompFlow, openNewCompetitionFlow, closeNewCompetitionFlow } = useClubhouseContext();
+  const { myCircles, loading: circlesLoading, competitions, activeCircleId, setActiveCircleId, refreshCompetitions, showNewCompFlow, openNewCompetitionFlow, closeNewCompetitionFlow } = useClubhouseContext();
   // Only the open clubhouse's unread; falls back to the total when none is open.
   const unreadCount = activeCircleId ? (unreadByCircle[activeCircleId] ?? 0) : totalUnread;
   const { competitionId } = useActiveCompetition();
@@ -269,7 +269,7 @@ export default function AppLayout({ children }) {
             pathname={location.pathname}
             onAdd={openNewCompetitionFlow}
             onInvite={activeCircle?.invite_code ? () => setShowInvite(true) : undefined}
-            hasClubhouse={myCircles.length > 0}
+            hasClubhouse={circlesLoading || myCircles.length > 0}
             unreadCount={unreadCount}
             clubhouseName={activeCircle?.name}
             paddockId={competitionId}

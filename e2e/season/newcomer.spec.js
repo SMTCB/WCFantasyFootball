@@ -1,6 +1,6 @@
 // Somebody new, sent an invite link by a friend: the link, the account, the Clubhouse, the first coins.
 import { test, expect } from '@playwright/test';
-import { openBrowserFor, requireSettings } from '../live/people.js';
+import { openBrowserFor, requireSettings, signIn } from '../live/people.js';
 import { coinsOf, inviteCode, resetLink } from './football.js';
 
 test.describe.configure({ mode: 'serial' }); // the second person is the first one, months later
@@ -33,7 +33,7 @@ test('someone who forgot their password sets a new one and signs in with it', as
   const newcomer = await openBrowserFor(browser, 'TEST_Newcomer', { baseURL: info.project.use.baseURL });
   const { page } = newcomer;
   const email = 'test_newcomer@clubhouse.test';
-  const signIn = async password => {
+  const logIn = async password => {
     await page.goto('/auth');
     await page.fill('#auth-signin-email', email);
     await page.fill('#auth-signin-password', password);
@@ -46,9 +46,24 @@ test('someone who forgot their password sets a new one and signs in with it', as
   await expect(page).not.toHaveURL(/auth/);
 
   await page.evaluate(() => localStorage.clear());
-  await signIn(process.env.TEST_PEOPLE_PASSWORD);
+  await logIn(process.env.TEST_PEOPLE_PASSWORD);
   await expect(page.getByText(/Invalid login credentials/)).toBeVisible();
-  await signIn('TEST_a new one');
+  await logIn('TEST_a new one');
   await expect(page).not.toHaveURL(/auth/);
   await newcomer.context.close();
+});
+
+test('on a slow connection, the plus button still opens the new league form', async ({ browser }, info) => {
+  const ben = await openBrowserFor(browser, 'TEST_Ben', { baseURL: info.project.use.baseURL, viewport: { width: 390, height: 844 } });
+  await signIn(ben);
+  await ben.page.route('**/rest/v1/circle_members*', async route => {
+    await new Promise(done => setTimeout(done, 3000));
+    await route.continue();
+  });
+  await ben.page.goto('/clubhouse');
+  await ben.page.getByRole('button', { name: '+', exact: true }).click();
+  await expect(ben.page.getByPlaceholder('e.g. Sunday League Redux')).toBeVisible();
+  // The league needs its Clubhouse, which arrives while the form is open.
+  await expect(ben.page.getByRole('dialog').getByText(/TEST_Clubhouse/)).toBeVisible();
+  await ben.context.close();
 });
