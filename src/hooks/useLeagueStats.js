@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 export function useLeagueStats(leagueId) {
   const [topScorers,     setTopScorers]     = useState([]);
@@ -12,9 +13,9 @@ export function useLeagueStats(leagueId) {
   const [loading,        setLoading]         = useState(false);
   const [error,          setError]           = useState(null);
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (quiet) => {
     if (!leagueId) return;
-    setLoading(true);
+    if (quiet !== true) setLoading(true);
     setError(null);
 
     try {
@@ -515,18 +516,7 @@ export function useLeagueStats(leagueId) {
 
   useEffect(() => { fetchStats(); }, [fetchStats]);
 
-  useEffect(() => {
-    if (!leagueId) return;
-    const sub = supabase
-      .channel(`league_stats:league_id=eq.${leagueId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'league_members', filter: `league_id=eq.${leagueId}` },
-        () => { fetchStats(); }
-      )
-      .subscribe();
-    return () => { sub.unsubscribe(); };
-  }, [leagueId, fetchStats]);
+  useLiveUpdates(leagueId && `league-stats:${leagueId}`, [{ table: 'league_members', event: 'UPDATE', filter: `league_id=eq.${leagueId}` }], fetchStats);
 
   return { topScorers, teamMetrics, matchdayPoints, positionPoints, captainHitData, benchData, roiData, loading, error, refetch: fetchStats };
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 import { useAuth } from './useAuth';
 import { useClubhouseContext } from '../context/ClubhouseContext';
 
@@ -38,15 +39,7 @@ export function useYourMove(circleId = null) {
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    const ch = supabase.channel(`your-move:${user.id}:${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'p2p_bets' }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'p2p_bet_participants' }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'p2p_challenges' }, load)
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [user?.id, load]);
+  useLiveUpdates(user?.id && `your-move:${user.id}`, [{ table: 'p2p_bets' }, { table: 'p2p_bet_participants' }, { table: 'p2p_challenges' }], load);
 
   return useMemo(() => {
     const me = user?.id;

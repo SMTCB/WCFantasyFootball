@@ -13,7 +13,7 @@ import {
 } from '../../components/tennis/TennisKit';
 import {
   SLOT_KEYS, droppedMasters, formatDay, formatRange, formatWhen, playerPoints,
-  surfaceColor, surfaceLabel, tournamentCode, typeLabel, typeShort, useNow,
+  picksOpen, surfaceColor, surfaceLabel, tournamentCode, typeLabel, typeShort, useNow,
 } from '../../lib/tennis/tennis-data';
 
 const OPEN = new Set(['roster_open', 'qf_captain_open', 'in_progress']);
@@ -177,18 +177,20 @@ function Hero({ t, now, onOpen }) {
   const capId = captain?.captain_player_id;
   const live = squad ? squad.reduce((s, p) => s + (p ? playerPoints(p, p.id === capId) : 0), 0) : null;
 
-  const s = t.status;
-  const lockMs = t.roster_lock_at ? new Date(t.roster_lock_at).getTime() - now : null;
+  const s = t.status === 'roster_open' && !picksOpen(t, now) ? 'locked' : t.status;
   const head = s === 'roster_open' ? 'Squad picks open'
     : s === 'qf_captain_open' ? 'Captain window open'
+    : s === 'locked' ? 'Squads locked'
     : s === 'in_progress' ? 'In play'
     : 'Next up';
   const action = s === 'roster_open' ? (roster ? 'Edit squad' : 'Pick squad')
     : s === 'qf_captain_open' ? 'Pick captain'
+    : s === 'locked' ? 'View squad'
     : s === 'in_progress' ? 'View scoreboard'
     : null;
   const note = s === 'roster_open'
-    ? (lockMs > 0 ? `Locks ${formatWhen(t.roster_lock_at)}` : 'Squad picks close soon')
+    ? (t.roster_lock_at ? `Locks ${formatWhen(t.roster_lock_at)}` : 'Squad picks close soon')
+    : s === 'locked' ? 'Waiting for the first results.'
     : s === 'qf_captain_open' ? "Choose a player still in. Your captain's points count double."
     : s === 'in_progress' ? `${live ?? 0} points so far`
     : t.roster_lock_at ? `Squad picks open before ${formatDay(t.roster_lock_at)}` : 'Squad picks open closer to the start';
@@ -210,7 +212,7 @@ function Hero({ t, now, onOpen }) {
       {s === 'roster_open' && (
         <div className="cd-p"><Countdown lockAt={t.roster_lock_at} now={now} /></div>
       )}
-      {OPEN.has(s) && <SquadSlots names={names} />}
+      {OPEN.has(t.status) && <SquadSlots names={names} />}
 
       <div className="acts">
         {action && (
@@ -232,7 +234,7 @@ function Calendar({ tournaments, loading, myPts, dropped, onOpen }) {
   const clickable = t => t.status !== 'upcoming';
   const value = t => {
     if (t.status === 'completed') return myPts.has(t.tournament_id) ? myPts.get(t.tournament_id) : '—';
-    if (OPEN.has(t.status)) return t.status === 'roster_open' ? (t.has_my_roster ? 'Picked' : 'Open') : 'Live';
+    if (OPEN.has(t.status)) return picksOpen(t) ? (t.has_my_roster ? 'Picked' : 'Open') : 'Live';
     return formatDay(t.start_date);
   };
 

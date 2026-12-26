@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 import { useAuth } from './useAuth';
 
 export function useClubhouse() {
@@ -64,16 +65,19 @@ export function useClubhouse() {
   // the user has already switched to a different Clubhouse.
   const latestCircleIdRef = useRef(null);
 
-  const fetchCircleData = useCallback(async (circleId) => {
+  const fetchCircleData = useCallback(async (circleId, quiet) => {
     latestCircleIdRef.current = circleId;
     // Reset immediately — not just on the !circleId branch — so switching
     // between two real Clubhouses can't leave the previous one's data on
     // screen while the new one's request is still in flight.
-    setCompetitions({ football: [], f1: [], tennis: [] });
-    setFeed([]);
-    setMembers([]);
-    setMetaStandings([]);
-    setNotifications([]);
+    // A quiet refresh is of the clubhouse already on screen, so it stays there.
+    if (quiet !== true) {
+      setCompetitions({ football: [], f1: [], tennis: [] });
+      setFeed([]);
+      setMembers([]);
+      setMetaStandings([]);
+      setNotifications([]);
+    }
     if (!circleId) return;
     const [compRes, feedRes, membersRes, notifRes, metaRes] = await Promise.all([
       supabase.rpc('get_clubhouse_competitions', { p_circle_id: circleId }),
@@ -126,33 +130,10 @@ export function useClubhouse() {
 
   useEffect(() => { fetchCircleData(activeCircleId); }, [activeCircleId, fetchCircleData]);
 
-  // Realtime: refresh feed when a new gazette entry arrives for any league in the circle
-  useEffect(() => {
-    if (!activeCircleId) return;
-    const channel = supabase
-      .channel(`clubhouse-feed-${activeCircleId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gazette_entries' }, () => {
-        fetchCircleData(activeCircleId);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [activeCircleId, fetchCircleData]);
-
-  // Realtime: prepend new notifications as they arrive
-  useEffect(() => {
-    if (!activeCircleId) return;
-    const channel = supabase
-      .channel(`clubhouse-notif-${activeCircleId}`)
-      .on('postgres_changes', {
-        event: 'INSERT', schema: 'public',
-        table: 'clubhouse_notifications',
-        filter: `circle_id=eq.${activeCircleId}`,
-      }, (payload) => {
-        setNotifications(prev => [payload.new, ...prev].slice(0, 50));
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [activeCircleId]);
+  useLiveUpdates(activeCircleId && `clubhouse:${activeCircleId}`, [
+    { table: 'gazette_entries', event: 'INSERT' },
+    { table: 'clubhouse_notifications', event: 'INSERT', filter: `circle_id=eq.${activeCircleId}` },
+  ], () => fetchCircleData(activeCircleId, true));
 
   const createCircle = useCallback(async (name) => {
     const { data, error: err } = await supabase.rpc('create_circle', { p_name: name.trim() });

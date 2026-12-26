@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 import { sumBetRewards } from '../lib/betRewards';
 
 /**
@@ -12,11 +13,10 @@ export function useBettingLeaderboard(leagueId, currentUserId) {
   const [myBetsByType, setMyBetsByType]     = useState([]);
   const [loading, setLoading]               = useState(false);
   const [error, setError]                   = useState(null);
-  const instanceIdsRef = useRef([]);
 
-  const fetchLeaderboard = useCallback(async () => {
+  const fetchLeaderboard = useCallback(async (quiet) => {
     if (!leagueId) return;
-    setLoading(true);
+    if (quiet !== true) setLoading(true);
     setError(null);
 
     try {
@@ -70,9 +70,6 @@ export function useBettingLeaderboard(leagueId, currentUserId) {
         .not('is_correct', 'is', null);
 
       if (err) throw err;
-
-      // Cache instance IDs so Realtime subscription can be scoped (L2.7)
-      instanceIdsRef.current = [...new Set((entries ?? []).map(e => e.bet_instance_id).filter(Boolean))];
 
       // Aggregate by user + bucket by template slug for the current user
       const userStats   = {};
@@ -131,34 +128,8 @@ export function useBettingLeaderboard(leagueId, currentUserId) {
     fetchLeaderboard();
   }, [fetchLeaderboard]);
 
-  // Subscribe to realtime changes — scoped to known instance IDs for this league (L2.7)
-  useEffect(() => {
-    if (!leagueId) return;
-
-    const ids = instanceIdsRef.current;
-    // If no instances yet, fall back to unfiltered channel (will refetch anyway)
-    const filter = ids.length
-      ? `bet_instance_id=in.(${ids.join(',')})`
-      : undefined;
-
-    const channelName = `betting_leaderboard:${leagueId}`;
-    const channel = supabase.channel(channelName);
-
-    channel.on(
-      'postgres_changes',
-      {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'bet_submissions',
-        ...(filter ? { filter } : {}),
-      },
-      () => { fetchLeaderboard(); }
-    ).subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [leagueId, fetchLeaderboard]);
+  // A settled bet changes the bet itself, and that row says which league it is in.
+  useLiveUpdates(leagueId && `betting-leaderboard:${leagueId}`, [{ table: 'bet_instances', event: 'UPDATE', filter: `league_id=eq.${leagueId}` }], fetchLeaderboard);
 
   return { leaderboard, myBetsByType, loading, error, refetch: fetchLeaderboard };
 }

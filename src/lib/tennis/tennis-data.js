@@ -139,3 +139,7 @@ export function initials(name) {
   const s = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
   return s.toUpperCase();
 }
+
+// Squads (and ATP Finals group picks) can be changed until the countdown ends.
+export const picksOpen = (t, now = Date.now()) =>
+  t?.status === 'roster_open' && !(t.roster_lock_at && new Date(t.roster_lock_at).getTime() <= now);

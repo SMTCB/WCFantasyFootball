@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAtpFinalsPicks } from '../../hooks/tennis/useAtpFinalsPicks';
 import { TenHeader, PlayerName, CheckIcon, XIcon } from '../../components/tennis/TennisKit';
+import { picksOpen, useNow } from '../../lib/tennis/tennis-data';
 
 // The same as MATCH_PTS in supabase/functions/score-atp-finals.
 const MATCH_PTS = { group: 3, sf: 5, final: 8 };
@@ -11,6 +12,7 @@ const MOST = POINTS.reduce((sum, [type, , matches]) => sum + MATCH_PTS[type] * m
 
 export default function TennisAtpFinalsScreen() {
   const navigate = useNavigate();
+  const now = useNow();
   const { atpTournament, groupMatches, knockoutMatches, myPickMap, loading, error, submitGroupPicks, submitKnockoutPicks } = useAtpFinalsPicks(2026);
 
   const [groupDraft, setGroupDraft] = useState({});
@@ -30,7 +32,7 @@ export default function TennisAtpFinalsScreen() {
   }
 
   const status = atpTournament?.status ?? 'upcoming';
-  const isGroupOpen = status === 'roster_open';
+  const isGroupOpen = picksOpen(atpTournament, now);
   const isKnockoutOpen = status === 'qf_captain_open';
   const isCompleted = status === 'completed';
 
@@ -92,7 +94,7 @@ export default function TennisAtpFinalsScreen() {
               </div>
             )}
 
-            {(isGroupOpen || isKnockoutOpen || isCompleted) && groupMatches.length > 0 && (
+            {(status === 'roster_open' || isKnockoutOpen || isCompleted) && groupMatches.length > 0 && (
               <form onSubmit={e => submit(e, groupMatches, groupDraft, submitGroupPicks, setGroupDraft)} className="ten-card">
                 <div className="ten-thd">
                   <span>Group stage · 12 matches</span>

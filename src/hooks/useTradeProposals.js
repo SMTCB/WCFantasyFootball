@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 // What the database answers when a trade cannot go through.
 const REASONS = {
@@ -35,11 +36,10 @@ export function useTradeProposals(leagueId, mySquadId) {
   const [history,        setHistory]        = useState([]);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState(null);
-  const channelRef = useRef(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet) => {
     if (!leagueId || !mySquadId) return;
-    setLoading(true);
+    if (quiet !== true) setLoading(true);
     setError(null);
 
     const cutoff14 = new Date(Date.now() - 14 * 24 * 3600_000).toISOString();
@@ -85,24 +85,7 @@ export function useTradeProposals(leagueId, mySquadId) {
     setLoading(false);
   }, [leagueId, mySquadId]);
 
-  // Subscribe to any INSERT or UPDATE on trade_proposals for this league
-  useEffect(() => {
-    if (!leagueId) return;
-
-    channelRef.current = supabase
-      .channel(`trade-proposals-${leagueId}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'trade_proposals',
-        filter: `league_id=eq.${leagueId}`,
-      }, () => load())
-      .subscribe();
-
-    return () => {
-      if (channelRef.current) supabase.removeChannel(channelRef.current);
-    };
-  }, [leagueId, load]);
+  useLiveUpdates(leagueId && `trades:${leagueId}`, [{ table: 'trade_proposals', filter: `league_id=eq.${leagueId}` }], load);
 
   useEffect(() => { load(); }, [load]);
 

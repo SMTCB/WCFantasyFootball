@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useLiveUpdates } from './useLiveUpdates';
 
 // Returns the current no-repeat relaxation state for a cup league.
 // repeats_allowed: 0 = strict, 1/3 = partial, null = rule lifted.
@@ -60,22 +61,8 @@ export function useRelaxationState(leagueId) {
     load();
   }, [load]);
 
-  // Realtime: re-fetch when a gazette entry is published for this league.
-  // gazette_entries are written by apply_relaxation_state after club eliminations,
-  // so an INSERT is the signal that tier may have changed.
-  useEffect(() => {
-    if (!leagueId) return;
-    const channel = supabase
-      .channel(`relaxation_${leagueId}`)
-      .on('postgres_changes', {
-        event:  'INSERT',
-        schema: 'public',
-        table:  'gazette_entries',
-        filter: `league_id=eq.${leagueId}`,
-      }, load)
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [leagueId, load]);
+  // apply_relaxation_state writes a league news item when clubs go out, so a new one can mean a new tier.
+  useLiveUpdates(leagueId && `relaxation:${leagueId}`, [{ table: 'gazette_entries', event: 'INSERT', filter: `league_id=eq.${leagueId}` }], load);
 
   return state;
 }

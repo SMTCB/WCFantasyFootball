@@ -86,6 +86,9 @@ const PENDING_MIGRATIONS = [
   '334_h2h_regen_keeps_decided_rounds.sql',
   '335_trades_hold_together_and_auctions_close.sql',
   '336_a_bet_offered_to_you_gives_a_notice.sql',
+  '337_cancelled_league_bets.sql',
+  '338_tennis_picks_lock_on_time.sql',
+  '339_screens_update_by_themselves.sql',
 ];
 
 async function applyPendingMigrations(client) {
@@ -200,6 +203,16 @@ function runPlaywright(part, { url, anonKey, serviceRoleKey }) {
   return res.status ?? 1;
 }
 
+// The service that sends live updates keeps the old tables in mind when the schema is rebuilt under
+// it, and then sends nothing any more.
+function restartLiveUpdates() {
+  const docker = (...args) => spawnSync('docker', args, { encoding: 'utf8' }).stdout?.trim() ?? '';
+  const id = docker('ps', '-q', '--filter', 'name=supabase_realtime');
+  if (!id) return;
+  docker('restart', id);
+  for (let i = 0; i < 60 && docker('inspect', '-f', '{{.State.Health.Status}}', id) !== 'healthy'; i++) spawnSync('sleep', ['0.5']);
+}
+
 async function main() {
   const asked = process.argv.slice(2);
   const parts = asked.length ? asked : Object.keys(PARTS);
@@ -211,6 +224,7 @@ async function main() {
   let failed = 0;
   for (const part of parts) {
     await bootstrapDb();
+    restartLiveUpdates();
     failed = Math.max(failed, runPlaywright(part, creds));
   }
   process.exitCode = failed;
