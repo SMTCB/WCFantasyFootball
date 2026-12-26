@@ -459,7 +459,7 @@
       "db": ["*tennis*", "*atp_finals*", "*player_box*", "admin_complete_tournament", "admin_enter_round_results", "admin_open_qf_window", "admin_open_tournament", "admin_seed_tournament_players", "admin_set_champion", "admin_start_tournament", "issue_season_ace_cards"],
       "tables": ["tennis_*", "player_boxes", "player_box_members", "circle_player_boxes"],
       "jobs": ["sync-tennis-results", "tennis-stale-tournament-sweep"],
-      "tests": ["atpFinals", "tennis-lock", "tennis-total", "tennis-scoring-logic", "tennis-screens"],
+      "tests": ["atpFinals", "atpFinalsOrder", "tennis-lock", "tennis-total", "tennis-scoring-logic", "tennis-screens"],
       "promises": [
         {"text": "My seven players are saved.", "tests": ["tennis-screens: 2.1 submit a 7-slot roster"]},
         {"text": "I can name a captain when the captain window opens.", "tests": ["tennis-screens: 3.1 pick QF"]},
@@ -468,7 +468,7 @@
         {"text": "Ace cards pay what they say.", "tests": ["tennis-scoring-logic: awards +15", "tennis-scoring-logic: awards +8", "tennis-scoring-logic: awards +12"]},
         {"text": "Squads lock when the countdown ends.", "tests": ["tennis-lock: a squad can be saved before", "tennis-screens: 2.2 when the countdown"]},
         {"text": "The season total leaves out exactly the scores the standings strike through.", "tests": ["tennis-total: leaves out only the Masters", "tennis-total: keeps the only score"]},
-        {"text": "ATP Finals picks can be made in the right order.", "tests": [], "issue": "TEN-FINALS-2"},
+        {"text": "In the ATP Finals I pick the semi-finals first, and the final once its players are known. A match that was played can no longer be picked.", "tests": ["tennis-lock: the semi-finals can be picked first", "atpFinalsOrder: the semi-finals can be saved", "atpFinalsOrder: then only the final"]},
         {"text": "The ATP Finals screen shows the real points.", "tests": ["atpFinals: shows the real points"]}
       ],
       "rules": [

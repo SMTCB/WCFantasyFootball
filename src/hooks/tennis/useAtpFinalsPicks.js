@@ -15,7 +15,7 @@ export function useAtpFinalsPicks(seasonYear = 2026) {
       const [matchRes, pickRes, tournRes] = await Promise.all([
         supabase
           .from('tennis_atp_finals_matches')
-          .select('*')
+          .select('*, player_a:tennis_tournament_players!player_a_id(player_name), player_b:tennis_tournament_players!player_b_id(player_name)')
           .eq('season_year', seasonYear)
           .order('match_number'),
         supabase
