@@ -27,8 +27,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [AdminSeedScreen](#adminseedscreen) | `/admin` | 6 | **none** |
 | [SettingsScreen](#settingsscreen) | `/settings` | 10 | platform, settings-screen |
 | [WalletScreen](#walletscreen) | `/wallet` | 7 | platform, wallet-screen |
-| [BetsScreen](#betsscreen) | `/bets` | 25 | platform |
-| [ChallengeScreen](#challengescreen) | `/challenges` | 23 | challenge-screen, platform |
+| [BetsScreen](#betsscreen) | `/bets` | 32 | platform |
 | [MyBetsScreen](#mybetsscreen) | `/my-bets` | 12 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 22 | f1-screens, platform |
 | [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 24 | f1-screens |
@@ -42,7 +41,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 10 | platform, tennis-screens |
 | [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 8 | platform, tennis-screens |
 | [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 10 | tennis-screens |
-| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 46 | platform |
+| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 49 | platform |
 | [HomeDashboardScreen](#homedashboardscreen) | `/home` | 31 | platform |
 | [TrophyCabinetScreen](#trophycabinetscreen) | `/trophy` | 8 | platform, trophy-cabinet-screen |
 
@@ -173,18 +172,9 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/BetsScreen.jsx](../../src/screens/BetsScreen.jsx)
 
-- **Hooks:** `useAllBets`, `useAuth`, `useChallengeLiveTotals`, `useChallenges`, `useGroupBets`, `useLiveUpdates`, `useViewport`, `useWallet`
-- **Tables:** `circle_members`, `clubhouse_channels`, `clubhouse_messages`, `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `users`
-- **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_clubhouse_competitions`, `get_coin_economy_stats`, `get_live_league_table`, `get_my_challenges`, `get_my_wallet`, `get_open_challenges`, `join_p2p_bet`, `submit_bet_answer`
-- **Edge Functions:** none
-
-### ChallengeScreen
-
-[src/screens/ChallengeScreen.jsx](../../src/screens/ChallengeScreen.jsx)
-
-- **Hooks:** `useAllBets`, `useAuth`, `useChallenges`, `useGroupBets`, `useLiveUpdates`, `useP2PStreak`, `useViewport`, `useWallet`
-- **Tables:** `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `p2p_bet_targets`, `users`
-- **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_coin_economy_stats`, `get_my_challenges`, `get_my_p2p_streak`, `get_my_wallet`, `get_open_challenges`, `join_p2p_bet`, `submit_bet_answer`
+- **Hooks:** `useAllBets`, `useAuth`, `useChallengeLiveTotals`, `useChallenges`, `useGroupBets`, `useLiveUpdates`, `useP2PStreak`, `useViewport`, `useWallet`
+- **Tables:** `circle_members`, `clubhouse_channels`, `clubhouse_messages`, `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `p2p_bet_targets`, `users`
+- **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_clubhouse_competitions`, `get_live_league_table`, `get_my_challenges`, `get_my_p2p_streak`, `get_my_wallet`, `get_open_challenges`, `join_p2p_bet`, `submit_bet_answer`
 - **Edge Functions:** none
 
 ### MyBetsScreen
@@ -310,7 +300,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 - **Hooks:** `useAuth`, `useChallenges`, `useClubhouseChat`, `useClubhouseFrontpage`, `useConfirmDialog`, `useGroupBets`, `useHereNow`, `useLiveUpdates`, `useMyLeaguePositions`, `useRoomPulse`, `useRoomReactions`, `useWallet`, `useYourMove`
 - **Tables:** `clubhouse_channels`, `clubhouse_messages`, `clubhouse_reactions`, `fixtures`, `frontpage_comments`, `frontpage_editions`, `frontpage_reactions`, `league_members`, `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `squads`, `users`
-- **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_coin_economy_stats`, `get_my_challenges`, `get_my_wallet`, `get_open_challenges`, `get_paddock_leaderboard`, `get_player_box_leaderboard`, `join_p2p_bet`, `submit_bet_answer`
+- **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_my_challenges`, `get_my_wallet`, `get_open_challenges`, `get_paddock_leaderboard`, `get_player_box_leaderboard`, `join_p2p_bet`, `submit_bet_answer`
 - **Edge Functions:** `generate-frontpage-edition`
 
 ### HomeDashboardScreen
@@ -369,11 +359,11 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `league_config` | League, Draft, DraftRecovery |
 | `league_members` | League, Live, Recap, AdminSeed, Clubhouse, HomeDashboard |
 | `league_notifications` | League |
-| `leagues` | League, Draft, DraftRecovery, WishlistDraft, AdminSeed, Bets, Challenge, Clubhouse |
+| `leagues` | League, Draft, DraftRecovery, WishlistDraft, AdminSeed, Bets, Clubhouse |
 | `match_events` | AdminSeed |
-| `matchday_deadlines` | League, Live, Recap, AdminSeed, Bets, Challenge, Clubhouse, HomeDashboard |
-| `p2p_bet_participants` | Bets, Challenge, Clubhouse |
-| `p2p_bet_targets` | Challenge |
+| `matchday_deadlines` | League, Live, Recap, AdminSeed, Bets, Clubhouse, HomeDashboard |
+| `p2p_bet_participants` | Bets, Clubhouse |
+| `p2p_bet_targets` | Bets |
 | `player_availability_flags` | League |
 | `player_match_stats` | League, WishlistDraft, Live, Recap, AdminSeed, HomeDashboard |
 | `player_status` | League, WishlistDraft |
@@ -392,7 +382,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `transfer_windows` | League |
 | `transfers` | Recap |
 | `trophy_ledger` | TrophyCabinet |
-| `users` | League, WishlistDraft, Settings, Bets, Challenge, F1Home, F1Admin, TennisAdmin, Clubhouse, HomeDashboard |
+| `users` | League, WishlistDraft, Settings, Bets, F1Home, F1Admin, TennisAdmin, Clubhouse, HomeDashboard |
 | `wishlist_draft_submissions` | League, WishlistDraft |
 
 ---
@@ -402,56 +392,56 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | Function | Screens |
 |---|---|
 | `accept_bet_invite` | BetInvite |
-| `accept_p2p_challenge` | Bets, Challenge, Clubhouse |
+| `accept_p2p_challenge` | Bets, Clubhouse |
 | `accept_trade_proposal` | League |
 | `activate_chip` | League |
-| `arbitrate_bet_outcome` | Bets, Challenge, Clubhouse |
-| `arbitrate_freeform_result` | Bets, Challenge, Clubhouse |
+| `arbitrate_bet_outcome` | Bets, Clubhouse |
+| `arbitrate_freeform_result` | Bets, Clubhouse |
 | `bet_pick_counts` | League |
 | `calculate_relaxation_state` | League, Draft, DraftRecovery |
-| `cancel_p2p_bet` | Bets, Challenge, Clubhouse |
-| `cancel_p2p_challenge` | Bets, Challenge, Clubhouse |
+| `cancel_p2p_bet` | Bets, Clubhouse |
+| `cancel_p2p_challenge` | Bets, Clubhouse |
 | `cancel_trade_proposal` | League |
 | `claim_draft_player` | DraftRecovery |
-| `claim_p2p_challenge` | Bets, Challenge, Clubhouse |
+| `claim_p2p_challenge` | Bets, Clubhouse |
 | `clear_joker` | League |
-| `close_p2p_bet` | Bets, Challenge, Clubhouse |
+| `close_p2p_bet` | Bets, Clubhouse |
 | `confirm_auction_win` | League |
-| `confirm_freeform_result` | Bets, Challenge, Clubhouse |
+| `confirm_freeform_result` | Bets, Clubhouse |
 | `create_league` | League |
-| `create_p2p_bet` | Bets, Challenge, Clubhouse |
-| `create_p2p_challenge` | Bets, Challenge, Clubhouse |
+| `create_p2p_bet` | Bets, Clubhouse |
+| `create_p2p_challenge` | Bets, Clubhouse |
 | `create_paddock` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `create_player_box` | TennisHome, PlayerBox, TennisLeaderboard, TennisAtpFinals |
 | `current_season` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report, F1Admin, TennisHome, PlayerBox, TennisAtpFinals, TennisAdmin |
-| `declare_bet_outcome` | Bets, Challenge, Clubhouse |
-| `declare_freeform_result` | Bets, Challenge, Clubhouse |
-| `decline_p2p_bet` | Bets, Challenge, Clubhouse |
-| `decline_p2p_challenge` | Bets, Challenge, Clubhouse |
-| `dispute_bet_outcome` | Bets, Challenge, Clubhouse |
-| `dispute_freeform_result` | Bets, Challenge, Clubhouse |
+| `declare_bet_outcome` | Bets, Clubhouse |
+| `declare_freeform_result` | Bets, Clubhouse |
+| `decline_p2p_bet` | Bets, Clubhouse |
+| `decline_p2p_challenge` | Bets, Clubhouse |
+| `dispute_bet_outcome` | Bets, Clubhouse |
+| `dispute_freeform_result` | Bets, Clubhouse |
 | `export_user_data` | Settings |
 | `generate_h2h_schedule` | League |
 | `get_bet_invite_preview` | BetInvite |
 | `get_club_cap` | League |
-| `get_clubhouse_bets` | Bets, Challenge, Clubhouse, HomeDashboard |
+| `get_clubhouse_bets` | Bets, Clubhouse, HomeDashboard |
 | `get_clubhouse_competitions` | Bets, HomeDashboard |
-| `get_coin_economy_stats` | Wallet, Bets, Challenge, Clubhouse |
+| `get_coin_economy_stats` | Wallet |
 | `get_cron_status` | AdminSeed |
 | `get_cup_available_players` | Draft, DraftRecovery |
 | `get_h2h_standings` | League |
 | `get_league_market_events` | League |
 | `get_league_stats` | League |
 | `get_live_league_table` | League, Bets |
-| `get_my_challenges` | Bets, Challenge, Clubhouse, HomeDashboard |
+| `get_my_challenges` | Bets, Clubhouse, HomeDashboard |
 | `get_my_chips` | League |
 | `get_my_circles` | PaddockLobby, PlayerBox |
 | `get_my_p2p_bets` | MyBets |
-| `get_my_p2p_streak` | Challenge |
+| `get_my_p2p_streak` | Bets |
 | `get_my_paddocks` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `get_my_player_boxes` | TennisHome, PlayerBox, TennisLeaderboard, TennisAtpFinals |
-| `get_my_wallet` | Wallet, Bets, Challenge, Clubhouse |
-| `get_open_challenges` | Bets, Challenge, Clubhouse |
+| `get_my_wallet` | Wallet, Bets, Clubhouse |
+| `get_open_challenges` | Bets, Clubhouse |
 | `get_p2p_config` | League |
 | `get_paddock_leaderboard` | PaddockLobby, F1Home, F1Standings, F1Report, Clubhouse, HomeDashboard |
 | `get_player_box_leaderboard` | TennisHome, TennisLeaderboard, Clubhouse, HomeDashboard |
@@ -463,7 +453,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `get_wishlist_draft_status` | League, WishlistDraft, AdminSeed |
 | `get_wishlist_next_draft` | League |
 | `join_league_by_code` | League |
-| `join_p2p_bet` | Bets, Challenge, Clubhouse |
+| `join_p2p_bet` | Bets, Clubhouse |
 | `join_paddock_by_code` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `join_player_box_by_code` | TennisHome, PlayerBox, TennisLeaderboard, TennisAtpFinals |
 | `mark_all_notifications_read` | League |
@@ -483,7 +473,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `submit_atp_finals_group_picks` | TennisAtpFinals |
 | `submit_atp_finals_knockout_picks` | TennisAtpFinals |
 | `submit_bet` | League |
-| `submit_bet_answer` | Bets, Challenge, Clubhouse |
+| `submit_bet_answer` | Bets, Clubhouse |
 | `submit_tennis_roster` | TennisHome, TennisTournament |
 | `submit_trade_proposal` | League |
 | `submit_wishlist_draft` | League, WishlistDraft |

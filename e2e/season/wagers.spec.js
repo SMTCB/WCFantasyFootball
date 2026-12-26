@@ -89,7 +89,7 @@ test('Ben joins, and each of them picks an answer', async () => {
   await ana.page.keyboard.press('Escape');
 });
 
-test('Ana closes the bet and says Blue won; Ben objects; as the owner she looks again and Red is paid', async () => {
+test('Ana closes the bet and says Blue won; Ben objects; she owns the Clubhouse but is in the bet, so both get their coins back', async () => {
   await openBets(ana);
   await act(ana, WHO, 'Close');
   await says(ana, 'Betting closed');
@@ -102,47 +102,55 @@ test('Ana closes the bet and says Blue won; Ben objects; as the owner she looks 
   await openBets(ben);
   await act(ben, WHO, 'Dispute');
   await sheet(ben).getByRole('button', { name: 'Dispute' }).click();
-  await says(ben, 'the Clubhouse owner will decide');
+  await says(ben, 'If the Clubhouse owner is not in this bet, they decide');
 
   await openBets(ana);
-  await act(ana, WHO, 'Decide');
-  await sheet(ana).getByText('Red', { exact: true }).click();
-  await sheet(ana).getByRole('button', { name: 'Arbitrate & Pay Out' }).click();
-  await says(ana, 'Decided — coins settled.');
-  await openBets(ben);
-  await expect.poll(() => coins(ben)).toBeGreaterThan(before.ben + 40); // the pot, less the small cut
-  await openBets(ana);
-  expect(await coins(ana)).toBe(before.ana - 50);
+  await expect(ana.page.getByRole('region', { name: 'Waiting for a result' }).getByText('coins back if nobody decides')).toBeVisible();
+  await expect(ana.page.getByRole('button', { name: 'Decide' })).toHaveCount(0);
+  await disputeTimeIsUp(WHO);
+  await both(openBets);
+  await expect.poll(() => coins(ana)).toBe(before.ana);
+  await expect.poll(() => coins(ben)).toBe(before.ben);
 });
 
-test('for a typed answer, Ben sees who said what before he names the winner', async () => {
+test('for a typed answer, Ben sees who said what before he names the winner; Cleo objects, and Ana, who is not in it, decides', async () => {
   const GOALS = 'TEST_How many goals';
-  before = { ana: await coins(ana), ben: await coins(ben) };
+  before = { ben: await coins(ben) };
   await ben.page.getByRole('button', { name: 'Ask the whole clubhouse' }).click();
   await sheet(ben).getByPlaceholder('Benfica beat Porto').fill(GOALS);
   await sheet(ben).getByRole('button', { name: /^More options/ }).click();
   await sheet(ben).getByRole('button', { name: '50', exact: true }).click();
   await sheet(ben).getByRole('button', { name: 'Create bet' }).click();
   await expect(sheet(ben)).toHaveCount(0);
-  await openBets(ana);
-  await act(ana, GOALS, 'Join');
-  await expect.poll(() => coins(ana)).toBe(before.ana - 50);
-  for (const [p, answer] of [[ana, 'Three'], [ben, 'Seven']]) {
-    await openBets(p);
-    await act(p, GOALS, 'Answer');
-    await sheet(p).getByPlaceholder('Your answer…').fill(answer);
-    await sheet(p).getByRole('button', { name: 'Submit Answer' }).click();
-    await says(p, 'Answer in.');
-  }
+  await expect.poll(() => coins(ben)).toBe(before.ben - 50);
+
+  const { id: p_bet_id } = await stored('bet', 'p2p_bets', 'question', GOALS);
+  const cleo = await signedIn('TEST_Cleo');
+  const call = async (fn, args) => expect((await cleo.client.rpc(fn, { p_bet_id, ...args })).error).toBeNull();
+  await call('join_p2p_bet');
+  await call('submit_bet_answer', { p_answer_text: 'Three' });
+  await openBets(ben);
+  await act(ben, GOALS, 'Answer');
+  await sheet(ben).getByPlaceholder('Your answer…').fill('Seven');
+  await sheet(ben).getByRole('button', { name: 'Submit Answer' }).click();
+  await says(ben, 'Answer in.');
+
   await act(ben, GOALS, 'Close');
   await says(ben, 'Betting closed');
   await act(ben, GOALS, 'Declare result');
-  await expect(sheet(ben).getByRole('button', { name: /TEST_Ben.*Seven/ })).toBeVisible();
-  await sheet(ben).getByRole('button', { name: /TEST_Ana.*Three/ }).click();
+  await expect(sheet(ben).getByRole('button', { name: /TEST_Cleo.*Three/ })).toBeVisible();
+  await sheet(ben).getByRole('button', { name: /TEST_Ben.*Seven/ }).click();
   await sheet(ben).getByRole('button', { name: 'Declare Outcome' }).click();
   await says(ben, 'everyone has 24 hours to object');
-  const { declared_at } = await stored('bet', 'p2p_bets', 'question', GOALS);
-  expect(declared_at).not.toBeNull();
+  await call('dispute_bet_outcome');
+
+  await openBets(ana);
+  await act(ana, GOALS, 'Decide');
+  await sheet(ana).getByRole('button', { name: /TEST_Ben.*Seven/ }).click();
+  await sheet(ana).getByRole('button', { name: 'Arbitrate & Pay Out' }).click();
+  await says(ana, 'Decided — coins settled.');
+  await openBets(ben);
+  await expect.poll(() => coins(ben)).toBe(before.ben + 45); // 100 in the pot, 5 are the cut, 50 were his own
 });
 
 test('Ben objects in a duel with Ana: the owner cannot decide her own bet, and in the end both get their coins back', async () => {
@@ -198,6 +206,66 @@ test('Ben and Cleo disagree, and the owner decides who is paid', async () => {
   await says(ana, 'Decided — coins settled.');
   await openBets(ben);
   await expect.poll(() => coins(ben)).toBe(before.ben + 18); // 40 in the pot, 2 are the cut, 20 were his own
+});
+
+test('a settled bet can be played again with one tap, and the page keeps the score', async () => {
+  const DUEL = 'TEST_Cleo is early';
+  await expect(ben.page.getByText(/^Won\d+ of \d+$/)).toBeVisible();
+  await act(ben, DUEL, 'Rematch');
+  await expect(sheet(ben).getByRole('button', { name: /TEST_Cleo/, pressed: true })).toBeVisible();
+  await expect(sheet(ben).getByRole('textbox', { name: /What are you betting on/ })).toHaveValue(DUEL);
+  await ben.page.keyboard.press('Escape');
+
+  await act(ben, WHO, 'Rematch');
+  await expect(sheet(ben).getByPlaceholder('Benfica beat Porto')).toHaveValue(WHO);
+  await expect(sheet(ben).getByPlaceholder('Option 1')).toBeVisible();
+  await ben.page.keyboard.press('Escape');
+});
+
+test('the message somebody adds to a duel is on the card', async () => {
+  const [cleo, { id: opponent }, { id: clubhouse }] = await Promise.all([signedIn('TEST_Cleo'), signedIn('TEST_Ben'), stored('clubhouse', 'circles', 'name', 'TEST_Clubhouse')]);
+  const { error } = await cleo.client.rpc('create_p2p_challenge', { p_circle_id: clubhouse, p_opponent_id: opponent, p_stake_coins: 10, p_bet_type: 'freeform', p_question: 'TEST_Dare', p_message: 'You will not take this' });
+  expect(error).toBeNull();
+  await openBets(ben);
+  await expect(card(ben, 'TEST_Dare').getByText('You will not take this')).toBeVisible();
+  await act(ben, 'TEST_Dare', 'Pass');
+  await says(ben, 'Passed.');
+});
+
+test('from the People tab, the bet form opens with that person picked', async () => {
+  const { id: clubhouse } = await stored('clubhouse', 'circles', 'name', 'TEST_Clubhouse');
+  await ana.page.goto(`/clubhouse/${clubhouse}?tab=people`);
+  await ana.page.getByRole('button', { name: 'Challenge TEST_Cleo' }).click();
+  await expect(ana.page).toHaveURL(/\/bets$/);
+  await expect(ana.page.getByLabel('Who you are betting').locator('option:checked')).toHaveText('TEST_Cleo');
+});
+
+test('someone alone in a Clubhouse makes a bet and shares its link, and it opens for a visitor', async ({ browser }) => {
+  const LONELY = 'TEST_Who comes first';
+  const { client } = await signedIn('TEST_Ben');
+  const { data } = await client.rpc('create_circle', { p_name: 'TEST_Just Ben' });
+  await ben.page.goto(`/clubhouse/${data.circle_id}`);
+  await ben.page.getByRole('button', { name: 'Invite with a bet' }).click();
+  await sheet(ben).getByPlaceholder('Benfica beat Porto').fill(LONELY);
+  await sheet(ben).getByLabel('Stake in coins').fill('50');
+  await sheet(ben).getByRole('button', { name: 'Create bet' }).click();
+  await expect(sheet(ben)).toHaveCount(0);
+
+  await ben.page.evaluate(() => { navigator.share = async what => { window.shared = what.url; }; });
+  await act(ben, LONELY, 'Share link');
+  const link = await ben.page.evaluate(() => window.shared);
+  const visitor = await browser.newPage();
+  await visitor.goto(link);
+  await expect(visitor.getByText(LONELY)).toBeVisible();
+  await visitor.close();
+});
+
+test('links to the older bets page still lead somewhere', async () => {
+  await ana.page.goto('/challenges?tab=bets');
+  await expect(ana.page).toHaveURL(/\/bets$/);
+  await expect(ana.page.getByRole('heading', { name: /waiting on you/ })).toBeVisible();
+  await ana.page.goto('/challenges?tab=wallet');
+  await expect(ana.page).toHaveURL(/\/wallet$/);
 });
 
 test('nothing crashed and no database call was refused', () => {

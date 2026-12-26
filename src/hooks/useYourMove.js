@@ -51,7 +51,7 @@ export function useYourMove(circleId = null) {
       if (b.can_take) {
         items.push({ key: `bet-${b.id}`, kind: 'accept', circleId: b.circle_id, title: b.question, sub: `Take or pass · ${b.stake_coins} coins`, cta: 'Take or pass' });
       } else if (b.status === 'closed' && b.creator_id === me) {
-        items.push({ key: `declare-${b.id}`, kind: 'declare', circleId: b.circle_id, title: b.question, sub: 'Declare the result', cta: 'Declare', to: '/challenges?tab=bets' });
+        items.push({ key: `declare-${b.id}`, kind: 'declare', circleId: b.circle_id, title: b.question, sub: 'Declare the result', cta: 'Declare', to: '/bets' });
       }
     }
     for (const c of challenges) {
