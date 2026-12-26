@@ -120,9 +120,11 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
       transfers_remaining: windowTransfers ? Number(windowTransfers) : null,
     });
     if (error) throw new Error(error.message);
-    await supabase.from('leagues').update({ transfers_open: true }).eq('id', leagueId);
+    const { error: leagueError } = await supabase.from('leagues').update({ transfers_open: true }).eq('id', leagueId);
+    if (leagueError) throw new Error(leagueError.message);
     setCommMsg({ type: 'ok', text: 'Transfer window opened.' });
-  }), [commAction, leagueId, tournamentId, windowOpensAt, windowClosesAt, windowTransfers]);
+    onLeagueUpdated?.();
+  }), [commAction, leagueId, tournamentId, windowOpensAt, windowClosesAt, windowTransfers, onLeagueUpdated]);
 
   const closeTransferWindow = useCallback(() => commAction(async () => {
     const { error } = await supabase.from('transfer_windows')
@@ -130,9 +132,11 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
       .eq('league_id', leagueId)
       .gt('closes_at', new Date().toISOString());
     if (error) throw new Error(error.message);
-    await supabase.from('leagues').update({ transfers_open: false }).eq('id', leagueId);
+    const { error: leagueError } = await supabase.from('leagues').update({ transfers_open: false }).eq('id', leagueId);
+    if (leagueError) throw new Error(leagueError.message);
     setCommMsg({ type: 'ok', text: 'Transfer window closed.' });
-  }), [commAction, leagueId]);
+    onLeagueUpdated?.();
+  }), [commAction, leagueId, onLeagueUpdated]);
 
   // ── Score recalculation ───────────────────────────────────────────────────
   const triggerScores = useCallback(() => commAction(async () => {
