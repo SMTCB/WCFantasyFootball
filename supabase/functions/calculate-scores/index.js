@@ -637,6 +637,7 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
 
   // Build fantasy_points upserts — one row per squad per matchday (L1.3 / L1.4 / L1.5)
   const fantasyPointsUpserts = [];
+  const captainsMoved = [];
   for (const squad of squads) {
     const mgrKey = `${squad.league_id}:${squad.user_id}`;
     const isTripleCaptain = tcThisRound.has(mgrKey);   // C1: per-round, from chips_used
@@ -725,16 +726,7 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
       logError('warning', 'Captain not in XI; bonus moved to highest positive starter (if any)', {
         fixture_id, squad_id: squad.id, captain_id: captainId, effective_captain_id: effectiveCaptainId,
       }); // fire-and-forget
-      // TDD-07: notify manager so they know the reallocation happened
-      supabase.from('league_notifications').insert({
-        league_id:           squad.league_id,
-        user_id:             squad.user_id,
-        notification_type:   'captain_moved',
-        title:               'Captain bonus reallocated',
-        description:         'Your captain was not in the starting XI — the bonus was moved to your highest-scoring player this round.',
-        related_entity_type: 'fixture',
-        related_entity_id:   fixture_id,
-      }).then(); // fire-and-forget
+      captainsMoved.push({ squad, effectiveCaptainId });
     }
 
     // Score the (auto-subbed) starting XI. Bench players not subbed in never score.
@@ -883,30 +875,40 @@ async function rollupSquads(fixture_id, pointsLookup, tournament_id, { POINTS, U
     }
   }
 
-  // Write one gazette entry per league showing GW scores — only when all fixtures
-  // in the round are finished, so live/partial scores never appear in the feed.
+  // Only when the round is settled, so live or partial scores never appear in the news. All of it before
+  // the function answers: it can be stopped after that, and a settled round is never looked at again.
+  // One of these failing must not stop the others.
   if (roundComplete) {
-    writeGazetteEntries(fixture_id, roundMatchdayId, fantasyPointsUpserts, squads).catch(e =>
-      console.warn('[calculate-scores] gazette write failed (non-critical):', e.message)
-    );
-  }
-
-  // Disaster-recovery backup: snapshot squad state, points, and leaderboard at
-  // roundComplete so we can restore XI/bench/totals without manual DB queries.
-  if (roundComplete) {
-    writeRoundBackup(roundMatchdayId, squads, fantasyPointsUpserts).catch(e =>
-      console.warn('[calculate-scores] round backup failed (non-critical):', e.message)
-    );
-  }
-
-  // H2H resolution — only runs when every fixture in the round is finished
-  if (roundComplete) {
-    resolveH2HMatchday(roundMatchdayId, squads, fantasyPointsUpserts).catch(e =>
-      console.warn('[calculate-scores] H2H resolution failed (non-critical):', e.message)
-    );
+    const tasks = {
+      'captain notices': tellCaptainsMoved(captainsMoved),
+      'league news': writeGazetteEntries(fixture_id, roundMatchdayId, fantasyPointsUpserts, squads),
+      'round backup': writeRoundBackup(roundMatchdayId, squads, fantasyPointsUpserts),
+      'duels': resolveH2HMatchday(roundMatchdayId, squads, fantasyPointsUpserts),
+    };
+    const results = await Promise.allSettled(Object.values(tasks));
+    for (const [i, result] of results.entries()) {
+      if (result.status === 'rejected') {
+        await logError('error', `after settling a round: ${Object.keys(tasks)[i]} failed`, { roundMatchdayId, error: String(result.reason?.message ?? result.reason) });
+      }
+    }
   }
 
   return squads.length;
+}
+
+// Tells each manager whose captain did not play where the double went. Sent once, when the round is settled.
+async function tellCaptainsMoved(moved) {
+  if (!moved.length) return;
+  const { error } = await supabase.from('league_notifications').insert(moved.map(({ squad, effectiveCaptainId }) => ({
+    league_id:         squad.league_id,
+    user_id:           squad.user_id,
+    notification_type: 'captain_moved',
+    title:             'Your captain did not play',
+    description:       effectiveCaptainId
+      ? 'The double went to the best scorer in your team this round.'
+      : 'Nobody in your team scored points this round, so nobody counts double.',
+  })));
+  if (error) throw error;
 }
 
 // ── Round backup ──────────────────────────────────────────────────────────────
