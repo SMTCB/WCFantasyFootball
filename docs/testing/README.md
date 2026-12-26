@@ -40,7 +40,6 @@ Archived on 2026-11-22, kept as history: the June 2026 manual playbook and its s
 | `auth-screen.spec.js` | Sign-in form rendering and validation |
 | `autofill-draft-classic.spec.js` | Auto-fill on a classic EPL league |
 | `bet-lifecycle.spec.js` | League bet: create, answer, resolve, RLS on creation |
-| `challenge-screen.spec.js` | Challenge screen smoke |
 | `draft-allocation-e2e.spec.js` | Draft league from creation to allocation |
 | `draft-list.spec.js` | Draft player list |
 | `draft-mode-complete.spec.js` | Draft lottery run as a commissioner |

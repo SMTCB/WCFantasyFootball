@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useChallenges } from '../hooks/useChallenges';
 import { useGroupBets } from '../hooks/useGroupBets';
 import { useAllBets } from '../hooks/useAllBets';
+import { useP2PStreak } from '../hooks/useP2PStreak';
 import { useWallet } from '../hooks/useWallet';
 import { useChallengeLiveTotals } from '../hooks/useChallengeLiveTotals';
 import { useIsMobile } from '../hooks/useViewport';
@@ -14,11 +15,13 @@ import ConfirmModal from '../components/ConfirmModal';
 import BetThread from '../components/BetThread';
 import { supabase } from '../lib/supabase';
 import Card from '../components/ui/Card';
-import {
-  HEAD, Ci, CoinAmt, MemberAvatar, gwLabel, timeAgo, timeUntil, TX_META,
-  friendlyBetError, DeclareResultModal, ArbitrationModal, CreateGroupBetModal,
-  SubmitAnswerModal, DeclareOutcomeModal, ArbitrateOutcomeModal, CreateChallengeModal,
-} from '../components/bets/BetKit';
+import { HEAD, gwLabel, timeAgo, timeUntil, TX_META, friendlyBetError } from '../components/bets/look';
+import { Ci, CoinAmt, MemberAvatar, StreakPill } from '../components/bets/parts';
+import { DeclareResultModal, ArbitrationModal } from '../components/bets/DuelResultModals';
+import { CreateChallengeModal } from '../components/bets/CreateChallengeModal';
+import { CreateGroupBetModal } from '../components/bets/CreateGroupBetModal';
+import { SubmitAnswerModal } from '../components/bets/SubmitAnswerModal';
+import { DeclareOutcomeModal, ArbitrateOutcomeModal } from '../components/bets/BetOutcomeModal';
 
 // The Bets screen (MD-8): every bet across every clubhouse, in four plain groups:
 // waiting on you, live now, waiting for a result, settled. A sentence composer on
@@ -53,6 +56,8 @@ const TEMPLATES = [
   { key: 'round', label: 'Loser buys the round' },
   { key: 'group', label: 'Ask the whole clubhouse' },
 ];
+
+const DISPUTED = 'Disputed. If the Clubhouse owner is not in this bet, they decide. Otherwise the coins come back in 7 days.';
 
 const winnerTakes = stake => Math.floor(stake * 2 * RAKE_KEEP);
 
@@ -218,7 +223,7 @@ function MoveCard({ entry, circleName, showCircle, onTalk }) {
 
 // ── Composer ──────────────────────────────────────────────────────────────────
 
-function BetComposer({ circles, defaultCircleId, userId, balance, onPut, onTemplate, busy, inputRef }) {
+function BetComposer({ circles, defaultCircleId, defaultOpponentId, userId, balance, onPut, onTemplate, busy, inputRef }) {
   // Worked out on every render, not once: on a direct visit the clubhouses arrive after this mounts.
   const [pickedCircleId, setCircleId] = useState(null);
   const circleId = [pickedCircleId, defaultCircleId].find(id => id && circles.some(c => c.id === id)) ?? circles[0]?.id ?? null;
@@ -238,10 +243,10 @@ function BetComposer({ circles, defaultCircleId, userId, balance, onPut, onTempl
           .map(m => ({ user_id: m.user_id, role: m.role, username: m.users?.username ?? '?' }))
           .sort((a, b) => a.username.localeCompare(b.username));
         setMembers(list);
-        setOpponentId(prev => (list.some(m => m.user_id === prev) ? prev : list[0]?.user_id ?? ''));
+        setOpponentId(prev => [prev, defaultOpponentId].find(id => list.some(m => m.user_id === id)) ?? list[0]?.user_id ?? '');
       });
     return () => { alive = false; };
-  }, [circleId, userId]);
+  }, [circleId, userId, defaultOpponentId]);
 
   const circle = circles.find(c => c.id === circleId);
   const opponent = members.find(m => m.user_id === opponentId);
@@ -369,6 +374,10 @@ export default function BetsScreen() {
   const navigate = useNavigate();
   const { myCircles = [], activeCircleId } = useClubhouseContext();
   const { wallet, refetch: refetchWallet } = useWallet(userId);
+  const { streak } = useP2PStreak(userId);
+  // Other pages can ask for one clubhouse (?circle=), one person (?opponent=) or a new bet for everyone (?new=1).
+  const [params, setParams] = useSearchParams();
+  const [asked] = useState(() => Object.fromEntries(params));
 
   const circles = useMemo(() => (myCircles ?? []).filter(c => !c.archived), [myCircles]);
   const circleIds = useMemo(() => circles.map(c => c.id), [circles]);
@@ -386,7 +395,9 @@ export default function BetsScreen() {
   );
   const { totals } = useChallengeLiveTotals(ch.challenges, userId);
 
-  const [filter, setFilter] = useState('all');
+  const [picked, setFilter] = useState(asked.circle ?? 'all');
+  const filter = circles.some(c => c.id === picked) ? picked : 'all';
+  const [allSettled, setAllSettled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
   const [selectedKey, setSelectedKey] = useState(null);
@@ -398,8 +409,8 @@ export default function BetsScreen() {
   const [arbitratingBet, setArbitratingBet] = useState(null);
   const [cancellingBet, setCancellingBet] = useState(null);
   const [disputingBet, setDisputingBet] = useState(null);
-  const [gwSeed, setGwSeed] = useState(null);       // { circleId, opponentId, stakeCoins, leagues, members }
-  const [groupSeed, setGroupSeed] = useState(null); // { circleId, members }
+  const [duelSeed, setDuelSeed] = useState(null);   // { betType, circleId, opponentId, stakeCoins, question, leagues, members }
+  const [groupSeed, setGroupSeed] = useState(null); // { circleId, members, and for a rematch the old bet's settings }
   const composerRef = useRef(null);
 
   const showToast = useCallback((msg, isError = false) => {
@@ -413,6 +424,48 @@ export default function BetsScreen() {
     catch (e) { showToast(mapError(e.message), true); }
     setBusy(false);
   }, [showToast, refetchWallet]);
+
+  const openForm = useCallback(async (kind, seed) => {
+    const [{ data: mem }, comp] = await Promise.all([
+      supabase.from('circle_members').select('user_id, role, joined_at, users(username)').eq('circle_id', seed.circleId),
+      seed.betType === 'gw_total' ? supabase.rpc('get_clubhouse_competitions', { p_circle_id: seed.circleId }) : Promise.resolve({ data: null }),
+    ]);
+    const members = (mem ?? []).map(m => ({ user_id: m.user_id, role: m.role, joined_at: m.joined_at, username: m.users?.username ?? '?' }));
+    const leagues = comp?.data && !comp.data.error ? comp.data.football ?? [] : [];
+    if (kind === 'duel') setDuelSeed({ ...seed, members, leagues });
+    else setGroupSeed({ ...seed, members });
+  }, []);
+
+  const rematch = useCallback(async it => {
+    if (it.kind === 'challenge') {
+      return openForm('duel', { betType: it.bet_type, circleId: it.circle_id, stakeCoins: it.stake_coins, question: it.question ?? '',
+        opponentId: it.challenger_id === userId ? it.opponent_id : it.challenger_id });
+    }
+    let targetIds = [];
+    if (it.target_mode === 'selected_users') {
+      const { data, error } = await supabase.from('p2p_bet_targets').select('user_id').eq('bet_id', it.id);
+      if (error) { showToast('Could not open the old bet', true); return undefined; }
+      targetIds = data.map(t => t.user_id);
+    }
+    return openForm('group', { circleId: it.circle_id, question: it.question, answerMode: it.answer_mode, stakeCoins: it.stake_coins, targetMode: it.target_mode, targetIds });
+  }, [openForm, showToast, userId]);
+
+  // The invite link of a bet: whoever opens it can take the bet and joins the clubhouse with it.
+  const shareLink = useCallback(async betId => {
+    const url = `${window.location.origin}/bet/${betId}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Take my bet', url });
+      else { await navigator.clipboard.writeText(url); showToast('Link copied.'); }
+    } catch { /* share sheet dismissed */ }
+  }, [showToast]);
+
+  const newBetIn = asked.new === '1' ? [asked.circle, activeCircleId].find(id => bettingIds.includes(id)) ?? bettingIds[0] : null;
+  useEffect(() => {
+    if (newBetIn) openForm('group', { circleId: newBetIn });
+  }, [newBetIn, openForm]);
+  useEffect(() => {
+    if (params.size) setParams({}, { replace: true }); // so going back or reloading does not ask again
+  }, [params, setParams]);
 
   // ── Turn every challenge and group bet into a list entry ────────────────────
   const sections = useMemo(() => {
@@ -435,13 +488,13 @@ export default function BetsScreen() {
 
     for (const it of all.incoming) {
       if (it.kind === 'challenge') {
-        waiting.push({ ...cBase(it), lead: `${otherOf(it)} bet you`, from: it.created_at, deadline: it.expires_at,
+        waiting.push({ ...cBase(it), lead: `${otherOf(it)} bet you`, note: it.message && `“${it.message}”`, from: it.created_at, deadline: it.expires_at,
           actions: [
             { label: 'Take it', kind: 'gold', run: () => run(() => ch.acceptChallenge(it.id), 'Bet taken — your coins are on the table.') },
             { label: 'Pass', kind: 'ghost', run: () => run(() => ch.declineChallenge(it.id), 'Passed.') },
           ] });
       } else if (it.kind === 'open_challenge') {
-        waiting.push({ ...cBase(it, 'open_challenge'), faces: [it.challenger_username ?? '?'], lead: `${it.challenger_username ?? 'Someone'} opened it to anyone`,
+        waiting.push({ ...cBase(it, 'open_challenge'), faces: [it.challenger_username ?? '?'], lead: `${it.challenger_username ?? 'Someone'} opened it to anyone`, note: it.message && `“${it.message}”`,
           from: it.created_at, deadline: it.expires_at,
           actions: [{ label: 'Take it', kind: 'gold', run: () => run(() => ch.claimChallenge(it.id), 'Yours — now accept it to put your coins down.', m => CLAIM_ERRORS[m] ?? m) }] });
       } else {
@@ -468,7 +521,7 @@ export default function BetsScreen() {
           waiting.push({ ...cBase(it), lead: `${otherOf(it)} says ${said}`, deadline: it.dispute_deadline, from: it.proposed_at,
             actions: [
               { label: 'Confirm', kind: 'gold', run: () => run(() => ch.confirmResult(it.id), 'Confirmed — coins settled.') },
-              { label: 'Dispute', kind: 'danger', run: () => run(() => ch.disputeResult(it.id), 'Disputed — the Clubhouse owner will decide.') },
+              { label: 'Dispute', kind: 'danger', run: () => run(() => ch.disputeResult(it.id), DISPUTED) },
             ] });
         }
       } else {
@@ -477,6 +530,7 @@ export default function BetsScreen() {
           actions: [
             { label: 'Answer', kind: 'ghost', run: () => setAnsweringBet(it) },
             ...(mine ? [
+              { label: 'Share link', kind: 'ghost', run: () => shareLink(it.id) },
               { label: 'Close', kind: 'ghost', run: () => run(() => gb.closeBet(it.id), 'Betting closed — now declare the result.', friendlyBetError) },
               { label: 'Cancel', kind: 'danger', run: () => setCancellingBet(it) },
             ] : []),
@@ -496,10 +550,11 @@ export default function BetsScreen() {
       result.push({ ...bBase(it), sub: it.declared_at ? 'result declared · open to objections' : mine ? 'betting closed' : 'the creator declares the result', actions });
     }
     for (const it of all.disputedBets) {
-      const owner = isOwnerOf(it.circle_id);
-      (owner ? waiting : result).push({
-        ...bBase(it), sub: 'disputed', lead: 'Disputed — you decide', tag: owner ? null : { tone: 'disputed', label: 'Disputed' },
-        actions: owner ? [{ label: 'Decide', kind: 'purple', run: () => setArbitratingBet(it) }] : [],
+      const decides = isOwnerOf(it.circle_id) && !it.is_participant; // nobody decides about their own coins
+      (decides ? waiting : result).push({
+        ...bBase(it), sub: it.dispute_deadline ? `coins back if nobody decides · ${timeUntil(it.dispute_deadline)}` : 'disputed',
+        lead: 'Disputed — you decide', tag: decides ? null : { tone: 'disputed', label: 'Disputed' },
+        actions: decides ? [{ label: 'Decide', kind: 'purple', run: () => setArbitratingBet(it) }] : [],
       });
     }
     for (const it of all.ownerArbitration) {
@@ -510,20 +565,21 @@ export default function BetsScreen() {
 
     const when = x => new Date(x.resolved_at ?? x.updated_at ?? x.created_at).getTime();
     for (const it of [...all.history].sort((a, b) => when(b) - when(a))) {
+      const actions = it.kind === 'bet' || it.opponent_id ? [{ label: 'Rematch', kind: 'ghost', run: () => rematch(it) }] : [];
       if (it.kind === 'challenge') {
         const won = it.winner_id === userId;
         const lost = it.status === 'resolved' && it.winner_id && !won;
-        settled.push({ ...cBase(it), sub: `vs ${otherOf(it)} · ${new Date(when(it)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
+        settled.push({ ...cBase(it), actions, sub: `vs ${otherOf(it)} · ${new Date(when(it)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
           tag: won ? { tone: 'won', label: 'Won' } : lost ? { tone: 'lost', label: 'Lost' } : { tone: 'returned', label: it.status === 'resolved' ? 'Returned' : it.status === 'declined' ? 'Passed' : 'Returned' },
           amount: won ? winnerTakes(it.stake_coins) - it.stake_coins : lost ? -it.stake_coins : null,
           totals: it.bet_type === 'gw_total' ? totals.get(it.id) ?? null : null });
       } else {
-        settled.push({ ...bBase(it), sub: new Date(when(it)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+        settled.push({ ...bBase(it), actions, sub: new Date(when(it)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
           tag: it.status === 'cancelled' ? { tone: 'returned', label: 'Returned' } : { tone: 'returned', label: 'Settled' } });
       }
     }
     return { waiting, live, result, settled };
-  }, [all, ch, gb, run, totals, userId, user, isOwnerOf, circleById]);
+  }, [all, ch, gb, run, rematch, shareLink, totals, userId, user, isOwnerOf, circleById]);
 
   const netWL = all.history.reduce((sum, c) => {
     if (c.kind !== 'challenge') return sum;
@@ -531,13 +587,15 @@ export default function BetsScreen() {
     if (c.status === 'resolved' && c.winner_id) return sum - c.stake_coins;
     return sum;
   }, 0);
+  const duels = all.history.filter(c => c.kind === 'challenge' && c.status === 'resolved' && c.winner_id);
+  const wins = duels.filter(c => c.winner_id === userId).length;
 
   const inFilter = e => filter === 'all' || e.circleId === filter;
   const shown = {
     waiting: sections.waiting.filter(inFilter),
     live: sections.live.filter(inFilter),
     result: sections.result.filter(inFilter),
-    settled: sections.settled.filter(inFilter).slice(0, 6),
+    settled: sections.settled.filter(inFilter),
   };
   const everyEntry = [...sections.waiting, ...sections.live, ...sections.result, ...sections.settled];
   const countFor = id => everyEntry.filter(e => e.circleId === id && !e.tag?.tone?.match(/won|lost|returned/)).length;
@@ -568,19 +626,9 @@ export default function BetsScreen() {
     }
   }
 
-  async function handleTemplate(key, { circleId, opponentId, stakeCoins }) {
-    const [{ data: mem }, comp] = await Promise.all([
-      supabase.from('circle_members').select('user_id, role, joined_at, users(username)').eq('circle_id', circleId),
-      key === 'gw' ? supabase.rpc('get_clubhouse_competitions', { p_circle_id: circleId }) : Promise.resolve({ data: null }),
-    ]);
-    const members = (mem ?? []).map(m => ({ user_id: m.user_id, role: m.role, joined_at: m.joined_at, username: m.users?.username ?? '?' }));
-    if (key === 'gw') {
-      const leagues = comp?.data && !comp.data.error ? comp.data.football ?? [] : [];
-      setGwSeed({ circleId, opponentId, stakeCoins, members, leagues });
-    } else {
-      setGroupSeed({ circleId, members });
-    }
-  }
+  const handleTemplate = (key, { circleId, opponentId, stakeCoins }) => (key === 'gw'
+    ? openForm('duel', { betType: 'gw_total', circleId, opponentId, stakeCoins })
+    : openForm('group', { circleId }));
 
   function focusComposer() {
     composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -661,12 +709,14 @@ export default function BetsScreen() {
             ['In play', sections.live.length],
             ['On the table', (wallet?.escrow ?? 0).toLocaleString()],
             ['Net, last 30 days', `${netWL > 0 ? '+' : ''}${netWL.toLocaleString()}`],
+            ...(duels.length ? [['Won', `${wins} of ${duels.length}`]] : []),
           ].map(([label, value]) => (
             <span key={label} style={{ display: 'inline-flex', gap: 6, alignItems: 'baseline', padding: '5px 11px', borderRadius: 100, background: 'var(--card)', border: '1px solid var(--rule)', fontSize: 'var(--fs-label)' }}>
               <span style={{ color: 'var(--mute)' }}>{label}</span>
               <span className="num" style={{ fontWeight: 700, color: 'var(--text)' }}>{value}</span>
             </span>
           ))}
+          <StreakPill streak={streak} />
         </div>
         {circles.length > 1 && (
           <div role="tablist" aria-label="Clubhouse" style={{ display: 'flex', gap: 6, marginTop: 12, overflowX: 'auto', paddingBottom: 2 }}>
@@ -687,7 +737,7 @@ export default function BetsScreen() {
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) 340px', gap: 20, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <BetComposer circles={circles} defaultCircleId={filter !== 'all' ? filter : activeCircleId} userId={userId}
+          <BetComposer circles={circles} defaultCircleId={filter !== 'all' ? filter : activeCircleId} defaultOpponentId={asked.opponent} userId={userId}
             balance={wallet?.balance ?? 0} onPut={handlePut} onTemplate={handleTemplate} busy={busy} inputRef={composerRef} />
 
           {loading ? <LoadingRows rows={4} /> : (
@@ -721,7 +771,8 @@ export default function BetsScreen() {
                   <SectionHead title="Settled" />
                   <Btn kind="link" small onClick={() => navigate('/my-bets')}>All history →</Btn>
                 </div>
-                {list(shown.settled, 'Nothing settled yet.')}
+                {list(allSettled ? shown.settled : shown.settled.slice(0, 6), 'Nothing settled yet.')}
+                {!allSettled && shown.settled.length > 6 && <Btn kind="link" small onClick={() => setAllSettled(true)}>Show all {shown.settled.length}</Btn>}
               </section>
 
               <div style={{ border: '1px dashed var(--rule)', borderRadius: 'var(--radius)', padding: '12px 14px', fontSize: 'var(--fs-label)', color: 'var(--text2)', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -759,13 +810,14 @@ export default function BetsScreen() {
           header={threadHeader} actions={threadActions} onClose={() => setThreadOpen(false)} />
       )}
 
-      {gwSeed && (
+      {duelSeed && (
         <CreateChallengeModal
-          onClose={() => setGwSeed(null)}
+          onClose={() => setDuelSeed(null)}
           onCreate={async args => { await ch.createChallenge(args); refetchWallet?.(); }}
-          wallet={wallet} circleId={gwSeed.circleId} circleName={circleById.get(gwSeed.circleId)?.name}
-          currentUserId={userId} members={gwSeed.members} footballLeagues={gwSeed.leagues}
-          forcedBetType="gw_total" initialOpponentId={gwSeed.opponentId} initialStakeCoins={gwSeed.stakeCoins}
+          wallet={wallet} circleId={duelSeed.circleId} circleName={circleById.get(duelSeed.circleId)?.name}
+          currentUserId={userId} members={duelSeed.members} footballLeagues={duelSeed.leagues}
+          forcedBetType={duelSeed.betType} initialOpponentId={duelSeed.opponentId} initialStakeCoins={duelSeed.stakeCoins}
+          initialQuestion={duelSeed.question}
         />
       )}
       {groupSeed && (
@@ -774,7 +826,8 @@ export default function BetsScreen() {
           onCreate={async args => { await gb.createBet(args); refetchWallet?.(); }}
           wallet={wallet} circleId={groupSeed.circleId} circleName={circleById.get(groupSeed.circleId)?.name}
           members={groupSeed.members} currentUserId={userId}
-          initialTargetMode="whole_clubhouse"
+          initialTargetMode={groupSeed.targetMode ?? 'whole_clubhouse'} initialTargetIds={groupSeed.targetIds}
+          initialQuestion={groupSeed.question} initialAnswerMode={groupSeed.answerMode} initialStakeCoins={groupSeed.stakeCoins}
         />
       )}
       {declaringChallenge && (
@@ -803,8 +856,8 @@ export default function BetsScreen() {
           onCancel={() => setCancellingBet(null)} />
       )}
       {disputingBet && (
-        <ConfirmModal title="Dispute this result?" body="The Clubhouse owner will look at it and make the final call." confirmLabel="Dispute" cancelLabel="Never mind" danger
-          onConfirm={async () => { const b = disputingBet; setDisputingBet(null); await run(() => gb.disputeOutcome(b.id), 'Disputed — the Clubhouse owner will decide.', friendlyBetError); }}
+        <ConfirmModal title="Dispute this result?" body="The Clubhouse owner makes the final call, unless they are in the bet themselves. If nobody decides within 7 days, everyone gets their coins back." confirmLabel="Dispute" cancelLabel="Never mind" danger
+          onConfirm={async () => { const b = disputingBet; setDisputingBet(null); await run(() => gb.disputeOutcome(b.id), DISPUTED, friendlyBetError); }}
           onCancel={() => setDisputingBet(null)} />
       )}
     </div>

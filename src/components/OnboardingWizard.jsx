@@ -40,7 +40,7 @@ function buildSteps() {
       heading:  'Make your\nfirst move',
       body:     'The quickest start is a bet: ask your friends a question and put coins on it. Or go straight to a sport and set up a league.',
       cta:      'Start a bet →',
-      ctaRoute: '/challenges?tab=bets',
+      ctaRoute: '/bets',
       altCta:   'Pick a sport instead',
       altRoute: '/home',
       skip:     null,

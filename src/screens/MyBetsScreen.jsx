@@ -111,7 +111,7 @@ export default function MyBetsScreen() {
   const totalCoinsStaked = myOpenJoined.reduce((sum, b) => sum + (b.stake_coins || 0), 0);
   const openCount = myOpenJoined.length + closedAwaitingDeclare.length + closedAwaitingResolution.length;
 
-  const openBet = (bet) => navigate(`/challenges?tab=bets&circle=${bet.circle_id}`);
+  const openBet = (bet) => navigate(`/bets?circle=${bet.circle_id}`);
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg)', minHeight: '100%' }}>

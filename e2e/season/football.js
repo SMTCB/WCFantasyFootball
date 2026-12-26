@@ -368,10 +368,10 @@ export async function tournamentIsOver(league_id) {
 export async function aNewBettingDay() {
   for (const table of ['p2p_bets', 'p2p_challenges']) await must(table, db.from(table).update({ created_at: inHours(-25) }).gt('created_at', inHours(-24)));
 }
-/** Nobody decided a disputed duel in time; then the nightly job ends it. */
+/** Nobody decided a disputed duel or group bet in time; then the nightly jobs end it. */
 export async function disputeTimeIsUp(question) {
-  await must('duel', db.from('p2p_challenges').update({ dispute_deadline: inHours(-1) }).eq('question', question));
-  await must('nightly job', db.rpc('auto_void_stale_disputes'));
+  for (const table of ['p2p_challenges', 'p2p_bets']) await must(table, db.from(table).update({ dispute_deadline: inHours(-1) }).eq('question', question));
+  for (const job of ['auto_void_stale_disputes', 'auto_void_stale_bet_disputes']) await must(job, db.rpc(job));
 }
 export const betTimeIsUp = question => must('bet', db.from('p2p_bets').update({ starts_at: inHours(-2), ends_at: inHours(-1) }).eq('question', question));
 

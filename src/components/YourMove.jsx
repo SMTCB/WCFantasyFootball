@@ -71,7 +71,7 @@ export function YourMoveLine({ move, coinsOnTable = 0, onWallet }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: 'var(--card)', borderBottom: '1px solid var(--rule)', flexShrink: 0 }}>
       <button
-        onClick={() => (first ? go(first) : navigate('/challenges?tab=bets'))}
+        onClick={() => (first ? go(first) : navigate('/bets'))}
         style={{ flex: 1, minWidth: 0, minHeight: 'var(--tap)', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer', ...BODY, fontSize: 'var(--fs-label)', color: move.count > 0 ? 'var(--accent)' : 'var(--mute)', fontWeight: move.count > 0 ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
       >{parts.join(' · ')}</button>
       {onWallet && (

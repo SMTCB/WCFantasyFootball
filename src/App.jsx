@@ -41,7 +41,6 @@ const DraftRecoveryScreen   = lazy(() => import('./screens/DraftRecoveryScreen')
 const WishlistDraftScreen   = lazy(() => import('./screens/WishlistDraftScreen'));
 const SettingsScreen        = lazy(() => import('./screens/SettingsScreen'));
 const WalletScreen          = lazy(() => import('./screens/WalletScreen'));
-const ChallengeScreen       = lazy(() => import('./screens/ChallengeScreen'));
 const BetsScreen            = lazy(() => import('./screens/BetsScreen'));
 const MyBetsScreen          = lazy(() => import('./screens/MyBetsScreen'));
 const NotFoundScreen        = lazy(() => import('./screens/NotFoundScreen'));
@@ -109,6 +108,12 @@ function MarketRedirect() {
   const pos = searchParams.get('pos');
   if (!leagueId) return <Navigate to="/clubhouse" replace />;
   return <Navigate to={`/league/${leagueId}?tab=team&market=1${pos ? `&pos=${encodeURIComponent(pos)}` : ''}`} replace />;
+}
+
+// OldBetsRedirect: the older bets screen (/challenges) became the Bets screen; its wallet tab, the wallet.
+function OldBetsRedirect() {
+  const [searchParams] = useSearchParams();
+  return <Navigate to={searchParams.get('tab') === 'wallet' ? '/wallet' : `/bets?${searchParams}`} replace />;
 }
 
 // F1PicksRedirect: the standalone PICKS screen was folded into CALENDAR
@@ -193,7 +198,7 @@ function AppRoutes() {
                   <Route path="/settings"                   element={<ErrorBoundary screen="Settings"><SettingsScreen /></ErrorBoundary>} />
                   <Route path="/wallet"                     element={<ErrorBoundary screen="Wallet"><WalletScreen /></ErrorBoundary>} />
                   <Route path="/bets"                      element={<ErrorBoundary screen="Bets"><BetsScreen /></ErrorBoundary>} />
-                  <Route path="/challenges"                element={<ErrorBoundary screen="Challenges"><ChallengeScreen /></ErrorBoundary>} />
+                  <Route path="/challenges"                element={<OldBetsRedirect />} />
                   <Route path="/my-bets"                    element={<ErrorBoundary screen="MyBets"><MyBetsScreen /></ErrorBoundary>} />
                   {/* F1 Module */}
                   <Route path="/f1"                         element={<ErrorBoundary screen="F1Lobby"><PaddockLobbyScreen /></ErrorBoundary>} />

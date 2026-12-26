@@ -188,7 +188,7 @@ function MembersTab({ members, isOwner, currentUserId, onKick, metaStandings, re
               )}
             </div>
             {m.user_id !== currentUserId && onChallenge && (
-              <button className="hit-44"
+              <button className="hit-44" aria-label={`Challenge ${m.username}`}
                 onClick={() => onChallenge(m.user_id)}
                 style={{ padding: '5px 10px', background: 'transparent', border: '1px solid var(--gold)', borderRadius: 4, ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, color: 'var(--gold-text)', cursor: 'pointer', flexShrink: 0 }}
               >Challenge</button>
@@ -894,7 +894,7 @@ export default function ClubhouseScreen() {
                       A Clubhouse comes alive with friends. Bring someone in with a bet.
                     </p>
                     <button
-                      onClick={() => navigate('/challenges?tab=bets&new=1')}
+                      onClick={() => navigate(`/bets?new=1&circle=${activeCircleId}`)}
                       style={{ minHeight: 'var(--tap)', padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer' }}
                     >
                       Invite with a bet
@@ -996,7 +996,7 @@ export default function ClubhouseScreen() {
               {tab === 'people' && (
                 <MembersTab
                   records={betRecords}
-                  onChallenge={(userId) => navigate(`/challenges?tab=bets&opponent=${userId}`)}
+                  onChallenge={(userId) => navigate(`/bets?circle=${activeCircleId}&opponent=${userId}`)}
                   members={members}
                   isOwner={isOwner}
                   currentUserId={user?.id}

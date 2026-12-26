@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>90</strong><span>open</span></div>
+      <div class="total-pill"><strong>89</strong><span>open</span></div>
       <div class="total-pill"><strong>2</strong><span>closed</span></div>
     </div>
   </div>
@@ -172,7 +172,7 @@
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
 <span class="chip" data-filter-priority="p2">P2 — MEDIUM (44)</span>
-<span class="chip" data-filter-priority="p3">P3 — LOW (35)</span>
+<span class="chip" data-filter-priority="p3">P3 — LOW (34)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
     <span class="chip active" data-filter-kind="all">All closed</span>
@@ -185,14 +185,14 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">90</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">89</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">2</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
 <div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">44</span></div>
-<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">35</span></div>
+<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">34</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
       <h3>Jump to category</h3>
@@ -1195,7 +1195,7 @@
     </section>
 
     <section class="item-group" id="group-p3" data-group="p3">
-      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">35</span></h2>
+      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">34</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="code-2 typescript migration **still makes sense, but not as stated — recommend rescoping or closing.** `src/` is ~100% plain jsx today, so a wholesale migration is a multi-week rewrite touching every file, with real rolldown/tdz regression risk (see claude.md&#x27;s tdz rule — three past production crashes) and near-zero user-visible benefit. **the honest cost/benefit**: the bugs this codebase actually ships are data-shape and ordering bugs at the db/rpc boundary (`bug-rb1`, the `uuid = text` drift in `dd-p2-2`, `null is not an object` in the historic error logs) — and those are precisely the ones ts *would* catch, but only if the supabase types are generated. **recommendation**: replace this item with a much smaller one — run `supabase gen types typescript` into a checked-in `database.types.ts`, type the `src/lib/` and `src/hooks/` boundary layer only (~15 files), and leave screens/components as jsx (`allowjs: true`, no `strict`). that captures most of the defect-prevention value for ~1 week. if that slice isn&#x27;t wanted, close this item rather than carrying a 4–6 week &quot;typescript migration&quot; line that will never be scheduled. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
@@ -1690,34 +1690,17 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="bets-old-1 retire the older bets screen there are two bets screens: `/bets` (2026-11-20) and the older `/challenges`, which was meant to become a redirect once the new one was confirmed (`clubhouse_matchday_screens_plan_2026-11-20.md`). home, the clubhouse, the intro and my bets still open the old one. retiring it removes `challengescreen` (678 lines) and about ten cards of `betkit` that nothing else uses, so do it before splitting `betkit`. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">Retire the older bets screen</h3>
-        <p class="card-summary">There are two bets screens: <code>/bets</code> (2026-11-20) and the older <code>/challenges</code>, which was meant to become a redirect once the new one was confirmed (<code>CLUBHOUSE_MATCHDAY_SCREENS_PLAN_2026-11-20.md</code>). Home, the Clubhouse, the intro and My bets still open the old one. Retiring it removes <code>ChallengeScreen</code> (678 lines) and about ten cards of <code>BetKit</code> that nothing else uses, so do it before splitting <code>BetKit</code>.</p>
-        <div class="card-foot"><span class="foot-id">BETS-OLD-1</span><span class="foot-effort">Owner decision, then ~2 h</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">Retire the older bets screen</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Retire the older bets screen</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>There are two bets screens: <code>/bets</code> (2026-11-20) and the older <code>/challenges</code>, which was meant to become a redirect once the new one was confirmed (<code>CLUBHOUSE_MATCHDAY_SCREENS_PLAN_2026-11-20.md</code>). Home, the Clubhouse, the intro and My bets still open the old one. Retiring it removes <code>ChallengeScreen</code> (678 lines) and about ten cards of <code>BetKit</code> that nothing else uses, so do it before splitting <code>BetKit</code>.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="split-1 split the biggest files step 5 of the quality plan. a file is split only once tests protect it, and no behaviour changes in the same step. done: `commissionerpanel` (3,339 lines, now 15 files, 2026-12-26). next, in this order: `betkit` (2,175, already separate parts, tests in place since 2026-12-26; wait for bets-old-1), `calculate-scores` (1,230), then `squadscreen` (2,253) and `leaguescreen` (1,958), which are one big function each and need more care. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="split-1 split the biggest files step 5 of the quality plan. a file is split only once tests protect it, and no behaviour changes in the same step. done: `commissionerpanel` (3,339 lines, now 15 files) and `betkit` (2,175 lines, now 9 files with 1,380), both 2026-12-26. next, in this order: `calculate-scores` (1,230), then `squadscreen` (2,253) and `leaguescreen` (1,958), which are one big function each and need more care. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
         <h3 class="card-title">Split the biggest files</h3>
-        <p class="card-summary">Step 5 of the quality plan. A file is split only once tests protect it, and no behaviour changes in the same step. Done: <code>CommissionerPanel</code> (3,339 lines, now 15 files, 2026-12-26). Next, in this order: <code>BetKit</code> (2,175, already separate parts, tests in place since 2026-12-26; wait for BETS-OLD-1), <code>calculate-scores</code> (1,230), then <code>SquadScreen</code> (2,253) and <code>LeagueScreen</code> (1,958), which are one big function each and need more care.</p>
+        <p class="card-summary">Step 5 of the quality plan. A file is split only once tests protect it, and no behaviour changes in the same step. Done: <code>CommissionerPanel</code> (3,339 lines, now 15 files) and <code>BetKit</code> (2,175 lines, now 9 files with 1,380), both 2026-12-26. Next, in this order: <code>calculate-scores</code> (1,230), then <code>SquadScreen</code> (2,253) and <code>LeagueScreen</code> (1,958), which are one big function each and need more care.</p>
         <div class="card-foot"><span class="foot-id">SPLIT-1</span><span class="foot-effort">~2-4 h each</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
       <h2 class="drawer-title">Split the biggest files</h2>
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Split the biggest files</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Step 5 of the quality plan. A file is split only once tests protect it, and no behaviour changes in the same step. Done: <code>CommissionerPanel</code> (3,339 lines, now 15 files, 2026-12-26). Next, in this order: <code>BetKit</code> (2,175, already separate parts, tests in place since 2026-12-26; wait for BETS-OLD-1), <code>calculate-scores</code> (1,230), then <code>SquadScreen</code> (2,253) and <code>LeagueScreen</code> (1,958), which are one big function each and need more care.</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Step 5 of the quality plan. A file is split only once tests protect it, and no behaviour changes in the same step. Done: <code>CommissionerPanel</code> (3,339 lines, now 15 files) and <code>BetKit</code> (2,175 lines, now 9 files with 1,380), both 2026-12-26. Next, in this order: <code>calculate-scores</code> (1,230), then <code>SquadScreen</code> (2,253) and <code>LeagueScreen</code> (1,958), which are one big function each and need more care.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
