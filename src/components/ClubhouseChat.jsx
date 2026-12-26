@@ -363,9 +363,10 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
     return () => clearTimeout(t);
   }, [flashId]);
 
+  const canSend = !!text.trim() && !sending && !!channelId; // the Room may still be loading
   async function handleSend(e) {
     e.preventDefault();
-    if (!text.trim() || sending) return;
+    if (!canSend) return;
     setSending(true);
     setError('');
     try {
@@ -502,8 +503,8 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
         />
         <button
           type="submit"
-          disabled={!text.trim() || sending || !channelId}
-          style={{ padding: '9px 14px', minHeight: 'var(--tap)', background: !text.trim() || sending ? 'var(--mute)' : 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 6, ...BODY, fontSize: 'var(--fs-micro)', fontWeight: 700, letterSpacing: '0.1em', cursor: !text.trim() || sending ? 'default' : 'pointer', flexShrink: 0 }}
+          disabled={!canSend}
+          style={{ padding: '9px 14px', minHeight: 'var(--tap)', background: canSend ? 'var(--accent)' : 'var(--mute)', color: 'var(--on-accent)', border: 'none', borderRadius: 6, ...BODY, fontSize: 'var(--fs-micro)', fontWeight: 700, letterSpacing: '0.1em', cursor: canSend ? 'pointer' : 'default', flexShrink: 0 }}
         >
           {sending ? '…' : 'SEND'}
         </button>

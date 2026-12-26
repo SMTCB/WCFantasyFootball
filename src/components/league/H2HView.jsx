@@ -138,7 +138,7 @@ export default function H2HView({ leagueId, currentUser, members }) {
               const isMe = currentUser && row.user_id === currentUser.id;
               const hue  = mgrHue(row.username ?? '');
               return (
-                <div key={row.user_id} style={{
+                <div key={row.user_id} data-testid="h2h-standing" style={{
                   display: 'grid', gridTemplateColumns: '36px 1fr 80px 60px',
                   padding: '10px 20px', borderBottom: '1px solid var(--rule)',
                   background: isMe ? 'rgba(0,180,216,0.04)' : 'transparent',

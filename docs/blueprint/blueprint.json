@@ -352,10 +352,10 @@
       "db": ["*h2h*", "*cup*", "submit_knockout_keeps"],
       "tables": ["h2h_records", "h2h_schedule", "cup_active_clubs", "knockout_keep_submissions", "top_scorer_predictions"],
       "jobs": ["sync-cup-eliminations"],
-      "tests": ["cup-elimination"],
+      "tests": ["cup-elimination", "duels"],
       "promises": [
-        {"text": "Every manager meets every other manager in turn.", "tests": []},
-        {"text": "The better round total wins the duel and gets the duel points.", "tests": []},
+        {"text": "Every manager meets every other manager in turn.", "tests": ["duels: everybody meets everybody", "duels: with an odd number"]},
+        {"text": "The better round total wins the duel and gets the duel points.", "tests": ["round: the better team wins the duel"]},
         {"text": "A club that lost its knockout tie is marked as out.", "tests": ["cup-elimination: eliminates a club on a clear loss", "cup-elimination: eliminates a club that drew"]},
         {"text": "A club is never marked out while it still has a match to play.", "tests": ["cup-elimination: does not eliminate a club that still has"]},
         {"text": "Before a knockout draft I can keep some of my players.", "tests": []}
@@ -529,13 +529,16 @@
       "db": ["*chat*", "get_unread_mentions", "mark_mention_read", "notify_on_direct_message", "trg_room_reaction_notice", "post_bet_activity_message", "trg_room_bet_taken"],
       "tables": ["clubhouse_channels", "clubhouse_messages", "clubhouse_reactions", "chat_messages", "direct_messages", "league_chat_read_status"],
       "jobs": [],
-      "tests": ["clubhouseChat", "platform: ${name} — composer", "platform: a notice opens the Room"],
+      "tests": ["clubhouseChat", "betThread", "room", "platform: ${name} — composer", "platform: a notice opens the Room"],
       "promises": [
         {"text": "A message reaches others without reloading.", "tests": ["season: a message in the Room"]},
         {"text": "A notice about a message opens the Room on that message.", "tests": ["platform: a notice opens the Room"]},
         {"text": "Each message shows once.", "tests": ["clubhouseChat: shows a message once"]},
-        {"text": "I can delete my own message, and only mine.", "tests": []},
-        {"text": "Reactions are saved and shown to others.", "tests": []}
+        {"text": "What I send shows on my own screen at once, also without the live connection.", "tests": ["room: what I send shows", "betThread: shows the newest messages"]},
+        {"text": "A message I send while the Room is still loading is not lost.", "tests": ["room: a message typed while"]},
+        {"text": "In a busy Room, and under a busy bet, the newest messages are there.", "tests": ["room: in a busy Room", "betThread: shows the newest messages"]},
+        {"text": "I can delete my own message, and only mine.", "tests": ["room: only the writer can delete"]},
+        {"text": "Reactions are saved and shown to others.", "tests": ["room: a reaction is kept"]}
       ],
       "rules": [
         {"text": "At most 5 messages in 10 seconds.", "where": ["check_chat_rate_limit"]},
