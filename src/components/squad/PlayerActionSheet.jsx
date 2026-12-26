@@ -118,7 +118,7 @@ export default function PlayerActionSheet({
                 fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)',
               }}
             >
-              {captainId === selectedPlayer.id ? 'Current captain' : 'Make captain'}
+              {captainId === selectedPlayer.id ? 'Current captain' : saving ? 'Saving…' : 'Make captain'}
             </button>
           )}
           {selectedIsBench && starterCount < 11 ? (

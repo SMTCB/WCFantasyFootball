@@ -1,5 +1,5 @@
 import { IconCheckCircle, Icon, Dot } from '../components/UiIcons';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { normalisePlayers } from '../lib/players';
@@ -138,7 +138,7 @@ export default function DraftScreen() {
   const [lastSaved,   setLastSaved]   = useState(null);  // timestamp of last auto-save
   const [saveError,   setSaveError]   = useState(null);
   const [phase,       setPhase]       = useState('group'); // 'group' | 'knockout'
-  const dirtyRef = useRef(false); // U23: heartbeat dirty flag
+  const dirtyRef = useRef(false); // the list has changes that are not saved
   const [showScoringModal, setShowScoringModal] = useState(false);
 
   const countdown  = useCountdown(deadline);
@@ -325,68 +325,43 @@ export default function DraftScreen() {
     setList(prev => [...prev, ...picks]);
   };
 
-  // Auto-save draft 3s after list stops changing (was 30s — too slow for quick navigators)
-  useEffect(() => {
-    if (submitted || !user?.id || list.length === 0) return;
-    const playerIds = list.map(p => p.id);
-    const timer = setTimeout(async () => {
-      try {
-        await supabase.from('draft_submissions').upsert({
-          league_id:  leagueId,
-          user_id:    user?.id,
-          phase,
-          player_ids: playerIds,
-          status:     'pending',
-        }, { onConflict: 'league_id,user_id,phase' });
-        setLastSaved(new Date());
-        setSaveError(null);
-        dirtyRef.current = false;
-      } catch (autoSaveErr) {
-        console.warn('Auto-save failed:', autoSaveErr);
-        setSaveError('Auto-save failed — check your connection.');
-      }
-    }, 3000);
-    // Fire-and-forget save on navigate-away: if the timer hasn't fired yet,
-    // kick off the request anyway. The fetch outlives the component.
-    return () => {
-      clearTimeout(timer);
-      if (dirtyRef.current) {
-        supabase.from('draft_submissions').upsert({
-          league_id:  leagueId,
-          user_id:    user?.id,
-          phase,
-          player_ids: playerIds,
-          status:     'pending',
-        }, { onConflict: 'league_id,user_id,phase' }).then(null, () => {});
-      }
-    };
-  }, [list, submitted, leagueId, user?.id, phase]);
+  const listRef = useRef(list);
+  useEffect(() => { listRef.current = list; }, [list]);
 
-  // U23: 2-minute heartbeat — saves if dirty regardless of whether list changed recently.
-  // Prevents the 30s debounce from never firing during continuous editing.
+  // Saves the list as it is now, if there is anything new in it.
+  const saveList = useCallback(async () => {
+    if (!dirtyRef.current || !user?.id || listRef.current.length === 0) return;
+    dirtyRef.current = false; // a change made while this is on its way sets it again
+    const { error } = await supabase.from('draft_submissions').upsert({
+      league_id:  leagueId,
+      user_id:    user.id,
+      phase,
+      player_ids: listRef.current.map(p => p.id),
+      status:     'pending',
+    }, { onConflict: 'league_id,user_id,phase' });
+    if (error) {
+      dirtyRef.current = true;
+      console.warn('Auto-save failed:', error.message);
+      setSaveError('Not saved yet. Trying again. Keep this page open.');
+      return;
+    }
+    setLastSaved(new Date());
+    setSaveError(null);
+  }, [leagueId, user?.id, phase]);
+
+  // 3 s after the last change
   useEffect(() => {
-    if (submitted || !user?.id) return;
-    const saveIfDirty = async () => {
-      if (!dirtyRef.current || list.length === 0) return;
-      try {
-        await supabase.from('draft_submissions').upsert({
-          league_id:  leagueId,
-          user_id:    user?.id,
-          phase,
-          player_ids: list.map(p => p.id),
-          status:     'pending',
-        }, { onConflict: 'league_id,user_id,phase' });
-        setLastSaved(new Date());
-        setSaveError(null);
-        dirtyRef.current = false;
-      } catch (hbErr) {
-        console.warn('Heartbeat save failed:', hbErr);
-      }
-    };
-    const hb = setInterval(saveIfDirty, 30_000);
-    return () => clearInterval(hb);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [submitted, leagueId, user?.id]);
+    if (submitted) return;
+    const timer = setTimeout(saveList, 3000);
+    return () => clearTimeout(timer);
+  }, [list, submitted, saveList]);
+
+  // Every 30 s, in case the last one failed, and on leaving the page
+  useEffect(() => {
+    if (submitted) return;
+    const timer = setInterval(saveList, 30_000);
+    return () => { clearInterval(timer); saveList(); };
+  }, [submitted, saveList]);
 
   const handleSubmit = async () => {
     if (list.length === 0 || saving) return;
@@ -403,6 +378,7 @@ export default function DraftScreen() {
       }, { onConflict: 'league_id,user_id,phase' });
 
       if (error) throw error;
+      dirtyRef.current = false;
       setLastSaved(new Date());
       setSubmitted(true);
     } catch (err) {

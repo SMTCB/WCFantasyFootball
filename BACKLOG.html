@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>101</strong><span>open</span></div>
+      <div class="total-pill"><strong>97</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (57)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (53)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">101</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">97</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">57</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">53</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -431,7 +431,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">57</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">53</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1040,23 +1040,6 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-finals-1 the atp finals screen shows a points table that does not exist found 2026-11-28 (docs-ten-1). `tennisatpfinalsscreen.jsx` lists tiers from 250 to 7,500 points. `score-atp-finals` gives 3 per correct group pick, 5 per semi-final and 8 for the final, 54 at most. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-        <h3 class="card-title">The ATP Finals screen shows a points table that does not exist</h3>
-        <p class="card-summary">Found 2026-11-28 (DOCS-TEN-1). <code>TennisAtpFinalsScreen.jsx</code> lists tiers from 250 to 7,500 points. <code>score-atp-finals</code> gives 3 per correct group pick, 5 per semi-final and 8 for the final, 54 at most.</p>
-        <div class="card-foot"><span class="foot-id">TEN-FINALS-1</span><span class="foot-effort">~15 min, app only</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-      <h2 class="drawer-title">The ATP Finals screen shows a points table that does not exist</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>The ATP Finals screen shows a points table that does not exist</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-28 (DOCS-TEN-1). <code>TennisAtpFinalsScreen.jsx</code> lists tiers from 250 to 7,500 points. <code>score-atp-finals</code> gives 3 per correct group pick, 5 per semi-final and 8 for the final, 54 at most.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-finals-2 atp finals knockout picks need the final&#x27;s players before the semi-finals are played found 2026-11-28 (docs-ten-1). `submit_atp_finals_knockout_picks` wants all 3 picks at once and each must be one of that match&#x27;s two players, so the final cannot be picked until the admin sets its players. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
         <h3 class="card-title">ATP Finals knockout picks need the final's players before the semi-finals are played</h3>
@@ -1125,17 +1108,17 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="bet-deadline-1 a league bet deadline can be set after the match has started found 2026-11-29, read in the code and not reproduced. `betcreatorpanel.jsx` sets a default deadline and only checks that one exists, so an edited deadline is not compared with the first kickoff. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="bet-deadline-1 a bet on a whole round can stay open while matches are on found 2026-11-29, narrowed 2026-12-26: a bet on one match now has to close before that match. for &quot;top scorer of the round&quot; the same date in `betcreatorpanel.jsx` is both when picks close and the end of the list of matches, so it cannot simply be limited. give them a date each, then require the first kick-off for the picks. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-        <h3 class="card-title">A league bet deadline can be set after the match has started</h3>
-        <p class="card-summary">Found 2026-11-29, read in the code and not reproduced. <code>BetCreatorPanel.jsx</code> sets a default deadline and only checks that one exists, so an edited deadline is not compared with the first kickoff.</p>
+        <h3 class="card-title">A bet on a whole round can stay open while matches are on</h3>
+        <p class="card-summary">Found 2026-11-29, narrowed 2026-12-26: a bet on one match now has to close before that match. For "top scorer of the round" the same date in <code>BetCreatorPanel.jsx</code> is both when picks close and the end of the list of matches, so it cannot simply be limited. Give them a date each, then require the first kick-off for the picks.</p>
         <div class="card-foot"><span class="foot-id">BET-DEADLINE-1</span><span class="foot-effort">~2 h</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-      <h2 class="drawer-title">A league bet deadline can be set after the match has started</h2>
+      <h2 class="drawer-title">A bet on a whole round can stay open while matches are on</h2>
       <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>A league bet deadline can be set after the match has started</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-29, read in the code and not reproduced. <code>BetCreatorPanel.jsx</code> sets a default deadline and only checks that one exists, so an edited deadline is not compared with the first kickoff.</p></dd></div>
+        <div class="field"><dt>Description</dt><dd><p>A bet on a whole round can stay open while matches are on</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-11-29, narrowed 2026-12-26: a bet on one match now has to close before that match. For "top scorer of the round" the same date in <code>BetCreatorPanel.jsx</code> is both when picks close and the end of the list of matches, so it cannot simply be limited. Give them a date each, then require the first kick-off for the picks.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
@@ -1210,23 +1193,6 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="market-fill-1 confirming right after fill can leave players behind found 2026-12-26. fill adds players a few at a time but confirm is already active, so a quick press signed 12 of 15 and left 3 pending. keep confirm off while fill is running. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-        <h3 class="card-title">Confirming right after Fill can leave players behind</h3>
-        <p class="card-summary">Found 2026-12-26. Fill adds players a few at a time but Confirm is already active, so a quick press signed 12 of 15 and left 3 pending. Keep Confirm off while Fill is running.</p>
-        <div class="card-foot"><span class="foot-id">MARKET-FILL-1</span><span class="foot-effort">~1 h</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-      <h2 class="drawer-title">Confirming right after Fill can leave players behind</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Confirming right after Fill can leave players behind</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. Fill adds players a few at a time but Confirm is already active, so a quick press signed 12 of 15 and left 3 pending. Keep Confirm off while Fill is running.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ci-gate-1 failing tests do not block a merge `main` needs a pull request, but no check is required, so github would merge with red tests. claude&#x27;s access cannot change this (tried 2026-12-26). in github: settings, branches, edit the rule for `main`, tick &quot;require status checks to pass before merging&quot;, add blueprint, security, lint, build, unit tests, schema rehearsal, e2e tests (screens), e2e tests (journeys) and e2e tests (season), save. leave &quot;require branches to be up to date&quot; off. not mobile build: it only runs when the native apps change. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
         <h3 class="card-title">Failing tests do not block a merge</h3>
@@ -1272,40 +1238,6 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Real-login scenarios still missing</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Updated 2026-12-26, plan agreed with the owner. One at a time, each proven by breaking the feature. Done: a full round with points, sign-up, chips, a draft (<code>e2e/season</code>). Next: F1, tennis. Those with made-up results run on the throwaway database, never on production.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="captain-save-1 the armband moves before the captain is saved found 2026-12-26 by the round test. `dosetcaptain` in `squadscreen.jsx` shows the new captain at once; whoever closes or reloads the app before the server answers keeps the old one without being told. rare normally, likely when the server is slow (market-slow-1). show that it is being saved, and only then move the armband. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-        <h3 class="card-title">The armband moves before the captain is saved</h3>
-        <p class="card-summary">Found 2026-12-26 by the round test. <code>doSetCaptain</code> in <code>SquadScreen.jsx</code> shows the new captain at once; whoever closes or reloads the app before the server answers keeps the old one without being told. Rare normally, likely when the server is slow (MARKET-SLOW-1). Show that it is being saved, and only then move the armband.</p>
-        <div class="card-foot"><span class="foot-id">CAPTAIN-SAVE-1</span><span class="foot-effort">~1 h</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-      <h2 class="drawer-title">The armband moves before the captain is saved</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>The armband moves before the captain is saved</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 by the round test. <code>doSetCaptain</code> in <code>SquadScreen.jsx</code> shows the new captain at once; whoever closes or reloads the app before the server answers keeps the old one without being told. Rare normally, likely when the server is slow (MARKET-SLOW-1). Show that it is being saved, and only then move the armband.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="draft-save-1 the draft list says &quot;saved&quot; even when saving failed found 2026-12-26 while writing the draft test. the three automatic saves in `draftscreen.jsx` (after 3 s, every 30 s, on leaving) never look at the error the database returns, so a refused save still shows &quot;draft saved&quot;. submit does check. check the error in all three, and test it with a refused save. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-        <h3 class="card-title">The draft list says "saved" even when saving failed</h3>
-        <p class="card-summary">Found 2026-12-26 while writing the draft test. The three automatic saves in <code>DraftScreen.jsx</code> (after 3 s, every 30 s, on leaving) never look at the error the database returns, so a refused save still shows "Draft saved". Submit does check. Check the error in all three, and test it with a refused save.</p>
-        <div class="card-foot"><span class="foot-id">DRAFT-SAVE-1</span><span class="foot-effort">~1 h</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-      <h2 class="drawer-title">The draft list says "saved" even when saving failed</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>The draft list says "saved" even when saving failed</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 while writing the draft test. The three automatic saves in <code>DraftScreen.jsx</code> (after 3 s, every 30 s, on leaving) never look at the error the database returns, so a refused save still shows "Draft saved". Submit does check. Check the error in all three, and test it with a refused save.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

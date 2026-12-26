@@ -6,7 +6,7 @@
 //   two saves 1, yellow card -1, red card -3. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { deadlinePasses, fullTime, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, signedIn } from './football.js';
+import { deadlinePasses, fullTime, injured, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, signedIn } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -91,12 +91,33 @@ test('they pick a captain, and the choice is kept', async () => {
     await open(p, 'My team');
     await expect(p.page.getByTestId('my-team-view').getByText('Round 2', { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await makeCaptain(p, team.captain);
-    // The armband moves at once, but the choice is only saved when the player's card closes (CAPTAIN-SAVE-1).
-    await expect(p.page.getByRole('button', { name: /Make captain|Current captain/ })).toHaveCount(0);
     await expectCaptain(p, team.captain);
     await p.page.reload();
     await expectCaptain(p, team.captain);
   }
+});
+
+test('the armband moves only once the choice is saved', async () => {
+  let answer;
+  const answered = new Promise(done => { answer = done; });
+  const slow = async route => { await answered; await route.continue(); };
+  await ben.page.route('**/rpc/set_captain', slow);
+  await makeCaptain(ben, 45);
+  await expect(ben.page.getByRole('button', { name: 'Saving…' })).toBeVisible();
+  await expectCaptain(ben, TEAMS.Ben.captain);
+  answer();
+  await expectCaptain(ben, 45);
+  await ben.page.unroute('**/rpc/set_captain', slow);
+
+  const refuse = route => route.fulfill({ status: 500, json: { message: 'TEST_refused' } });
+  await ben.page.route('**/rpc/set_captain', refuse);
+  await makeCaptain(ben, TEAMS.Ben.captain);
+  await expect(ben.page.getByText('TEST_refused')).toBeVisible();
+  await expectCaptain(ben, 45);
+  expect(ben.problems.splice(-1)).toEqual([expect.stringContaining('500')]); // the one made up here
+  await ben.page.unroute('**/rpc/set_captain', refuse);
+  await makeCaptain(ben, TEAMS.Ben.captain);
+  await expectCaptain(ben, TEAMS.Ben.captain);
 });
 
 test('only the league admin changes how many transfers are free', async () => {
@@ -174,6 +195,33 @@ test('a chip can be played, taken back before the deadline and kept for later', 
   await ben.page.getByRole('button', { name: 'Play Joker' }).click();
   await expect(ben.page.getByLabel('Joker — active')).toBeVisible();
   await sameTeam('TEST_Cleo', 'TEST_Ben'); // no extra transfer and no Joker
+});
+
+test('injured players are marked, with the reason', async () => {
+  await injured(63, 'out', 'TEST_Knee');
+  await injured(46, 'doubt', 'TEST_Illness');
+  await injured(91, 'out', 'TEST_Not his'); // Ana's
+  await open(ben, 'My team');
+  await expect(ben.page.getByTestId('needs-attention')).toContainText('1 out, 1 doubtful');
+  await ben.page.getByTestId('needs-attention').click();
+  await expect(ben.page.getByText('TEST_Knee').filter({ visible: true })).toBeVisible();
+  await expect(ben.page.getByText('TEST_Illness').filter({ visible: true })).toBeVisible();
+  await expect(ben.page.getByText('TEST_Not his')).toHaveCount(0);
+});
+
+test('a bet on a match cannot stay open after kick-off', async () => {
+  await ana.page.goto(`${league}?tab=commissioner`);
+  const shown = locator => locator.filter({ visible: true }).first();
+  await shown(ana.page.getByText('Match Result', { exact: true })).click();
+  await shown(ana.page.getByRole('button', { name: /Seed FC A.*vs.*Seed FC B/ })).click();
+  const deadline = shown(ana.page.locator('input[type="datetime-local"]'));
+  const before = await deadline.inputValue();
+  await deadline.fill(before.replace(/^\d{4}/, year => String(Number(year) + 1)));
+  await expect(shown(ana.page.getByText(/Set the deadline before the match starts/))).toBeVisible();
+  await expect(shown(ana.page.getByRole('button', { name: /^CREATE BET/ }))).toBeDisabled();
+  await deadline.fill(before);
+  await shown(ana.page.getByRole('button', { name: /^CREATE BET/ })).click();
+  await expect(shown(ana.page.getByText(/^✓ "Seed FC A vs Seed FC B" created with 3 options/))).toBeVisible();
 });
 
 test('the league admin makes the calendar for the duels', async () => {

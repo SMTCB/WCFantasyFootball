@@ -6956,5 +6956,9 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **A long Room lost its newest messages (2026-12-26):** after 100 messages the Room (200 under a bet) opened on the oldest ones and never showed the new ones. It now loads the newest. The busiest Room had 12, so nobody hit it. A message you send also shows on your own screen straight away, without waiting for the live connection. Found by the new Room tests (`e2e/season/room.spec.js`, `tests/components/betThread.test.jsx`), which also cover reactions and deleting only your own message.
 - **A message sent too early vanished (2026-12-26):** pressing Enter while the Room was still loading emptied the box and sent nothing. The text now stays until it can be sent. Found by the same tests.
 - **Tests for head-to-head duels (2026-12-26):** a fair calendar for even and odd numbers of managers (`tests/unit/duels.test.js`), and in the round test the admin makes the calendar and the better team gets the five points.
+- **"Saved" now means saved (2026-12-26, CAPTAIN-SAVE-1 and DRAFT-SAVE-1):** the armband moves once the server has the new captain, with "Saving…" until then. The draft list no longer says "Draft saved" when saving was refused: it says so and tries again every 30 seconds (that retry never worked, it kept the list from when the page opened).
+- **Fill puts all its players in the basket at once (2026-12-26, MARKET-FILL-1):** they came in four batches, and a quick Confirm signed only the first ones.
+- **The ATP Finals screen shows the points the server gives (2026-12-26, TEN-FINALS-1):** 3 per group match, 5 per semi-final, 8 for the final, and what you have so far.
+- **A bet on a match has to close before the match (2026-12-26, part of BET-DEADLINE-1),** with the reason next to the button. The round test also checks that injured players are marked.
 
 Last Updated: 2026-12-26
