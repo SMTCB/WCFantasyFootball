@@ -155,6 +155,30 @@ export const raceIsAboutToStart = () => must('race', db.from('f1_races').update(
 export const racePicksFor = async (name, season = RACE.season) =>
   (await must(`${name} reads the race picks`, (await signedIn(name)).client.from('f1_bets_race').select('p1').match({ ...RACE, season }))).map(r => r.p1);
 
+const appAdmin = async (name, is_admin) => must('app admin', db.from('users').update({ is_admin }).eq('id', (await signedIn(name)).id));
+
+/** A Formula 1 group and a race of its own that starts in an hour. Ana is the app admin until `takeAway`. */
+export async function raceWeekend(name) {
+  const RACE_10 = { ...RACE, round_number: 10 };
+  const paddock = await makePaddock(name, 'TEST_Ana', 'TEST_Ben');
+  await must('race', db.from('f1_races').upsert({ ...RACE_10, gp_name: 'TEST Race Grand Prix', circuit: 'TEST', race_date: inHours(1).slice(0, 10), race_at: inHours(1), status: 'scheduled',
+    special_category_question: 'Number of DNFs', special_category_type: 'options', special_category_options: ['0', '1', '2', '3+'] }, { onConflict: 'season,round_number' }));
+  const { id } = await must('race', db.from('f1_races').select('id').match(RACE_10).single());
+  await appAdmin('TEST_Ana', true);
+  return {
+    paddock, id,
+    isOver: () => must('race', db.from('f1_races').update({ race_at: inHours(-3) }).eq('id', id)),
+    result: () => must('race', db.from('f1_races').select('*').eq('id', id).single()),
+    winners: async () => (await must('trophies', db.from('trophy_ledger').select('user_id').eq('league_id', paddock))).map(t => t.user_id),
+    // The other files count points of the same season, and trophies.
+    takeAway: async () => {
+      await appAdmin('TEST_Ana', false);
+      await must('trophies', db.from('trophy_ledger').delete().eq('meta->>event_key', id)); // in every group they share
+      for (const table of ['f1_scores', 'f1_bets_race', 'f1_races']) await must(table, db.from(table).delete().match(RACE_10));
+    },
+  };
+}
+
 /** Last year's Formula 1 group with points, then a new season and a new group. */
 export async function nextFormula1Season() {
   const last = await makePaddock('TEST_Paddock_last', 'TEST_Ana', 'TEST_Ben');
@@ -349,6 +373,31 @@ export async function makePaperRound() {
 }
 export const papersOf = circle_id => must('papers', db.from('frontpage_editions').select('headline, raw_input').eq('circle_id', circle_id));
 export const paperMatchWas = days => must('match', db.from('fixtures').update({ kickoff_at: inHours(days * 24) }).eq('id', 'TEST_paper_match'));
+
+/** A tennis group and a tournament that is not open yet. Ana is the app admin until `takeAway`. */
+export async function tennisTournament(name, title) {
+  const [admin, member] = await Promise.all(['TEST_Ana', 'TEST_Ben'].map(signedIn));
+  await must('box', admin.client.rpc('create_player_box', { p_name: name, p_circle_id: await testClubhouse() }));
+  const box = await must('box', db.from('player_boxes').select('id, invite_code, season_year').eq('name', name).single());
+  await must('join', member.client.rpc('join_player_box_by_code', { p_invite_code: box.invite_code }));
+  const { id } = await must('tournament', db.from('tennis_tournaments').insert({
+    season_year: box.season_year, name: title, tournament_type: 'grand_slam', surface: 'hard', draw_size: 128,
+    start_date: inHours(24).slice(0, 10), end_date: inHours(336).slice(0, 10), status: 'upcoming', sort_order: 99,
+  }).select('id').single());
+  await appAdmin('TEST_Ana', true);
+  return {
+    box: box.id, id,
+    winners: async () => (await must('trophies', db.from('trophy_ledger').select('user_id').eq('league_id', box.id))).map(t => t.user_id),
+    // The other files count points of the same season, and trophies.
+    takeAway: async () => {
+      await appAdmin('TEST_Ana', false);
+      await must('trophies', db.from('trophy_ledger').delete().eq('meta->>event_key', id)); // in every group they share
+      await must('cards', db.from('tennis_ace_cards').update({ used_tournament_id: null, used_at: null }).eq('used_tournament_id', id));
+      for (const table of ['tennis_tournament_scores', 'tennis_qf_captains', 'tennis_rosters']) await must(table, db.from(table).delete().eq('tournament_id', id));
+      await must('tournament', db.from('tennis_tournaments').delete().eq('id', id));
+    },
+  };
+}
 
 /** Three seasons that are over: a football league, a Formula 1 league and a tennis box, each with its own people. */
 export async function endSeasons({ football, formula1, tennis }) {

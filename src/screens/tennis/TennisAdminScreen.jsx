@@ -28,6 +28,7 @@ export default function TennisAdminScreen() {
   const [eliminatedIds, setEliminatedIds] = useState([]);
   const [eliminatedRound, setEliminatedRound] = useState(ROUND_REACHED_OPTIONS[0]);
   const [eliminatedRoundsWon, setEliminatedRoundsWon] = useState(0);
+  const [entries, setEntries] = useState(0);
   // ATP Finals specific
   const [atpMatchNumber, setAtpMatchNumber] = useState('');
   const [atpWinnerId, setAtpWinnerId] = useState('');
@@ -65,8 +66,7 @@ export default function TennisAdminScreen() {
   async function seedPlayers() {
     let parsed;
     try { parsed = JSON.parse(playersJson); } catch { setErr('Invalid JSON — paste an array of {player_name, seed, tier, nationality} objects.'); return; }
-    await rpc('admin_seed_tournament_players', { p_tournament_id: selected, p_players: parsed });
-    setPlayersJson('');
+    await rpc('admin_seed_tournament_players', { p_tournament_id: selected, p_players: parsed }) && setPlayersJson('');
   }
 
   async function enterResults() {
@@ -76,9 +76,9 @@ export default function TennisAdminScreen() {
       round_reached: eliminatedRound,
       rounds_won: Number(eliminatedRoundsWon) || 0,
     }));
-    await rpc('admin_enter_round_results', { p_tournament_id: selected, p_eliminations });
+    if (!await rpc('admin_enter_round_results', { p_tournament_id: selected, p_eliminations })) return;
     setEliminatedIds([]);
-    refresh();
+    setEntries(n => n + 1);
   }
 
   async function enterAtpResult() {
@@ -133,13 +133,14 @@ export default function TennisAdminScreen() {
 
         {/* Tournament selector */}
         <Card padded={false} style={{ padding: '16px', marginBottom: 16 }}>
-          <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-            Select Tournament
+          <label htmlFor="tennis-admin-tournament" style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
+            Select tournament
           </label>
           {loading ? (
             <LoadingRows rows={3} />
           ) : (
             <select
+              id="tennis-admin-tournament"
               value={selected ?? ''}
               onChange={e => { setSelected(e.target.value || null); setMsg(''); setErr(''); setEliminatedIds([]); }}
               className="ffl-input"
@@ -185,6 +186,7 @@ export default function TennisAdminScreen() {
                   Paste a JSON array: <code style={{ fontSize: 'var(--fs-label)' }}>[{`{"player_name":"Djokovic","seed":1,"tier":1,"nationality":"SRB"}`}, …]</code>
                 </p>
                 <textarea
+                  aria-label="Players"
                   value={playersJson}
                   onChange={e => setPlayersJson(e.target.value)}
                   rows={5}
@@ -197,9 +199,9 @@ export default function TennisAdminScreen() {
 
             {/* Enter round results (non-ATP, in_progress / qf_captain_open) */}
             {!isAtp && ['in_progress', 'qf_captain_open'].includes(t.status) && (
-              <Section title="Enter Round Results — Eliminated Players">
+              <Section title="Enter Round Results">
                 <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', margin: '0 0 10px' }}>
-                  Select all players eliminated in this round, and set the round they were eliminated in.
+                  Select the players who went out in the same round, set that round and how many rounds they won. After the final, enter the winner too: champion, with every round won. Players left out get no points.
                 </p>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>
@@ -224,11 +226,12 @@ export default function TennisAdminScreen() {
                   </label>
                 </div>
                 <PlayerMultiSelect
+                  key={`${selected}-${entries}`}
                   tournamentId={selected}
                   selected={eliminatedIds}
                   onChange={setEliminatedIds}
                 />
-                <AdminBtn label={`Mark ${eliminatedIds.length} player(s) eliminated at ${eliminatedRound}`} onClick={enterResults} disabled={busy || eliminatedIds.length === 0} />
+                <AdminBtn label={`Save ${eliminatedIds.length} player(s) as ${eliminatedRound}`} onClick={enterResults} disabled={busy || eliminatedIds.length === 0} />
               </Section>
             )}
 

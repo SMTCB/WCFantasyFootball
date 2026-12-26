@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
-import { DRIVERS, TEAMS } from '../../lib/f1/f1-data';
+import { DRIVERS, TEAMS, SPECIAL_OPTIONS } from '../../lib/f1/f1-data';
 import { usePaddock } from '../../hooks/f1/usePaddock';
 import { useSeason } from '../../hooks/useSeason';
 import { SEASON_BETS, tiedAnswers } from '../../lib/f1/season-bets';
@@ -14,6 +14,21 @@ async function change(query) {
   const { data, error } = await query.select('season');
   if (error) throw error;
   if (!data?.length) throw new Error('nothing was saved. Only the app admin can do this.');
+}
+
+const LABEL = { display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 };
+
+/** A labelled list. An option is a name, or a value with its name. */
+function Choice({ id, label, value, onChange, empty, options }) {
+  return (
+    <div>
+      <label htmlFor={`f1-admin-${id}`} style={LABEL}>{label}</label>
+      <select id={`f1-admin-${id}`} value={value} onChange={e => onChange(e.target.value)} className="ffl-input">
+        {empty && <option value="">{empty}</option>}
+        {options.map(o => [o].flat()).map(([key, name = key]) => <option key={key} value={key}>{name}</option>)}
+      </select>
+    </div>
+  );
 }
 
 export default function F1AdminScreen() {
@@ -69,16 +84,17 @@ export default function F1AdminScreen() {
     if (!race || !p1 || !p2 || !p3) { setMsg('P1, P2, P3 required.'); return; }
     setBusy(true); setMsg('');
     try {
-      await change(supabase.from('f1_races').update({
+      const result = {
         result_p1: p1, result_p2: p2, result_p3: p3,
-        result_dnf_drivers: dnfs.filter(Boolean),
+        result_dnf_drivers: dnfs,
         result_team_most_points: team || null,
         special_category_answer: specialAns || null,
         is_manual_unlock: manualUnlock,
         status: 'finished',
-      }).eq('id', race.id));
+      };
+      await change(supabase.from('f1_races').update(result).eq('id', race.id));
       setMsg('Race result saved.');
-      setRaces(rs => rs.map(r => r.id === race.id ? { ...r, result_p1: p1, result_p2: p2, result_p3: p3, status: 'finished' } : r));
+      setRaces(rs => rs.map(r => r.id === race.id ? { ...r, ...result } : r));
     } catch (e) { setMsg('Error: ' + e.message); }
     finally { setBusy(false); }
   }
@@ -94,6 +110,10 @@ export default function F1AdminScreen() {
     } catch (e) { setMsg('Error: ' + e.message); }
     finally { setBusy(false); }
   }
+
+  const specialChoices = race && {
+    driver: DRIVERS, team: TEAMS, options: race.special_category_options ?? SPECIAL_OPTIONS[race.round_number],
+  }[race.special_category_type];
 
   const seasonOptions = { driver: DRIVERS, team: TEAMS, race: races.map(r => r.gp_name) };
 
@@ -171,51 +191,43 @@ export default function F1AdminScreen() {
         {/* RACE RESULTS */}
         {activeSection === 'race' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>Select race</label>
-              <select value={selectedId ?? ''} onChange={e => setSelectedId(e.target.value)} className="ffl-input">
-                {races.map(r => <option key={r.id} value={r.id}>R{r.round_number} — {r.gp_name} {r.is_scored ? '✓' : ''}</option>)}
-              </select>
-            </div>
+            <Choice id="race" label="Select race" value={selectedId ?? ''} onChange={setSelectedId}
+              options={races.map(r => [r.id, `R${r.round_number} — ${r.gp_name} ${r.is_scored ? '✓' : ''}`])} />
 
             {race && (
               <>
                 <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', margin: 0 }}>
-                  P1–P3 auto-fill from OpenF1 within ~2h of race start. Fill DNF/team/special manually below, then save.
+                  The first three fill in by themselves within about two hours of the start. Add the rest here, save, then score.
                 </p>
 
-                {['P1 Winner', 'P2 Second', 'P3 Third'].map((label, i) => {
-                  const vals = [p1, p2, p3]; const setters = [setP1, setP2, setP3];
-                  return (
-                    <div key={label}>
-                      <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>{label}</label>
-                      <select value={vals[i]} onChange={e => setters[i](e.target.value)} className="ffl-input">
-                        <option value="">Select driver…</option>
-                        {DRIVERS.map(d => <option key={d} value={d}>{d}</option>)}
-                      </select>
-                    </div>
-                  );
-                })}
+                <Choice id="p1" label="P1 Winner" value={p1} onChange={setP1} empty="Select driver…" options={DRIVERS} />
+                <Choice id="p2" label="P2 Second" value={p2} onChange={setP2} empty="Select driver…" options={DRIVERS} />
+                <Choice id="p3" label="P3 Third" value={p3} onChange={setP3} empty="Select driver…" options={DRIVERS} />
 
-                <div>
-                  <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>Team — most points</label>
-                  <select value={team} onChange={e => setTeam(e.target.value)} className="ffl-input">
-                    <option value="">Select team…</option>
-                    {TEAMS.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-
-                {race.special_category_question && (
-                  <div>
-                    <label style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>SPECIAL: {race.special_category_question}</label>
-                    <input
-                      value={specialAns}
-                      onChange={e => setSpecialAns(e.target.value)}
-                      placeholder="Enter answer…"
-                      className="ffl-input"
-                    />
+                <Choice id="dnf" label="Did not finish" value="" onChange={name => setDnfs(all => [...all, name])}
+                  empty="Add a driver…" options={DRIVERS.filter(d => !dnfs.includes(d))} />
+                {dnfs.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {dnfs.map(name => (
+                      <button key={name} type="button" className="f1-btn2" aria-label={`Remove ${name}`}
+                        onClick={() => setDnfs(all => all.filter(d => d !== name))}>
+                        {name} ✕
+                      </button>
+                    ))}
                   </div>
                 )}
+
+                <Choice id="team" label="Team — most points" value={team} onChange={setTeam} empty="Select team…" options={TEAMS} />
+
+                {race.special_category_question && (specialChoices ? (
+                  <Choice id="special" label={`Special: ${race.special_category_question}`} value={specialAns} onChange={setSpecialAns} empty="Select answer…"
+                    options={specialAns && !specialChoices.includes(specialAns) ? [specialAns, ...specialChoices] : specialChoices} />
+                ) : (
+                  <div>
+                    <label htmlFor="f1-admin-special" style={LABEL}>Special: {race.special_category_question}</label>
+                    <input id="f1-admin-special" value={specialAns} onChange={e => setSpecialAns(e.target.value)} placeholder="Enter answer…" className="ffl-input" />
+                  </div>
+                ))}
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--card)', border: '1px solid var(--rule)', borderRadius: 'var(--radius)' }}>
                   <input type="checkbox" id="unlock" checked={manualUnlock} onChange={e => setManualUnlock(e.target.checked)} />
@@ -226,8 +238,8 @@ export default function F1AdminScreen() {
 
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button onClick={saveRaceResult} disabled={busy} style={btnStyle('primary')}>Save result</button>
-                  <button onClick={scoreRace} disabled={busy || !race.result_p1 || race.is_scored} style={btnStyle('elev')}>
-                    {race.is_scored ? '✓ Already scored' : 'Score race →'}
+                  <button onClick={scoreRace} disabled={busy || !race.result_p1} style={btnStyle('elev')}>
+                    {race.is_scored ? 'Score again' : 'Score race →'}
                   </button>
                 </div>
               </>
@@ -254,7 +266,7 @@ export default function F1AdminScreen() {
             ))}
             {SEASON_BETS.map(({ key, label, type, points }) => (
               <div key={key}>
-                <label htmlFor={`season-answer-${key}`} style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>{label} ({points} points)</label>
+                <label htmlFor={`season-answer-${key}`} style={LABEL}>{label} ({points} points)</label>
                 <input
                   id={`season-answer-${key}`} list={`season-${type}`}
                   value={yearFields[key] ?? ''}
