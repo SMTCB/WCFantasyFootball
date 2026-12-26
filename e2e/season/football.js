@@ -121,11 +121,6 @@ export async function makeDraftLeague(name, owner, others) {
   return league;
 }
 
-// The draft itself is checked elsewhere. Here only its last step matters: the lists have been used.
-export async function draftRuns(leagueId) {
-  await must('draft', db.from('draft_submissions').update({ status: 'processed' }).eq('league_id', leagueId));
-}
-
 // A league where the admin has set one bet, open for an hour. A team is needed to bet, players are not.
 export async function makeBetLeague(name, owner, other, title) {
   const [admin, member] = await Promise.all([owner, other].map(signedIn));
@@ -189,6 +184,15 @@ export async function lineUp(name) {
   const { starting_xi } = await must('team', db.from('squads').select('starting_xi').match({ user_id: id, league_id: league.id }).single());
   const players = await must('players', db.from('players').select('name').in('id', starting_xi));
   return players.map(p => Number(p.name.match(/\d+$/)[0]));
+}
+
+/** Gives one person the players, line-up and captain another person has in TEST_League. */
+export async function sameTeam(name, asName) {
+  const [{ id: from }, { id: to }] = [await signedIn(asName), await signedIn(name)];
+  const [league] = await must('league', db.from('leagues').select('id').eq('name', 'TEST_League'));
+  const team = await must('team', db.from('squads').select('league_id, matchday_id, players, starting_xi, captain_id').match({ user_id: from, league_id: league.id }).single());
+  await must('old team', db.from('squads').delete().match({ user_id: to, league_id: league.id }));
+  await must('same team', db.from('squads').insert({ ...team, user_id: to, initial_build_complete: true }));
 }
 
 export const inviteCode = async name => (await stored('clubhouse', 'circles', 'name', name)).invite_code;

@@ -1,12 +1,19 @@
 // Two people in a draft league. Ben builds his list; it is saved while he works, and stays his until
-// the draft runs. Ana, the league admin, only sees that he sent one.
+// the draft runs. Ana, the league admin, only sees that he sent one. She sends a list of her own with
+// the same first two players and runs the draft.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { makeDraftLeague, draftRuns, readAs } from './football.js';
+import { makeDraftLeague, readAs } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
 let ana, ben, league;
+
+// Both want forwards 28 and 19 first; the rest of their lists has nobody in common.
+const WISHES = {
+  Ben: [28, 19, 27, 37, 10, 20, 63, 72, 73, 81, 82, 36, 45, 46, 54, 55],
+  Ana: [28, 19, 38, 47, 30, 90, 11, 12, 21, 22, 91, 56, 64, 65, 84, 85],
+};
 
 test.beforeAll(async ({ browser }, info) => {
   requireSettings();
@@ -23,17 +30,20 @@ test.afterAll(async () => {
   await ben?.context.close();
 });
 
+const addToList = async (page, numbers) => {
+  for (const number of numbers) {
+    await page.getByPlaceholder('Search players...').fill(`Seed EPL Player ${number}`);
+    await page.getByText(`Seed EPL Player ${number}`, { exact: true }).first().click();
+    await page.getByRole('button', { name: /Add to List/i }).click();
+  }
+};
 const listsOf = async name => (await readAs(name, 'draft_submissions', league.id)).length;
 
 test('a draft list is saved while Ben builds it', async () => {
   const { page } = ben;
   await page.goto(`/league/${league.id}/draft`);
   const saved = page.waitForResponse(r => /\/draft_submissions/.test(r.url()) && r.request().postDataJSON()?.player_ids?.length === 2);
-  for (const number of [28, 19]) {
-    await page.getByPlaceholder('Search players...').fill(`Seed EPL Player ${number}`);
-    await page.getByText(`Seed EPL Player ${number}`, { exact: true }).first().click();
-    await page.getByRole('button', { name: /Add to List/i }).click();
-  }
+  await addToList(page, WISHES.Ben.slice(0, 2));
   expect((await saved).ok()).toBe(true);
   await expect(page.getByText(/^Draft saved/)).toBeVisible();
   await page.reload();
@@ -41,7 +51,8 @@ test('a draft list is saved while Ben builds it', async () => {
 });
 
 test('the league admin sees that Ben sent his list, but cannot read it', async () => {
-  await ben.page.getByRole('button', { name: 'Submit List (2)' }).click();
+  await addToList(ben.page, WISHES.Ben.slice(2));
+  await ben.page.getByRole('button', { name: 'Submit List (16)' }).click();
   await expect(ben.page.getByText('Draft Submitted')).toBeVisible();
 
   await ana.page.goto(`/league/${league.id}?tab=commissioner`);
@@ -50,9 +61,39 @@ test('the league admin sees that Ben sent his list, but cannot read it', async (
   expect(await listsOf('TEST_Ana')).toBe(0);
 });
 
+test('Ana runs the draft: two full teams, and no player in both', async () => {
+  await ana.page.goto(`/league/${league.id}/draft`);
+  await addToList(ana.page, WISHES.Ana);
+  await ana.page.getByRole('button', { name: 'Submit List (16)' }).click();
+  await expect(ana.page.getByText('Draft Submitted')).toBeVisible();
+
+  await ana.page.goto(`/league/${league.id}?tab=commissioner`);
+  await ana.page.getByRole('button', { name: /^RUN ALLOCATION/ }).filter({ visible: true }).click();
+  const track = await ana.page.getByRole('slider').boundingBox();
+  await ana.page.mouse.move(track.x + 20, track.y + track.height / 2);
+  await ana.page.mouse.down();
+  await ana.page.mouse.move(track.x + track.width, track.y + track.height / 2, { steps: 10 });
+  await ana.page.mouse.up();
+  await expect(ana.page.getByText(/Allocation complete — 2 squads allocated/).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+
+  const teams = await readAs('TEST_Ben', 'squads', league.id);
+  expect(teams.map(t => t.players.length)).toEqual([15, 15]);
+  expect(new Set(teams.flatMap(t => t.players)).size, 'nobody is in two teams').toBe(30);
+  // Whoever picks second finds 28 gone and gets 19.
+  const numbers = teams.map(t => t.players.filter(id => /-(28|19)$/.test(id)).length);
+  expect(numbers).toEqual([1, 1]);
+});
+
+test('each of them finds their new players in their team', async () => {
+  for (const p of [ana, ben]) {
+    await p.page.goto(`/league/${league.id}`);
+    await p.page.getByRole('tab', { name: 'My team', exact: true }).click();
+    await expect(p.page.getByTestId('my-team-view').getByRole('button', { name: /(^|\s)(28|19) (—|SEE|FWD)/ }).filter({ visible: true }).first()).toBeVisible();
+  }
+});
+
 test('once the draft has run, the league can read every list', async () => {
-  await draftRuns(league.id);
-  expect(await listsOf('TEST_Ana')).toBe(1);
+  expect(await listsOf('TEST_Ana')).toBe(2);
 });
 
 test('nothing crashed and no database call was refused during the draft', () => {

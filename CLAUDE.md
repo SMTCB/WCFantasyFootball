@@ -446,7 +446,7 @@ vercel inspect wc-fantasy-football.vercel.app  # deployment details
 
 ### 🔴 Known Issues & Debt
 - **Android Build**: Gradle/signing issues in CI (mobile builds pending local debug)
-- **E2E Coverage**: no real-login scenario yet for a whole draft, chips, F1 or tennis (TEST-LIVE-2)
+- **E2E Coverage**: no real-login scenario yet for F1 or tennis (TEST-LIVE-2)
 - **Capacitor Sync**: Native projects not yet built for store submission
 
 ---
