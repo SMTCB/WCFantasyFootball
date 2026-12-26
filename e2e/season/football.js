@@ -28,6 +28,8 @@ const must = async (what, request) => {
 };
 
 export async function putRoundOnTheCalendar() {
+  const sport = await stored('sport', 'sports', 'slug', 'football');
+  await must('tournament', db.from('tournaments').update({ sport_id: sport.id }).eq('forza_id', TOURNAMENT));
   for (const club of 'ABCDEFGHIJ') {
     await must('clubs', db.from('players').update({ forza_team_id: `team-${club}` }).eq('club', `Seed FC ${club}`));
   }
@@ -243,8 +245,80 @@ export const makeFeedTournament = id =>
   must('tournament', db.from('tournaments').upsert({ forza_id: id, name: id, slug: id.toLowerCase(), sync_enabled: true, status: 'active' }, { onConflict: 'forza_id' }));
 export const feedRow = (table, id, column = 'id') => must(table, db.from(table).select('*').eq(column, id).maybeSingle());
 export const feedRows = (table, tournament) => must(table, db.from(table).select('*').eq('tournament_id', tournament));
-export async function runFeed(name, tournament, answers) {
-  const { stdout } = await promisify(execFile)('node', ['--no-warnings', fileURLToPath(new URL('run-function.mjs', import.meta.url)), name, JSON.stringify({ forza_id: tournament }), JSON.stringify(answers)]);
+/** Runs a server function as its timed job does, with the answers the data provider would give. */
+export async function runFeed(name, tournament, answers = {}) {
+  const body = typeof tournament === 'object' ? tournament : { forza_id: tournament };
+  const { stdout } = await promisify(execFile)('node', ['--no-warnings', '--experimental-strip-types', fileURLToPath(new URL('run-function.mjs', import.meta.url)), name, JSON.stringify(body), JSON.stringify(answers)]);
   const answer = JSON.parse(stdout.trim().split('\n').at(-1));
   if (answer.status !== 200) throw new Error(`${name}: ${JSON.stringify(answer)}`);
+  return answer;
 }
+
+/** After a draft, the next wishlist round is planned by a timed job. Trades are possible until it runs. */
+export const planWishlistRound = league =>
+  must('wishlist round', db.rpc('create_wishlist_draft_round', { p_league_id: league, p_round: ROUND, p_round_ended_at: inHours(-20), p_first_kickoff: inHours(46) }));
+
+/** A newspaper for a Clubhouse, as the timed job stores it. */
+export const printPaper = (circle_id, headline, edition_date = new Date().toISOString().slice(0, 10)) =>
+  must('paper', db.from('frontpage_editions').insert({ circle_id, headline, edition_date, deck: 'TEST_deck' }));
+
+/** A league bet on the result of a match of its own, already closed, with everybody's answer. */
+export async function makeMatchBet(league_id, owner, answers) {
+  const match = 'TEST_bet_match';
+  await must('match', db.from('fixtures').upsert({ id: match, forza_match_id: match, home_team: 'TEST_Reds', away_team: 'TEST_Blues', competition: 'TEST', kickoff_at: inHours(1), status: 'scheduled' }));
+  const { id: template_id } = await must('kind of bet', db.from('bet_templates').upsert({ slug: 'match_result', title: 'Match result', answer_type: 'team_pick', scope_type: 'match' }, { onConflict: 'slug' }).select('id').single());
+  const { client } = await signedIn(owner);
+  const bet = await must('bet', client.from('bet_instances').insert({
+    league_id, template_id, title: 'TEST_Reds or Blues', prompt: 'Who wins?', scope_type: 'match', scope_ref: match, reward_value: 5, reward_type: 'points', deadline_at: inHours(1),
+    options: ['home', 'draw', 'away'].map(k => ({ key: `${match}_${k}`, label: k, meta: {} })),
+  }).select('id').single());
+  for (const [name, answer] of Object.entries(answers)) {
+    const person = await signedIn(name);
+    const squad = await must(`${name}'s team`, person.client.from('squads').select('id').match({ league_id, user_id: person.id }).single());
+    const done = await must(`${name} answers`, person.client.rpc('submit_bet', { p_squad_id: squad.id, p_instance_id: bet.id, p_answer: `${match}_${answer}` }));
+    if (done?.ok === false) throw new Error(`${name} answers: ${JSON.stringify(done)}`);
+  }
+  await must('bet closes', db.from('bet_instances').update({ status: 'closed', deadline_at: inHours(-2) }).eq('id', bet.id));
+  return bet.id;
+}
+export const matchBetResult = change => must('result', db.from('fixtures').update(change).eq('id', 'TEST_bet_match'));
+export const pointsIn = async (league_id, name) => {
+  const { id } = await stored('person', 'users', 'username', name);
+  return (await must('points', db.from('league_members').select('total_points').match({ league_id, user_id: id }).single())).total_points;
+};
+
+/** The next picks deadline, and a league whose tournament has none left. */
+export const deadlineIn = hours => must('deadline', db.from('matchday_deadlines').update({ deadline_at: inHours(hours) }).eq('matchday_id', MATCHDAY));
+export async function tournamentIsOver(league_id) {
+  await must('tournament', db.from('tournaments').upsert({ forza_id: 'TEST_over', name: 'TEST_over', slug: 'test-over' }, { onConflict: 'forza_id' }));
+  await must('league', db.from('leagues').update({ tournament_id: 'TEST_over' }).eq('id', league_id));
+}
+export const betTimeIsUp = question => must('bet', db.from('p2p_bets').update({ starts_at: inHours(-2), ends_at: inHours(-1) }).eq('question', question));
+
+/**
+ * A Clubhouse with a league of three (the paper leaves out everybody whose name starts with "test"),
+ * after two rounds. Its only match is in five days.
+ */
+export async function makePaperRound() {
+  await must('tournament', db.from('tournaments').upsert({ forza_id: 'TEST_paper', name: 'TEST_paper', slug: 'test-paper', status: 'active' }, { onConflict: 'forza_id' }));
+  await must('match', db.from('fixtures').upsert({ id: 'TEST_paper_match', forza_match_id: 'TEST_paper_match', home_team: 'TEST_Reds', away_team: 'TEST_Blues', competition: 'TEST', tournament_id: 'TEST_paper', kickoff_at: inHours(5 * 24), status: 'scheduled' }));
+  const owner = await signedIn('TEST_Ana');
+  const circle = (await must('clubhouse', owner.client.rpc('create_circle', { p_name: 'TEST_Paper' }))).circle_id;
+  const { id: league_id } = await must('league', db.from('leagues').insert({ name: 'TEST_PaperLeague', format: 'classic', tournament_id: 'TEST_paper', circle_id: circle, created_by: owner.id, join_code: 'TESTPAPER' }).select('id').single());
+  await must('league', db.from('circle_leagues').upsert({ circle_id: circle, league_id }));
+  // Rita was last after the first round and leads after the second.
+  const people = { Rita: [10, 60], Rui: [30, 20], Zeca: [20, 15] };
+  for (const [name, [first, second]] of Object.entries(people)) {
+    const { data, error } = await db.auth.admin.createUser({ email: `${name.toLowerCase()}@clubhouse.test`, password: crypto.randomUUID(), email_confirm: true });
+    if (error) throw error;
+    await must('person', db.from('users').upsert({ id: data.user.id, username: name }));
+    await must('member', db.from('league_members').upsert({ league_id, user_id: data.user.id, total_points: first + second, rank: { Rita: 1, Rui: 2, Zeca: 3 }[name] }, { onConflict: 'league_id,user_id' }));
+  }
+  await must('rounds', db.from('gazette_entries').insert([0, 1].map(round => ({
+    league_id, entry_type: 'activity', headline: `Matchday ${round + 1}`, bullets: [], published_at: inHours(-200 + round * 100),
+    full_data: { matchday_id: `TEST_paper-r${round + 1}`, scores: Object.entries(people).map(([username, pts]) => ({ username, pts: pts[round] })) },
+  }))));
+  return circle;
+}
+export const papersOf = circle_id => must('papers', db.from('frontpage_editions').select('headline, raw_input').eq('circle_id', circle_id));
+export const paperMatchWas = days => must('match', db.from('fixtures').update({ kickoff_at: inHours(days * 24) }).eq('id', 'TEST_paper_match'));

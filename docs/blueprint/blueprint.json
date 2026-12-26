@@ -282,18 +282,22 @@
       "db": ["*trade_proposal", "*auction*", "place_bid", "sell_now"],
       "tables": ["trade_listings", "trade_proposals", "auction_bids", "auction_listings"],
       "jobs": ["resolve-expired-auctions"],
-      "tests": ["auction"],
+      "tests": ["auction", "trades"],
       "promises": [
-        {"text": "An accepted trade swaps both players at once.", "tests": []},
-        {"text": "Only players in the same position can be traded.", "tests": []},
+        {"text": "An accepted trade swaps both players at once.", "tests": ["trades: an accepted trade swaps", "draft: Ana and Ben trade a defender"]},
+        {"text": "Only players in the same position can be traded.", "tests": ["trades: only players in the same position", "draft: Ana and Ben trade a defender"]},
         {"text": "The highest bidder gets the player and pays the price.", "tests": ["auction: accepts a valid bid", "auction: confirms a win"]},
         {"text": "Nobody can bid on their own player.", "tests": ["auction: rejects the seller bidding"]},
-        {"text": "An auction closes by itself when its time is up.", "tests": []}
+        {"text": "An auction closes by itself when its time is up.", "tests": ["trades: an auction closes by itself"]},
+        {"text": "Nobody ends up with the same player twice.", "tests": ["trades: nobody ends up with the same player"]},
+        {"text": "Points that were part of a trade stay with whoever got them.", "tests": ["trades: points that are part of the deal"]}
       ],
       "rules": [
         {"text": "Trades are one player for one player in the same position. Budget or points can be added to sweeten it.", "where": ["submit_trade_proposal"]},
         {"text": "Trades need the transfer window, or a wishlist period before the draft runs.", "where": ["accept_trade_proposal"]},
-        {"text": "The winning bidder must confirm while the transfer window is open.", "where": ["confirm_auction_win"]}
+        {"text": "The winning bidder must confirm while the transfer window is open.", "where": ["confirm_auction_win"]},
+        {"text": "The new player takes the place of the one who left, also on the pitch and as captain.", "where": ["accept_trade_proposal"]},
+        {"text": "Money or points in an offer always go from the one who offers to the other. They cannot be negative.", "where": ["submit_trade_proposal"]}
       ],
       "affects": [
         {"to": "team", "why": "Both squads change."},
@@ -358,12 +362,12 @@
         {"text": "Making the calendar again leaves rounds already decided alone.", "tests": ["duels: making the calendar again"]},
         {"text": "The better round total wins the duel and gets the duel points.", "tests": ["round: the better team wins the duel"]},
         {"text": "A club that lost its knockout tie is marked as out.", "tests": ["cup-elimination: eliminates a club on a clear loss", "cup-elimination: eliminates a club that drew"]},
-        {"text": "A club is never marked out while it still has a match to play.", "tests": ["cup-elimination: does not eliminate a club that still has"]},
-        {"text": "Before a knockout draft I can keep some of my players.", "tests": []}
+        {"text": "A club is never marked out while it still has a match to play.", "tests": ["cup-elimination: does not eliminate a club that still has"]}
       ],
       "rules": [
         {"text": "Duel points: win 5, draw 2, loss 0. The league admin can change them.", "where": ["create_league", "league_config"]},
-        {"text": "With an odd number of managers, one rests each round.", "where": ["generate_h2h_schedule"]}
+        {"text": "With an odd number of managers, one rests each round.", "where": ["generate_h2h_schedule"]},
+        {"text": "There is no second draft before the knockout rounds (your decision, June 2026). Its code is still there but no screen shows it (KO-DRAFT-1).", "where": ["submit_knockout_keeps"]}
       ],
       "affects": [
         {"to": "league", "why": "Duel standings sit next to the table."},
@@ -392,14 +396,15 @@
         {"text": "Nobody sees my answer before the bet closes, not even the league admin. The admin sees how many have answered.", "tests": ["picks: while a league bet is open", "picks-close: answers to an open bet"]},
         {"text": "When the bet has closed, everyone in the league can see who picked what.", "tests": ["picks: when the bet has closed", "picks-close: the league can read all answers"]},
         {"text": "I can change my answer until the deadline.", "tests": ["bet: re-submit changes the stored answer"]},
-        {"text": "Match-result bets are settled by themselves when the match ends.", "tests": []},
+        {"text": "Match-result bets are settled by themselves when the match ends.", "tests": ["picks: a bet on a match settles by itself"]},
         {"text": "Cancelling a bet leaves everyone's points right.", "tests": [], "issue": "BET-VOID-1"},
         {"text": "A bet on a match closes before that match starts.", "tests": ["round: a bet on a match cannot"]},
         {"text": "A bet on a whole round closes before its first match.", "tests": [], "issue": "BET-DEADLINE-1"}
       ],
       "rules": [
         {"text": "A bet pays either league points or transfer budget. Budget never counts as points.", "where": ["aggregate_league_member_points", "resolve_bet"]},
-        {"text": "One answer per person. The last one before the deadline counts.", "where": ["submit_bet"]}
+        {"text": "One answer per person. The last one before the deadline counts.", "where": ["submit_bet"]},
+        {"text": "Only match-result bets settle by themselves. The league admin settles the others; after 7 days without a result they end with no winner.", "where": ["resolve-bets"]}
       ],
       "affects": [
         {"to": "league", "why": "Points won here go into the table."},
@@ -636,19 +641,22 @@
       "tables": ["frontpage_*", "gazette_entries", "matchday_recaps"],
       "jobs": ["generate-frontpage-*"],
       "promises": [
-        {"text": "There is a new edition every morning.", "tests": []},
-        {"text": "Names, places and scores in it are true.", "tests": []},
-        {"text": "The recap shows the round's real totals.", "tests": []}
+        {"text": "The morning after a match day there is a new edition, once, and none when nothing was played.", "tests": ["paper: no paper on a day", "paper: the morning after a match"]},
+        {"text": "The standings, moves and points in it are the real ones.", "tests": ["paper: the morning after a match"]},
+        {"text": "The recap shows the round's real totals.", "tests": ["round: the recap tells the same totals"]}
       ],
       "rules": [
         {"text": "A recap edition at 05:00 and a preview at 08:00 (UTC).", "where": ["generate-frontpage-editions", "generate-frontpage-editions-preview"]},
-        {"text": "A league admin can ask for a new edition once every 4 hours.", "where": ["generate-frontpage-edition"]}
+        {"text": "A league admin can ask for a new edition once every 4 hours.", "where": ["generate-frontpage-edition"]},
+        {"text": "The AI gets the real names and numbers and is told to use nothing else. Nobody checks its sentences afterwards: in 65 past editions every number was right (checked 2026-12-26).", "where": ["generate-frontpage-edition"]},
+        {"text": "A Clubhouse without a football league gets an edition every day. People and leagues of a finished or archived tournament are left out, and so is everybody whose name starts with \"test\".", "where": ["generate-frontpage-edition"]}
       ],
       "affects": [
         {"to": "room", "why": "A new edition is posted in the Room."},
         {"to": "notifications", "why": "People are told about it."}
       ],
-      "docs": []
+      "docs": [],
+      "tests": ["paper"]
     },
     {
       "id": "trophies",
@@ -664,13 +672,14 @@
       "jobs": ["award-season-trophies"],
       "tests": ["trophy-cabinet-screen"],
       "promises": [
-        {"text": "The round winner gets a trophy.", "tests": []},
+        {"text": "The winner of a weekly duel gets one trophy.", "tests": ["round: winning the round puts one trophy"]},
         {"text": "The winner of a race gets a trophy.", "tests": ["f1-screens: 4.1 save round-2"]},
         {"text": "The season champion gets a trophy.", "tests": [], "issue": "TROPHY-1"},
         {"text": "The cabinet shows my trophies.", "tests": ["trophy-cabinet-screen: 1.1 loads"]}
       ],
       "rules": [
-        {"text": "No race trophy is given when the top place is shared.", "where": ["score-f1-race"]}
+        {"text": "No race trophy is given when the top place is shared.", "where": ["score-f1-race"]},
+        {"text": "Only leagues with duels give round trophies. A draw gives none.", "where": ["calculate-scores"]}
       ],
       "affects": [
         {"to": "clubhouse", "why": "The Clubhouse ranking counts trophies."}
@@ -686,21 +695,23 @@
       "ifBreaks": "People miss a bet, a trade or a deadline.",
       "code": ["components/NotificationBell", "hooks/useNotifications", "context/ClubhouseNotifContext", "context/ClubhouseNotifProvider"],
       "programs": [],
-      "db": ["*notification*"],
+      "db": ["*notification*", "trg_notice_bet_offered"],
       "tables": ["league_notifications", "clubhouse_notifications"],
       "jobs": [],
       "promises": [
-        {"text": "A bet offered to me shows in the bell.", "tests": []},
-        {"text": "Opening a notice takes me to the right place.", "tests": []},
+        {"text": "A bet offered to me shows in the bell.", "tests": ["notices: a bet offered to me"]},
+        {"text": "Opening a notice takes me to the right place.", "tests": ["notices: a bet offered to me", "notices: a notice about the paper", "notices: a notice about a league bet", "draft: Ana and Ben trade a defender"]},
         {"text": "New notices appear without reloading.", "tests": [], "issue": "REALTIME-1"}
       ],
       "rules": [
-        {"text": "Everyone sees only their own notices.", "where": ["league_notifications", "clubhouse_notifications"]}
+        {"text": "Everyone sees only their own notices.", "where": ["league_notifications", "clubhouse_notifications"]},
+        {"text": "A bet offered to chosen people gives them a notice. A bet for the whole Clubhouse is only told in the Room.", "where": ["trg_notice_bet_offered"]}
       ],
       "affects": [
         {"to": "home", "why": "The menu shows what is unread."}
       ],
-      "docs": []
+      "docs": [],
+      "tests": ["notices"]
     },
     {
       "id": "signin",
@@ -786,12 +797,15 @@
       "jobs": [],
       "promises": [
         {"text": "The home page opens for everyone.", "tests": ["platform: ${route} opens"]},
-        {"text": "It shows the next deadline at the right time.", "tests": []},
-        {"text": "What it tells me to do is really still open.", "tests": []}
+        {"text": "It shows the next deadline at the right time.", "tests": ["home: the next deadline"]},
+        {"text": "What it tells me to do is really still open.", "tests": ["home: your move lists"]}
       ],
-      "rules": [],
+      "rules": [
+        {"text": "\"Your move\" leaves out bets offered to others, bets I passed on or whose time is over, and teams in a tournament that has ended.", "where": ["get_clubhouse_bets", "matchday_deadlines"]}
+      ],
       "affects": [],
-      "docs": []
+      "docs": [],
+      "tests": ["home"]
     },
     {
       "id": "feeds",
@@ -842,13 +856,16 @@
       "tables": ["sports"],
       "jobs": [],
       "promises": [
-        {"text": "Only an app admin can use the admin page.", "tests": []}
+        {"text": "Players, matches, results, points, coins and trophies cannot be changed from the app, not even by a league admin.", "tests": ["shared-data: ${table} cannot be changed"]}
       ],
-      "rules": [],
+      "rules": [
+        {"text": "The admin page opens for any league admin and shows only their own leagues. What it offers for shared match data does not work from there (ADMIN-PAGE-1).", "where": ["screens/AdminSeedScreen"]}
+      ],
       "affects": [
         {"to": "feeds", "why": "New tournaments are added here."}
       ],
-      "docs": []
+      "docs": [],
+      "tests": ["shared-data"]
     },
     {
       "id": "health",
@@ -867,7 +884,7 @@
         {"text": "Test leagues are removed after a test, and nothing real is touched.", "tests": ["clean-up-test-run: removes her own", "clean-up-test-run: leaves leagues with any other"]},
         {"text": "A visit is counted once per person per day.", "tests": ["analytics: records one open"]},
         {"text": "You are told when a timed job keeps failing.", "tests": [], "issue": "OPS-SENTRY"},
-        {"text": "One broken screen does not take the whole app down.", "tests": []}
+        {"text": "One broken screen does not take the whole app down.", "tests": ["home: when one screen breaks"]}
       ],
       "rules": [
         {"text": "A job counts as failing after 3 bad runs in a row.", "where": ["check-cron-health"]}

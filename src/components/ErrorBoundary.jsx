@@ -54,7 +54,15 @@ export default class ErrorBoundary extends Component {
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+    return { hasError: true, error, brokenPath: window.location.pathname };
+  }
+
+  // React keeps this component when the route changes, so without this every
+  // screen opened after a crash showed the crash of the first one.
+  componentDidUpdate() {
+    if (this.state.hasError && window.location.pathname !== this.state.brokenPath) {
+      this.setState({ hasError: false, error: null });
+    }
   }
 
   componentDidCatch(error, errorInfo) {

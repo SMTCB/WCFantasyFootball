@@ -387,15 +387,7 @@ export default function LeagueScreen() {
       setTradeCash(0);
       setTradePoints(0);
     } catch (err) {
-      const msg = {
-        INSUFFICIENT_BUDGET: 'Not enough budget to offer that cash sweetener.',
-        INSUFFICIENT_POINTS: 'Not enough points to offer as sweetener.',
-        PROPOSER_PLAYER_NOT_IN_SQUAD: 'That player is no longer in your squad.',
-        TARGET_PLAYER_NOT_IN_SQUAD: 'That player is no longer in the target squad.',
-        PLAYER_ALREADY_PROPOSED: 'This player already has a pending proposal. Cancel it first.',
-        POSITION_MISMATCH: 'Both players must be the same position (e.g. MID ↔ MID).',
-      }[err.message] || err.message;
-      setTradeError(msg);
+      setTradeError(err.message);
     } finally {
       setIsSendingProposal(false);
     }
@@ -1301,18 +1293,16 @@ export default function LeagueScreen() {
     const leagueMode = h2hEnabled ? 'draft_h2h' : (activeLeague?.leagues?.format === 'noduplicate' ? 'draft' : 'classic');
 
     // Reproduces NotificationPanel's row content/click-handling for the shared NotificationBell shell.
+    const openNotice = (n) => {
+      if (!n.is_read) markNotificationAsRead(n.id);
+      if (n.notification_type === 'wishlist_draft_done') setTab('market');
+      else if (n.notification_type.startsWith('wishlist')) navigate(`/league/${n.league_id}/wishlist`);
+      else setTab(n.notification_type.startsWith('trade') ? 'trading' : n.notification_type.startsWith('bet') ? 'bets' : 'team');
+    };
     const leagueRenderRow = (n, { onNavigated }) => (
-      <div role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (() => {
-          if (!n.is_read) markNotificationAsRead(n.id);
-          const link = n.link ?? n.action_url ?? n.metadata?.link;
-          if (link) { navigate(link); onNavigated?.(); }
-        })(e); } }}
-        key={n.id}
-        onClick={() => {
-          if (!n.is_read) markNotificationAsRead(n.id);
-          const link = n.link ?? n.action_url ?? n.metadata?.link;
-          if (link) { navigate(link); onNavigated?.(); }
-        }}
+      <div role="button" tabIndex={0} key={n.id}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNotice(n); onNavigated?.(); } }}
+        onClick={() => { openNotice(n); onNavigated?.(); }}
         style={{
           display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px',
           borderBottom: '1px solid var(--rule)',
@@ -1400,7 +1390,7 @@ export default function LeagueScreen() {
                 )}
                 <NotificationBell
                   notifications={notifications}
-                  unreadCount={notificationCount + (activeLeague?.leagues?.format === 'noduplicate' ? incomingTrades.length : 0)}
+                  unreadCount={notificationCount}
                   onMarkAll={clearAllNotifications}
                   isDesktop={true}
                   renderRow={leagueRenderRow}
@@ -1434,7 +1424,7 @@ export default function LeagueScreen() {
                 )}
                 <NotificationBell
                   notifications={notifications}
-                  unreadCount={notificationCount + (activeLeague?.leagues?.format === 'noduplicate' ? incomingTrades.length : 0)}
+                  unreadCount={notificationCount}
                   onMarkAll={clearAllNotifications}
                   isDesktop={false}
                   renderRow={leagueRenderRow}
@@ -1636,6 +1626,7 @@ export default function LeagueScreen() {
              sellNow={sellNow}
              confirmWin={confirmWin}
              windowStatus={transferWindow.status}
+             tradesAllowed={!!transferWindow.tradesAllowed}
              incoming={incomingTrades}
              outgoing={outgoingTrades}
              leagueProposals={leagueTradeProposals}

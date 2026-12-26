@@ -84,6 +84,8 @@ const PENDING_MIGRATIONS = [
   '332_own_team_follows_the_rules.sql',
   '333_the_team_that_played_is_the_one_scored.sql',
   '334_h2h_regen_keeps_decided_rounds.sql',
+  '335_trades_hold_together_and_auctions_close.sql',
+  '336_a_bet_offered_to_you_gives_a_notice.sql',
 ];
 
 async function applyPendingMigrations(client) {

@@ -589,7 +589,8 @@ export default function ClubhouseScreen() {
   });
   // Where the Paper was opened from, so the back button returns there.
   const [paperFrom, setPaperFrom] = useState(() => searchParams.get('from') === 'room' ? 'room' : 'leagues');
-  const openPaper = useCallback((from) => { setPaperFrom(from); setTab('frontrow'); }, []);
+  const [paperDate, setPaperDate] = useState(null);
+  const openPaper = useCallback((from, date = null) => { setPaperFrom(from); setPaperDate(date); setTab('frontrow'); }, []);
   const [betRecords, setBetRecords] = useState(new Map());
   // A notice about a friend opens the Room on that exact message.
   const [focusMsg, setFocusMsg] = useState(() => searchParams.get('msg'));
@@ -597,12 +598,20 @@ export default function ClubhouseScreen() {
   // The Room lines up under these tabs when it opens (owner 2026-11-21)
   const tabsRef = useRef(null);
   const describeNotice = (n) => {
-    if (n.source_type !== 'clubhouse') return null;
+    const about = n.payload?.question ?? '';
+    if (n.type === 'result_needed') return `Say who won: ${about}`;
+    if (n.type === 'dispute' || n.type === 'arbitration_needed') return `They do not agree on the result, you decide: ${about}`;
     const who = (members ?? []).find(m => m.user_id === n.payload?.actor_id)?.username ?? 'A member';
     if (n.type === 'friend_joined') return `${who} joined the Clubhouse`;
-    if (n.type === 'friend_took_bet') return `${who} took your bet: ${n.payload?.question ?? ''}`;
+    if (n.type === 'bet_offered') return `${who} offers you a bet: ${about}`;
+    if (n.type === 'friend_took_bet') return `${who} took your bet: ${about}`;
     if (n.type === 'friend_reacted') return `${who} reacted ${n.payload?.emoji ?? ''} to your message`;
     return null;
+  };
+  const openNotice = (n) => {
+    if (n.type === 'frontpage_edition') openPaper('leagues', n.payload?.edition_date);
+    else if (n.payload?.message_id) { setFocusMsg(n.payload.message_id); setTab('room'); }
+    else navigate(n.source_type.startsWith('p2p_') ? '/bets' : `/league/${n.source_id}`);
   };
   // Bet record per member in this Clubhouse: resolved bets they joined, and how many they won.
   // Reads through existing RLS (members can see participants of non-open bets in their Clubhouse).
@@ -723,7 +732,7 @@ export default function ClubhouseScreen() {
             onMarkAll={() => markAllRead(activeCircleId)}
             isDesktop={isDesktop}
             describe={describeNotice}
-            onNavigate={(n) => n.source_type === 'clubhouse' && n.payload?.message_id ? (setFocusMsg(n.payload.message_id), setTab('room')) : navigate((n.source_type === 'p2p_bet' || n.source_type === 'p2p_challenge') ? '/bets' : `/league/${n.source_id}`)}
+            onNavigate={openNotice}
           />
         );
         const invite = activeCircle?.invite_code && (
@@ -849,6 +858,7 @@ export default function ClubhouseScreen() {
               circleId={activeCircleId}
               circleName={activeCircle?.name}
               isOwner={activeCircle?.role === 'owner'}
+              date={paperDate}
             />
           )}
 

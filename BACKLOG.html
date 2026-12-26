@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>95</strong><span>open</span></div>
+      <div class="total-pill"><strong>98</strong><span>open</span></div>
       <div class="total-pill"><strong>4</strong><span>closed</span></div>
     </div>
   </div>
@@ -172,7 +172,7 @@
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
 <span class="chip" data-filter-priority="p2">P2 — MEDIUM (52)</span>
-<span class="chip" data-filter-priority="p3">P3 — LOW (32)</span>
+<span class="chip" data-filter-priority="p3">P3 — LOW (35)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
     <span class="chip active" data-filter-kind="all">All closed</span>
@@ -185,14 +185,14 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">95</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">98</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">4</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
 <div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">52</span></div>
-<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">32</span></div>
+<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">35</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
       <h3>Jump to category</h3>
@@ -1331,7 +1331,7 @@
     </section>
 
     <section class="item-group" id="group-p3" data-group="p3">
-      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">32</span></h2>
+      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">35</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="code-2 typescript migration **still makes sense, but not as stated — recommend rescoping or closing.** `src/` is ~100% plain jsx today, so a wholesale migration is a multi-week rewrite touching every file, with real rolldown/tdz regression risk (see claude.md&#x27;s tdz rule — three past production crashes) and near-zero user-visible benefit. **the honest cost/benefit**: the bugs this codebase actually ships are data-shape and ordering bugs at the db/rpc boundary (`bug-rb1`, the `uuid = text` drift in `dd-p2-2`, `null is not an object` in the historic error logs) — and those are precisely the ones ts *would* catch, but only if the supabase types are generated. **recommendation**: replace this item with a much smaller one — run `supabase gen types typescript` into a checked-in `database.types.ts`, type the `src/lib/` and `src/hooks/` boundary layer only (~15 files), and leave screens/components as jsx (`allowjs: true`, no `strict`). that captures most of the defect-prevention value for ~1 week. if that slice isn&#x27;t wanted, close this item rather than carrying a 4–6 week &quot;typescript migration&quot; line that will never be scheduled. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
@@ -1854,6 +1854,57 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p><code>award-season-trophies</code> ignores a tournament already marked completed, so a finished World Cup would never get its trophies</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Football data. Written 2026-09-13, given an ID 2026-11-13. The football branch filters on <code>status = 'active'</code> with an end date in the past; a tournament set to <code>completed</code> by hand falls outside it. The job is switched off today, so nothing is lost yet; fix before switching it back on. Detail: section "TROPHY-1" below. <strong>Approval needed</strong> (edge function deploy; switching the job on is a separate yes).</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="admin-page-1 the page at `/admin` offers tools that do nothing for the people who can open it found 2026-12-26. no menu leads there. any league admin can open it and sees their own leagues, but the buttons for matches, results, scoring rules and round deadlines change nothing: the database refuses them, without a message. decide: remove the page, or keep it for you alone with tools that work. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">The page at <code>/admin</code> offers tools that do nothing for the people who can open it</h3>
+        <p class="card-summary">Found 2026-12-26. No menu leads there. Any league admin can open it and sees their own leagues, but the buttons for matches, results, scoring rules and round deadlines change nothing: the database refuses them, without a message. Decide: remove the page, or keep it for you alone with tools that work.</p>
+        <div class="card-foot"><span class="foot-id">ADMIN-PAGE-1</span><span class="foot-effort">Decision, then ~2 h</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">The page at <code>/admin</code> offers tools that do nothing for the people who can open it</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The page at <code>/admin</code> offers tools that do nothing for the people who can open it</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. No menu leads there. Any league admin can open it and sees their own leagues, but the buttons for matches, results, scoring rules and round deadlines change nothing: the database refuses them, without a message. Decide: remove the page, or keep it for you alone with tools that work.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="ko-draft-1 remove the code of the second draft before the knockout rounds found 2026-12-26. the feature was dropped in june 2026 (b-03), but `knockoutkeepselector`, `useknockoutkeep`, `submit_knockout_keeps` and the table `knockout_keep_submissions` (empty) are still there. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">Remove the code of the second draft before the knockout rounds</h3>
+        <p class="card-summary">Found 2026-12-26. The feature was dropped in June 2026 (B-03), but <code>KnockoutKeepSelector</code>, <code>useKnockoutKeep</code>, <code>submit_knockout_keeps</code> and the table <code>knockout_keep_submissions</code> (empty) are still there.</p>
+        <div class="card-foot"><span class="foot-id">KO-DRAFT-1</span><span class="foot-effort">~2 h, plus a migration for the database part (approval needed)</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">Remove the code of the second draft before the knockout rounds</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>Remove the code of the second draft before the knockout rounds</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. The feature was dropped in June 2026 (B-03), but <code>KnockoutKeepSelector</code>, <code>useKnockoutKeep</code>, <code>submit_knockout_keeps</code> and the table <code>knockout_keep_submissions</code> (empty) are still there.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="trophy-2 &quot;export image&quot; in the trophy cabinet does nothing found 2026-12-26. the button in `src/screens/trophycabinetscreen.jsx` has no action. remove it or build it together with the share cards (c-18). open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">"Export image" in the trophy cabinet does nothing</h3>
+        <p class="card-summary">Found 2026-12-26. The button in <code>src/screens/TrophyCabinetScreen.jsx</code> has no action. Remove it or build it together with the share cards (C-18).</p>
+        <div class="card-foot"><span class="foot-id">TROPHY-2</span><span class="foot-effort">XS to remove, ~half day to build</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">"Export image" in the trophy cabinet does nothing</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>"Export image" in the trophy cabinet does nothing</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. The button in <code>src/screens/TrophyCabinetScreen.jsx</code> has no action. Remove it or build it together with the share cards (C-18).</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

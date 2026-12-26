@@ -3,7 +3,7 @@
 // the same first two players and runs the draft.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { makeDraftLeague, readAs } from './football.js';
+import { makeDraftLeague, planWishlistRound, readAs } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -111,6 +111,44 @@ test('each of them finds their new players in their team', async () => {
 
 test('once the draft has run, the league can read every list', async () => {
   expect(await listsOf('TEST_Ana')).toBe(2);
+});
+
+test('Ana and Ben trade a defender, with money on top', async () => {
+  await planWishlistRound(league.id); // the market is closed then, trades are not
+  const teams = async () => {
+    const mine = (await readAs('TEST_Ben', 'squads', league.id));
+    const has = (t, n) => t.players.includes(`seed-epl-p-${n}`);
+    return { ben: mine.find(t => has(t, 27)), ana: mine.find(t => has(t, 38)), has };
+  };
+  const before = await teams();
+  expect([before.has(before.ana, 11), before.has(before.ben, 63)]).toEqual([true, true]);
+
+  await ana.page.goto(`/league/${league.id}`);
+  await ana.page.getByRole('tab', { name: 'Table', exact: true }).click();
+  await ana.page.getByRole('button', { name: /TEST_Ben/ }).filter({ hasNotText: 'You' }).last().click();
+  const team = ana.page.getByRole('dialog', { name: "TEST_Ben's squad" });
+  await team.getByText('Seed EPL Player 63', { exact: true }).locator('xpath=ancestor::*[.//button[text()="Trade"]][1]').getByRole('button', { name: 'Trade' }).click();
+  const deal = ana.page.getByRole('dialog', { name: 'Trade with TEST_Ben' });
+  // Only a defender can be offered for a defender.
+  await expect(deal.getByLabel('My player').getByRole('option', { name: /Seed EPL Player 38 / })).toBeDisabled();
+  await deal.getByLabel('My player').selectOption({ value: 'seed-epl-p-11' });
+  await deal.getByLabel('Cash sweetener').fill('0.5');
+  await deal.getByRole('button', { name: 'Broadcast Proposal' }).click();
+  await expect(ana.page.getByText('Trade proposal sent!')).toBeVisible();
+
+  await ben.page.goto(`/league/${league.id}?tab=table`);
+  await ben.page.getByRole('button', { name: /^Notifications/ }).filter({ visible: true }).click();
+  await ben.page.getByRole('button').filter({ hasText: 'New Trade Offer', visible: true }).last().click();
+  await expect(ben.page).toHaveURL(/tab=trading/);
+  await expect(ben.page.getByText(/Seed EPL Player 11.*Seed EPL Player 63/)).toBeVisible();
+  await ben.page.getByRole('button', { name: 'ACCEPT', exact: true }).click();
+  await expect(ben.page.getByText('Trade accepted! Squads updated.')).toBeVisible();
+
+  const after = await teams();
+  expect([after.has(after.ana, 11), after.has(after.ana, 63), after.has(after.ben, 11), after.has(after.ben, 63)]).toEqual([false, true, true, false]);
+  expect([after.ana.players.length, after.ben.players.length]).toEqual([15, 15]);
+  expect(after.ana.budget_remaining).toBeCloseTo(before.ana.budget_remaining - 0.5);
+  expect(after.ben.budget_remaining).toBeCloseTo(before.ben.budget_remaining + 0.5);
 });
 
 test('nothing crashed and no database call was refused during the draft', () => {

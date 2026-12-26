@@ -135,12 +135,11 @@ function PendingConfirmCard({ listing, myUserId, windowStatus, onConfirm, onToas
 }
 
 // ── Trade proposal row ────────────────────────────────────────────────────────
-function TradeRow({ proposal, mySquadId, windowStatus, onAccept, onReject, onCancel, onToast }) {
+function TradeRow({ proposal, mySquadId, tradesAllowed, onAccept, onReject, onCancel, onToast }) {
   const [busy, setBusy] = useState(false);
   const isIncoming  = proposal.target_squad_id   === mySquadId;
   const isProposer  = proposal.proposer_squad_id === mySquadId;
   const isPending   = proposal.status === 'pending';
-  const windowOpen  = windowStatus === 'open';
 
   const statusLabel = {
     pending:   null,
@@ -163,13 +162,7 @@ function TradeRow({ proposal, mySquadId, windowStatus, onAccept, onReject, onCan
       await fn(proposal.id);
       if (successMsg && onToast) onToast(successMsg, 'success');
     } catch (e) {
-      const friendlyMsg = {
-        WINDOW_CLOSED: 'Transfer window is closed — wait for it to reopen.',
-        POSITION_MISMATCH: 'Position mismatch — both players must be the same position.',
-        PROPOSER_PLAYER_NO_LONGER_IN_SQUAD: 'The offered player is no longer in the proposer\'s squad.',
-        TARGET_PLAYER_NO_LONGER_IN_SQUAD: 'The requested player is no longer in your squad.',
-      }[e.message] ?? e.message;
-      if (onToast) onToast(friendlyMsg, 'error');
+      if (onToast) onToast(e.message, 'error');
       else console.error(`[TradingView] ${label}:`, e.message);
     } finally { setBusy(false); }
   };
@@ -219,7 +212,7 @@ function TradeRow({ proposal, mySquadId, windowStatus, onAccept, onReject, onCan
       </div>
 
       {isPending && isIncoming && (
-        windowOpen ? (
+        tradesAllowed ? (
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="hit-44" disabled={busy} onClick={() => handleAction(onAccept, 'accept', 'Trade accepted! Squads updated.')}
               style={{ fontFamily: MONO, fontSize: 'var(--fs-micro)', fontWeight: 900, padding: '6px 14px', border: 'none', cursor: busy ? 'wait' : 'pointer', background: 'var(--positive)', color: '#000', opacity: busy ? 0.5 : 1 }}>
@@ -261,7 +254,7 @@ export default function TradingView({
   auctions, pendingAuctions, closedAuctions, auctionsLoading,
   mySquadId, myUserId, myBudget,
   placeBid, cancelListing, sellNow, confirmWin,
-  windowStatus,
+  windowStatus, tradesAllowed,
   // trades
   incoming, outgoing, leagueProposals, history,
   acceptProposal, rejectProposal, cancelProposal,
@@ -461,7 +454,7 @@ export default function TradingView({
         )}
         {thirdPartyProposals.map(p => (
           <TradeRow key={p.id} proposal={p} mySquadId={mySquadId}
-            windowStatus={windowStatus} onToast={onToast}
+            tradesAllowed={tradesAllowed} onToast={onToast}
             onAccept={acceptProposal} onReject={rejectProposal} onCancel={cancelProposal} />
         ))}
         {/* Own proposals already visible in INCOMING / SENT below — show a summary line when there are any */}
@@ -478,7 +471,7 @@ export default function TradingView({
         )}
         {incoming.map(p => (
           <TradeRow key={p.id} proposal={p} mySquadId={mySquadId}
-            windowStatus={windowStatus} onToast={onToast}
+            tradesAllowed={tradesAllowed} onToast={onToast}
             onAccept={acceptProposal} onReject={rejectProposal} onCancel={cancelProposal}
           />
         ))}
@@ -490,7 +483,7 @@ export default function TradingView({
         )}
         {outgoing.map(p => (
           <TradeRow key={p.id} proposal={p} mySquadId={mySquadId}
-            windowStatus={windowStatus} onToast={onToast}
+            tradesAllowed={tradesAllowed} onToast={onToast}
             onAccept={acceptProposal} onReject={rejectProposal} onCancel={cancelProposal}
           />
         ))}
@@ -504,7 +497,7 @@ export default function TradingView({
             </button>
             {showTradeHistory && history.map(p => (
               <TradeRow key={p.id} proposal={p} mySquadId={mySquadId}
-                windowStatus={windowStatus} onToast={onToast}
+                tradesAllowed={tradesAllowed} onToast={onToast}
                 onAccept={acceptProposal} onReject={rejectProposal} onCancel={cancelProposal} />
             ))}
           </div>

@@ -18,18 +18,21 @@ export function useYourMove(circleId = null) {
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
     const ids = circleKey ? circleKey.split(',') : [];
-    const [betRes, chRes, sqRes] = await Promise.all([
+    const [betRes, chRes, sqRes, dlRes] = await Promise.all([
       Promise.all(ids.map(id => supabase.rpc('get_clubhouse_bets', { p_circle_id: id }))),
       supabase.rpc('get_my_challenges', { p_circle_id: null }),
       supabase
         .from('squads')
-        .select('league_id, initial_build_complete, leagues!inner(name, circle_id, archived)')
+        .select('league_id, initial_build_complete, leagues!inner(name, circle_id, archived, tournament_id)')
         .eq('user_id', user.id)
         .eq('leagues.archived', false),
+      supabase.from('matchday_deadlines').select('tournament_id').gt('deadline_at', new Date().toISOString()),
     ]);
     setBets(betRes.flatMap(r => (Array.isArray(r.data) ? r.data : [])));
     setChallenges(Array.isArray(chRes.data) ? chRes.data : []);
-    setSquads(sqRes.data ?? []);
+    // Once a tournament has no deadline ahead, there is no lineup left to set.
+    const running = new Set((dlRes.data ?? []).map(d => d.tournament_id));
+    setSquads((sqRes.data ?? []).filter(s => running.has(s.leagues.tournament_id)));
     setLoading(false);
   }, [user?.id, circleKey]);
 
@@ -52,7 +55,7 @@ export function useYourMove(circleId = null) {
 
     for (const b of bets) {
       if (!inScope(b.circle_id)) continue;
-      if (b.status === 'open' && !b.is_participant && b.creator_id !== me) {
+      if (b.can_take) {
         items.push({ key: `bet-${b.id}`, kind: 'accept', circleId: b.circle_id, title: b.question, sub: `Take or pass · ${b.stake_coins} coins`, cta: 'Take or pass' });
       } else if (b.status === 'closed' && b.creator_id === me) {
         items.push({ key: `declare-${b.id}`, kind: 'declare', circleId: b.circle_id, title: b.question, sub: 'Declare the result', cta: 'Declare', to: '/challenges?tab=bets' });
@@ -60,7 +63,7 @@ export function useYourMove(circleId = null) {
     }
     for (const c of challenges) {
       if (!inScope(c.circle_id)) continue;
-      if (c.status === 'pending' && c.opponent_id === me) {
+      if (c.status === 'pending' && c.opponent_id === me && !(new Date(c.expires_at ?? Infinity) < new Date())) {
         items.push({ key: `ch-${c.id}`, kind: 'accept', circleId: c.circle_id, title: c.question ?? c.message ?? 'Head-to-head challenge', sub: `Take or pass · ${c.stake_coins} coins`, cta: 'Take or pass' });
       } else if (c.status === 'accepted' && c.proposed_by && c.proposed_by !== me) {
         items.push({ key: `confirm-${c.id}`, kind: 'confirm', circleId: c.circle_id, title: c.question ?? c.message ?? 'Head-to-head challenge', sub: 'Confirm the result', cta: 'Confirm', to: '/bets' });

@@ -17,6 +17,9 @@ const NOTIF_TYPE_META = {
   breaking_news:      { badge: 'NEWS',      color: 'var(--danger)' },
   direct_message:     { badge: 'DM',        color: 'var(--accent)'   },
   arbitration_needed: { badge: 'ARBITRATE', color: 'var(--purple)' },
+  dispute:            { badge: 'ARBITRATE', color: 'var(--purple)' },
+  bet_offered:        { badge: 'BET',       color: 'var(--accent)' },
+  result_needed:      { badge: 'BET',       color: 'var(--accent)' },
   friend_joined:      { badge: 'JOINED',    color: 'var(--accent)' },
   friend_took_bet:    { badge: 'BET',       color: 'var(--accent)' },
   friend_reacted:     { badge: 'REACTION',  color: 'var(--accent)' },
@@ -29,8 +32,8 @@ const NOTIF_TYPE_META = {
 function defaultRenderRow(n, { onMarkRead, onNavigate, onNavigated, describe }) {
   const meta   = NOTIF_TYPE_META[n.type] ?? { badge: n.type.toUpperCase(), color: 'var(--mute)' };
   const isNew  = !n.read_at;
-  const canNav = ((n.source_type === 'league' || n.source_type === 'p2p_challenge') && n.source_id)
-    || (n.source_type === 'clubhouse' && !!n.payload?.message_id);
+  const canNav = (['league', 'p2p_challenge', 'p2p_bet'].includes(n.source_type) && !!n.source_id)
+    || !!n.payload?.message_id || n.type === 'frontpage_edition';
   return (
     <div
       key={n.id}
@@ -56,7 +59,7 @@ function defaultRenderRow(n, { onMarkRead, onNavigate, onNavigated, describe }) 
           <span style={{ fontFamily: MONO, fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>{timeAgo(n.created_at)}</span>
         </div>
         <div style={{ fontFamily: BODY, fontSize: 'var(--fs-label)', color: 'var(--paper)', lineHeight: 1.4 }}>
-          {describe?.(n) ?? n.payload?.headline ?? n.payload?.preview ?? n.type}
+          {describe?.(n) ?? n.payload?.headline ?? n.payload?.preview ?? n.payload?.question ?? n.type}
         </div>
       </div>
     </div>

@@ -459,8 +459,8 @@ function EditionPicker({ ft }) {
   );
 }
 
-export default function ClubhouseFrontpage({ circleId, circleName, isOwner }) {
-  const ft = useClubhouseFrontpage(circleId, { withArchive: true });
+export default function ClubhouseFrontpage({ circleId, circleName, isOwner, date }) {
+  const ft = useClubhouseFrontpage(circleId, { withArchive: true, date });
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState('');
 
