@@ -3,7 +3,7 @@
 // not even with the form already open.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { answersFor, betCloses, makeBetLeague, makePaddock, raceIsAboutToStart, racePicksFor } from './football.js';
+import { answersFor, betCloses, makeBetLeague, makeMatchBet, makePaddock, matchBetResult, pointsIn, raceIsAboutToStart, racePicksFor, runFeed, stored } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -74,6 +74,23 @@ test('when the bet has closed, the admin sees who picked what', async () => {
   await ana.page.getByRole('button', { name: new RegExp(`${BET}.*PENDING`) }).click();
   await expect(ana.page.getByText('WHO PICKED WHAT · 1/2')).toBeVisible();
   expect(await answersFor('TEST_Ana', league.bet)).toEqual(['no']);
+});
+
+test('a bet on a match settles by itself once the match has ended', async () => {
+  const bet = await makeMatchBet(league.id, 'TEST_Ana', { TEST_Ana: 'home', TEST_Ben: 'draw' });
+  const before = { ana: await pointsIn(league.id, 'TEST_Ana'), ben: await pointsIn(league.id, 'TEST_Ben') };
+  const status = async () => (await stored('bet', 'bet_instances', 'id', bet)).status;
+
+  await matchBetResult({ status: 'live', home_score: 1, away_score: 0 });
+  await runFeed('resolve-bets');
+  expect(await status()).toBe('closed'); // the Reds lead, but it is not over
+
+  await matchBetResult({ status: 'finished', home_score: 1, away_score: 1 });
+  await runFeed('resolve-bets');
+  await runFeed('resolve-bets'); // a second run gives nothing twice
+  expect(await status()).toBe('resolved');
+  expect(await pointsIn(league.id, 'TEST_Ana')).toBe(before.ana);
+  expect(await pointsIn(league.id, 'TEST_Ben')).toBe(before.ben + 5);
 });
 
 test('nothing crashed, and only the late race pick was refused', () => {

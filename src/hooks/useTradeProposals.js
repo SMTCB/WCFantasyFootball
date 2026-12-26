@@ -1,6 +1,24 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 
+// What the database answers when a trade cannot go through.
+const REASONS = {
+  INSUFFICIENT_BUDGET: 'Not enough budget to offer that cash sweetener.',
+  PROPOSER_INSUFFICIENT_BUDGET: 'The other manager no longer has the money they offered.',
+  INSUFFICIENT_POINTS: 'Not enough points to offer as sweetener.',
+  PROPOSER_PLAYER_NOT_IN_SQUAD: 'That player is no longer in your squad.',
+  TARGET_PLAYER_NOT_IN_SQUAD: 'That player is no longer in the other squad.',
+  PROPOSER_PLAYER_NO_LONGER_IN_SQUAD: "The offered player is no longer in the other manager's squad.",
+  TARGET_PLAYER_NO_LONGER_IN_SQUAD: 'The requested player is no longer in your squad.',
+  POSITION_MISMATCH: 'Both players must be the same position (e.g. MID ↔ MID).',
+  ALREADY_IN_SQUAD: 'One of you already has the other player.',
+  WINDOW_CLOSED: 'Transfer window is closed. Wait for it to reopen.',
+  DRAFT_RUNNING: 'The draft is running. Try again when it is done.',
+  PROPOSAL_EXPIRED: 'This offer has expired.',
+  PROPOSAL_NOT_PENDING: 'This offer is no longer open.',
+};
+const refused = answer => new Error(REASONS[answer.error] ?? 'That did not work. Please try again.');
+
 const TRADE_FIELDS = `
   id, league_id, status, cash_sweetener, points_sweetener,
   created_at, expires_at, resolved_at,
@@ -101,7 +119,7 @@ export function useTradeProposals(leagueId, mySquadId) {
       p_points_sweetener:   pointsSweetener,
     });
     if (err) throw new Error(err.message);
-    if (data && !data.ok) throw new Error(data.error);
+    if (data && !data.ok) throw refused(data);
     await load();
   }, [leagueId, mySquadId, load]);
 
@@ -110,7 +128,7 @@ export function useTradeProposals(leagueId, mySquadId) {
       p_proposal_id: proposalId,
     });
     if (err) throw new Error(err.message);
-    if (data && !data.ok) throw new Error(data.error);
+    if (data && !data.ok) throw refused(data);
     await load();
   }, [load]);
 
@@ -119,7 +137,7 @@ export function useTradeProposals(leagueId, mySquadId) {
       p_proposal_id: proposalId,
     });
     if (err) throw new Error(err.message);
-    if (data && !data.ok) throw new Error(data.error);
+    if (data && !data.ok) throw refused(data);
     await load();
   }, [load]);
 
@@ -128,7 +146,7 @@ export function useTradeProposals(leagueId, mySquadId) {
       p_proposal_id: proposalId,
     });
     if (err) throw new Error(err.message);
-    if (data && !data.ok) throw new Error(data.error);
+    if (data && !data.ok) throw refused(data);
     await load();
   }, [load]);
 

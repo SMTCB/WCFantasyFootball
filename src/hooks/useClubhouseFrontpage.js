@@ -6,7 +6,8 @@ export const FT_EMOJIS = ['🔥', '💀', '😂', '👑', '😤'];
 
 // withArchive: also load the list of dates that have an edition (only the
 // Frontrow tab needs it; the Clubhouse home card just shows today's headline).
-export function useClubhouseFrontpage(circleId, { withArchive = false } = {}) {
+// date: the edition to start on, today's when left out.
+export function useClubhouseFrontpage(circleId, { withArchive = false, date = null } = {}) {
   const { user } = useAuth();
   const today = new Date().toISOString().split('T')[0];
   // null = live "today", so the page keeps following the date if left open.
@@ -50,12 +51,12 @@ export function useClubhouseFrontpage(circleId, { withArchive = false } = {}) {
     return () => { cancelled = true; };
   }, [withArchive, circleId, refreshTick]);
 
-  // Switching circles returns to today's edition.
-  useEffect(() => { setPickedDate(null); }, [circleId]);
-
   const selectDate = useCallback((d) => {
     setPickedDate(d && d !== new Date().toISOString().split('T')[0] ? d : null);
   }, []);
+
+  // Also when switching circles.
+  useEffect(() => { selectDate(date); }, [circleId, date, selectDate]);
 
   const refresh = useCallback(() => {
     setRefreshTick(t => t + 1);

@@ -354,6 +354,21 @@ test('the better team wins the duel and gets the five points', async () => {
   await expect(standings.nth(1)).toHaveText(/TEST_Ana0-0-10$/);
 });
 
+test('winning the round puts one trophy in the cabinet, and only for the winner', async () => {
+  for (const [p, n] of [[ben, 1], [ana, 0]]) {
+    await p.page.goto('/trophy');
+    await expect(p.page.getByText(n ? /^1 trophy ·/ : /^0 trophies ·/).filter({ visible: true })).toBeVisible();
+    await expect(p.page.getByText('Matchday Win').filter({ visible: true })).toHaveCount(n);
+  }
+});
+
+test('the recap tells the same totals as the table', async () => {
+  await ben.page.goto(`${league}?tab=recap`);
+  for (const [name, total] of [['TEST_Ben', 48], ['TEST_Cleo', 46], ['TEST_Ana', 33]]) {
+    await expect(ben.page.getByRole('button').filter({ hasText: name, visible: true }).filter({ hasText: new RegExp(`Total ${total} ·`, 'i') })).toBeVisible();
+  }
+});
+
 test('a correction that comes too late no longer changes the table', async () => {
   await report('EF', n => ({ 10: { ...full, saves: 4 }, 19: { ...full, goals: 5 }, 27: { minutes_played: 30, assists: 1 } })[n] ?? full);
   await openWeekTable(ana);

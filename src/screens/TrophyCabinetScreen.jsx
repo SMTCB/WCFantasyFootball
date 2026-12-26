@@ -135,7 +135,7 @@ export default function TrophyCabinetScreen() {
         </div>
         <div style={{ ...HEAD, fontSize: 'var(--fs-body)', marginBottom: 4 }}>{username}</div>
         <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text2)', marginBottom: 12 }}>
-          {myTrophies} trophies · {activeSports.length} sport{activeSports.length !== 1 ? 's' : ''}
+          {myTrophies} {myTrophies === 1 ? 'trophy' : 'trophies'} · {activeSports.length} sport{activeSports.length !== 1 ? 's' : ''}
           {activeCircle ? ` · ${activeCircle.name}` : ''}
         </div>
         <button

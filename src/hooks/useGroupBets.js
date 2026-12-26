@@ -42,9 +42,7 @@ export function useGroupBets(userId, circleId = null) {
     return () => supabase.removeChannel(channel);
   }, [userId, fetchBets]);
 
-  const openInvited = bets.filter(
-    b => b.status === 'open' && !b.is_participant,
-  );
+  const openInvited = bets.filter(b => b.can_take);
   const myOpenJoined = bets.filter(
     b => b.status === 'open' && b.is_participant,
   );

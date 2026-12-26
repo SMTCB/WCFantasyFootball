@@ -158,10 +158,10 @@ export default function TradeBuilderSheet({
           </div>
           <div className="flex items-center gap-4">
             <span className="text-[length:var(--fs-micro)] text-[var(--mute)]">€0M</span>
-            <input type="range" aria-label="Cash sweetener" min="-10" max="10" step="0.5" value={cash} onChange={e => setCash(parseFloat(e.target.value))} className="flex-1 accent-cyan" />
+            <input type="range" aria-label="Cash sweetener" min="0" max="10" step="0.5" value={cash} onChange={e => setCash(parseFloat(e.target.value))} className="flex-1 accent-cyan" />
             <span className="text-[length:var(--fs-micro)] text-[var(--mute)]">€10M</span>
           </div>
-          <p className="text-[length:var(--fs-micro)] text-[var(--mute)] italic text-center">Shift budget caps to balance unequal player values.</p>
+          <p className="text-[length:var(--fs-micro)] text-[var(--mute)] italic text-center">Taken from your budget and given to the other manager.</p>
         </div>
 
         <div className="space-y-4 pt-6 border-t border-[var(--rule)]">

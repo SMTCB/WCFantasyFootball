@@ -59,6 +59,8 @@ export function useTransferWindow(leagueId) {
         // market is closed for a pending draft; opensAt is then the draft
         // time (auto) or the kickoff − 8h fallback (manual).
         draftMode:          data.draft_mode           ?? null,
+        // Trades stay possible while a wishlist draft is planned, although the market is closed.
+        tradesAllowed:      data.status === 'open' || data.trades_allowed === true,
       };
       _cache.set(leagueId, { data: next, fetchedAt: Date.now() });
       setState(next);
