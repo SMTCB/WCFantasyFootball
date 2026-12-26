@@ -1,8 +1,9 @@
 // Who can see and change what. Ana and Ben share a Clubhouse, Cleo is not in it. Everyone talks to the
 // server directly with their own account, past the app's own screens: this is what stops a curious or a
 // dishonest person, not a missing button.
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
-import { requireSettings } from '../live/people.js';
+import { openBrowserFor, requireSettings, signIn } from '../live/people.js';
 import { makePrivateClubhouse, signedIn, stored } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
@@ -71,4 +72,22 @@ test('someone removed from a Clubhouse can no longer read it', async () => {
   expect(data?.error).toBeUndefined();
   expect(await count(ben, 'clubhouse_messages', 'channel_id', club.channel)).toBe(0);
   expect(await count(ben, 'p2p_bets', 'circle_id', club.id)).toBe(0);
+});
+
+test('I can download my data, and it holds mine only', async ({ browser }, info) => {
+  const { page, problems, context } = Object.assign(ana, await openBrowserFor(browser, 'TEST_Ana', { baseURL: info.project.use.baseURL }));
+  await signIn(ana);
+  await page.goto('/settings');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my data' }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^forza-fantasy-my-data-\d{4}-\d\d-\d\d\.json$/);
+  const data = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(data.identity.username).toBe('TEST_Ana');
+  expect(data.account.email).toContain('@');
+  expect(data.squads.map(t => t.id)).toContain(club.team(ana));
+  expect(data.circle_members.map(m => m.circle_id)).toContain(club.id);
+  expect(data.clubhouse_messages.map(m => m.content)).toContain('TEST_secret');
+  expect(data.coin_wallets).toHaveLength(1);
+  expect(Object.values(data).filter(Array.isArray).flat().filter(row => row.user_id && row.user_id !== ana.id)).toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
 });
