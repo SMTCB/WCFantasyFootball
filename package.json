@@ -23,7 +23,7 @@
     "test:league": "node scripts/test-league.mjs",
     "report:engagement": "node scripts/engagement-report.mjs",
     "update:checksums": "node scripts/update-function-checksums.js",
-    "test:unit": "node --test --test-concurrency=1 tests/unit/*.test.js",
+    "test:unit": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/lib/node-reporter.mjs --test-reporter-destination=stdout tests/unit/*.test.js",
     "test:unit:watch": "node --test --watch --test-concurrency=1 tests/unit/*.test.js",
     "test:components": "vitest run"
   },

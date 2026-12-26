@@ -44,6 +44,51 @@ jobs:
           echo "merged files $merged, tested files $tested, passed runs $passed"
           if [ "$merged" = "$tested" ] && [ "$passed" -gt 0 ]; then echo "repeat=true" >> "$GITHUB_OUTPUT"; fi
 
+  # ── Does the blueprint still match the code and the tests? ──────────────────
+  # Fails when code or a test belongs to no feature, a promise names a test that is
+  # gone, or the generated pages are out of date. Then says on the pull request what
+  # the change touches. See docs/testing/TESTING_STRATEGY.md.
+  blueprint:
+    name: Blueprint
+    needs: once
+    if: needs.once.outputs.repeat != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # to compare with the branch it goes into
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check the blueprint
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          result=0
+          node scripts/generate-code-map.mjs --check || result=1
+          node scripts/generate-blueprint.mjs --check --impact "$BASE" || result=1
+          if [ -f impact.md ]; then cat impact.md >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $result
+
+      # One comment, rewritten on each push. A failure to comment never fails the check.
+      - name: Say what the change touches
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+          COMMENT: repos/${{ github.repository }}/issues/comments
+        run: |
+          [ -f impact.md ] || exit 0
+          { echo '<!-- blueprint -->'; cat impact.md; } > comment.md
+          id=$(gh api "$ISSUE?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- blueprint -->")))][0].id // empty') || id=
+          if [ -n "$id" ]; then gh api -X PATCH "$COMMENT/$id" -F body=@comment.md --silent; else gh api "$ISSUE" -F body=@comment.md --silent; fi \
+            || echo "::warning::Could not comment on the pull request. The report is in the summary of this run."
+
   # ── 1. Security ────────────────────────────────────────────────────────────
   security:
     name: Security

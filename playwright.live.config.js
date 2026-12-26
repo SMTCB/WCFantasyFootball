@@ -11,7 +11,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   forbidOnly: true,
-  reporter: 'list',
+  reporter: [['list'], ['./scripts/lib/reporter.mjs']],
   outputDir: 'live-results',
   use: {
     baseURL: process.env.LIVE_URL,

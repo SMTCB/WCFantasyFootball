@@ -55,6 +55,7 @@
       "db": ["_lineup_play_total", "get_score_discrepancies", "update_scoring_rules_updated_at"],
       "tables": ["scoring_rules", "fantasy_points", "player_match_points", "round_freeze_locks", "round_backups", "matchday_scores"],
       "jobs": ["calculate-scores-*", "reconcile-scores-daily"],
+      "tests": ["scoring-logic", "round"],
       "promises": [
         {"text": "Goals, assists, clean sheets, saves and cards give the points in the rules, by position.", "tests": ["round: after the last match", "scoring-logic: scores a DEF clean sheet", "scoring-logic: applies cards, own goals"]},
         {"text": "The captain's points count twice.", "tests": ["round: after the last match", "scoring-logic: baseline: captain"]},
@@ -98,6 +99,7 @@
       "db": ["get_active_matchday_id"],
       "tables": ["match_events", "player_match_stats"],
       "jobs": ["ingest-match-events-live", "flip-fixtures-live"],
+      "tests": ["scoring", "platform: shows Live heading"],
       "promises": [
         {"text": "A goal by one of my players shows in my points when I look again.", "tests": ["round: a goal by the captain"]},
         {"text": "The Live screen shows matches being played, with score and minute.", "tests": []},
@@ -128,6 +130,7 @@
       "db": ["set_lineup", "set_captain", "sanitize_starting_xi", "lock_lineups_for_fixture", "guard_squad_protected_columns", "snapshot_squads_for_matchday", "trg_fn_snapshot_squads_on_kickoff", "sync_squad_matchdays", "get_snapshot_bench", "_log_squad_event", "preserve_manual_matchday_id"],
       "tables": ["squads", "squad_matchday_snapshots", "squad_events", "player_availability_flags", "projection_snapshots"],
       "jobs": ["sync-squad-matchdays"],
+      "tests": ["lineup", "formations", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
       "promises": [
         {"text": "My captain choice is saved.", "tests": ["round: they pick a captain"]},
         {"text": "The armband moves only when my choice is really saved.", "tests": [], "issue": "CAPTAIN-SAVE-1"},
@@ -164,6 +167,7 @@
       "db": ["execute_transfer_atomic", "enforce_position_limit", "enforce_transfer_window", "get_transfer_window_status", "get_active_transfer_window", "get_club_cap", "get_league_market_events"],
       "tables": ["transfers", "transfer_windows", "club_cap_rules"],
       "jobs": ["auto-open-transfer-window"],
+      "tests": ["transfer", "marketSort", "platform: replace ", "platform: a full club", "platform: a failed transfer", "platform: a closed transfer", "platform: desktop — Replace", "platform: desktop — Market button", "platform: non-draft league", "platform: /market", "platform: renders the player list", "platform: position filter", "platform: Done closes", "platform: the league Market tab", "platform: ${name} — the price range", "platform: ${name} — \"Only players", "platform: the basket", "draft-allocation-e2e: process-transfer", "draft-allocation-e2e: market screen", "autofill-draft-classic: 1."],
       "promises": [
         {"text": "My first fifteen players are free of transfer costs and stay after a reload.", "tests": ["season: Ben signs his first fifteen", "round: Ana and Ben sign in and build a team"]},
         {"text": "I can swap one player for another.", "tests": ["season: Ben swaps one player", "platform: replace one player, then confirm"]},
@@ -203,6 +207,7 @@
       "db": ["activate_chip", "set_joker", "clear_joker", "get_my_chips", "_chip_enabled", "_chips_open_round", "guard_daily_joker_deadline", "guard_daily_joker_external_player"],
       "tables": ["chips_used", "daily_jokers"],
       "jobs": [],
+      "tests": ["ChipsRow", "platform: the Joker"],
       "promises": [
         {"text": "Triple Captain makes the captain count three times.", "tests": ["scoring-logic: Triple Captain: captain"]},
         {"text": "Max Cap doubles whoever turns out to be the best scorer.", "tests": ["scoring-logic: Max Cap ignores"]},
@@ -235,6 +240,7 @@
       "db": ["*wishlist*", "check_draft_submission_deadline", "claim_draft_player", "create_late_joiner_allocation", "apply_relaxation_state", "calculate_relaxation_state", "prevent_relaxation_disable_after_shared_ownership"],
       "tables": ["draft_allocations", "draft_submissions", "wishlist_draft_*"],
       "jobs": ["run-draft-lottery", "run-reverse-standings-draft", "run-wishlist-draft"],
+      "tests": ["snakeDraft", "wishlistDraft", "draft-list", "draft-mode-complete", "draft-allocation-e2e", "autofill-draft-classic", "platform: draft league in its wishlist"],
       "promises": [
         {"text": "I can rank as many players as the league allows, whatever their position or price.", "tests": ["draft-allocation-e2e: draft screen loads with 30-slot", "draft-list: draft list: no position caps"]},
         {"text": "My list is saved while I build it.", "tests": []},
@@ -271,6 +277,7 @@
       "db": ["*trade_proposal", "*auction*", "place_bid", "sell_now"],
       "tables": ["trade_listings", "trade_proposals", "auction_bids", "auction_listings"],
       "jobs": ["resolve-expired-auctions"],
+      "tests": ["auction"],
       "promises": [
         {"text": "An accepted trade swaps both players at once.", "tests": []},
         {"text": "Only players in the same position can be traded.", "tests": []},
@@ -301,6 +308,7 @@
       "db": ["create_league", "join_league_by_code", "is_league_member", "aggregate_league_member_points", "recompute_league_ranks", "tg_recompute_ranks", "trigger_update_league_member_points", "get_league_stats", "get_live_league_table", "sync_league_mode", "_debit_entry_fee"],
       "tables": ["leagues", "league_members", "league_config"],
       "jobs": [],
+      "tests": ["newCompetition", "season", "platform: shows League heading"],
       "promises": [
         {"text": "I can create a league and invite people.", "tests": ["season: Ana makes a league"]},
         {"text": "A friend can find the league and join it.", "tests": ["season: Ben finds the league"]},
@@ -339,6 +347,7 @@
       "db": ["*h2h*", "*cup*", "submit_knockout_keeps"],
       "tables": ["h2h_records", "h2h_schedule", "cup_active_clubs", "knockout_keep_submissions", "top_scorer_predictions"],
       "jobs": ["sync-cup-eliminations"],
+      "tests": ["cup-elimination"],
       "promises": [
         {"text": "Every manager meets every other manager in turn.", "tests": []},
         {"text": "The better round total wins the duel and gets the duel points.", "tests": []},
@@ -369,6 +378,7 @@
       "db": ["submit_bet", "resolve_bet", "void_bet", "notify_league_on_bet_creation"],
       "tables": ["bet_instances", "bet_submissions", "bet_templates"],
       "jobs": ["auto-close-bets", "resolve-finished-bets"],
+      "tests": ["bet", "bet-rewards", "bet-lifecycle"],
       "promises": [
         {"text": "Only the league admin can create a bet.", "tests": ["bet-lifecycle: 1.1 non-commissioner"]},
         {"text": "A right answer gets the points promised.", "tests": ["bet-lifecycle: 1.2 commissioner creates", "bet: updates league_members.total_points"]},
@@ -400,6 +410,7 @@
       "db": ["*paddock*"],
       "tables": ["f1_*", "paddocks", "paddock_members", "circle_paddocks"],
       "jobs": ["sync-f1-race-results"],
+      "tests": ["f1-openf1-logic", "f1-scoring-logic", "f1-screens"],
       "promises": [
         {"text": "My race picks are saved.", "tests": ["f1-screens: 2.1 submit picks"]},
         {"text": "A friend can join my Paddock with a code.", "tests": ["f1-screens: 3.1 USER_B joins"]},
@@ -433,6 +444,7 @@
       "db": ["*tennis*", "*atp_finals*", "*player_box*", "admin_complete_tournament", "admin_enter_round_results", "admin_open_qf_window", "admin_open_tournament", "admin_seed_tournament_players", "admin_set_champion", "admin_start_tournament", "issue_season_ace_cards"],
       "tables": ["tennis_*", "player_boxes", "player_box_members", "circle_player_boxes"],
       "jobs": ["sync-tennis-results", "tennis-stale-tournament-sweep"],
+      "tests": ["tennis-scoring-logic", "tennis-screens"],
       "promises": [
         {"text": "My seven players are saved.", "tests": ["tennis-screens: 2.1 submit a 7-slot roster"]},
         {"text": "I can name a captain when the captain window opens.", "tests": ["tennis-screens: 3.1 pick QF"]},
@@ -471,6 +483,7 @@
       "db": ["*circle*", "*clubhouse*", "*competition*", "get_owner_linkable_leagues", "trg_room_member_joined", "post_member_activity_message"],
       "tables": ["circles", "circle_members", "circle_leagues", "competition_admins"],
       "jobs": [],
+      "tests": ["admin", "ClubhouseLobby", "platform: shows Clubhouse heading", "platform: shows create or join", "platform: shows settings or community"],
       "promises": [
         {"text": "I can create a Clubhouse.", "tests": ["ClubhouseLobby: creates a Clubhouse"]},
         {"text": "A friend can join with an invite code.", "tests": ["ClubhouseLobby: upper-cases the invite code"]},
@@ -507,6 +520,7 @@
       "db": ["*chat*", "get_unread_mentions", "mark_mention_read", "notify_on_direct_message", "trg_room_reaction_notice", "post_bet_activity_message", "trg_room_bet_taken"],
       "tables": ["clubhouse_channels", "clubhouse_messages", "clubhouse_reactions", "chat_messages", "direct_messages", "league_chat_read_status"],
       "jobs": [],
+      "tests": ["clubhouseChat", "platform: ${name} — composer"],
       "promises": [
         {"text": "A message reaches others without reloading.", "tests": ["season: a message in the Room"]},
         {"text": "Each message shows once.", "tests": ["clubhouseChat: shows a message once"]},
@@ -535,6 +549,7 @@
       "db": ["*p2p*", "*challenges", "*bet_invite*", "get_clubhouse_bets", "declare_*", "confirm_freeform_result", "dispute_*", "arbitrate_*", "settle_*", "auto_close_expired_bets", "auto_void_*", "finalize_declared_bets", "submit_bet_answer"],
       "tables": ["p2p_*"],
       "jobs": ["auto-close-expired-p2p-bets", "auto-void-*", "expire-p2p-challenges", "finalize-declared-p2p-bets", "resolve-p2p-challenges"],
+      "tests": ["p2p-challenges", "p2p-challenge-lifecycle", "challenge-screen"],
       "promises": [
         {"text": "I can offer a bet, a friend can take it, and the winner is paid.", "tests": ["season: a bet is offered", "p2p-challenges: confirm: non-proposer confirms"]},
         {"text": "A tie gives both people their coins back.", "tests": ["p2p-challenges: tie: both stakes", "p2p-challenge-lifecycle: 4.1 create"]},
@@ -573,6 +588,7 @@
       "db": ["credit_coins", "debit_coins_to_escrow", "release_escrow", "admin_grant_coins", "get_my_wallet", "get_coin_economy_stats", "guard_coin_columns", "_create_user_wallet"],
       "tables": ["coin_wallets", "coin_transactions", "coin_packs"],
       "jobs": [],
+      "tests": ["coins", "wallet-screen"],
       "promises": [
         {"text": "A new person starts with 500 coins.", "tests": []},
         {"text": "I cannot stake more than I have.", "tests": ["coins: debit_coins_to_escrow rejects"]},
@@ -631,6 +647,7 @@
       "db": ["award_trophy"],
       "tables": ["trophy_ledger"],
       "jobs": ["award-season-trophies"],
+      "tests": ["trophy-cabinet-screen"],
       "promises": [
         {"text": "The round winner gets a trophy.", "tests": []},
         {"text": "The winner of a race gets a trophy.", "tests": ["f1-screens: 4.1 save round-2"]},
@@ -682,6 +699,7 @@
       "db": ["handle_new_user", "delete_user_data", "export_user_data"],
       "tables": ["users"],
       "jobs": [],
+      "tests": ["erase-account", "delete-user-data", "auth-screen", "authFlag", "settings-screen", "season: someone who", "season: a wrong password", "season: two people sign in"],
       "promises": [
         {"text": "I can sign in with my email and password.", "tests": ["season: two people sign in", "round: Ana and Ben sign in"]},
         {"text": "A wrong password is refused.", "tests": ["season: a wrong password"]},
@@ -770,6 +788,7 @@
       "db": ["cron_sync_active_tournaments", "derive_fixture_round_number", "load_wc_teams", "sync_wc_players", "trigger_wc2026_sync"],
       "tables": ["tournaments", "fixtures", "matchday_deadlines", "teams", "players", "player_status", "club_logos"],
       "jobs": ["sync-active-tournaments-*", "sync-ucl-fixtures-30m"],
+      "tests": ["sync-filters"],
       "promises": [
         {"text": "New matches and changed kick-off times arrive by themselves.", "tests": []},
         {"text": "The round deadline is the first kick-off of the round.", "tests": []},
@@ -825,6 +844,7 @@
       "db": ["get_cron_failure_streaks", "report_client_error", "clean_up_my_test_run"],
       "tables": ["client_errors", "edge_function_errors", "error_logs", "product_events"],
       "jobs": ["check-cron-health", "prune-*"],
+      "tests": ["clean-up-test-run", "analytics"],
       "promises": [
         {"text": "Test leagues are removed after a test, and nothing real is touched.", "tests": ["clean-up-test-run: removes her own", "clean-up-test-run: leaves leagues with any other"]},
         {"text": "A visit is counted once per person per day.", "tests": ["analytics: records one open"]},
@@ -849,6 +869,7 @@
       "db": [],
       "tables": [],
       "jobs": [],
+      "tests": ["platform", "ConfirmDialog", "autofill-draft-classic: 4."],
       "promises": [
         {"text": "Every screen opens without an error.", "tests": ["platform: ${route} opens", "f1-screens: 1.x", "tennis-screens: 1.x"]},
         {"text": "Nothing sticks out sideways on a phone.", "tests": ["platform: mobile — no horizontal overflow"]},
