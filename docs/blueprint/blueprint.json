@@ -237,21 +237,24 @@
       "ifBreaks": "A whole league starts with wrong or missing teams, and it is hard to undo.",
       "code": ["screens/DraftScreen", "screens/DraftRecoveryScreen", "screens/WishlistDraftScreen", "components/WishlistDraftBanner", "components/WishlistInfoModal", "components/GazetteDraftReport", "components/RelaxationBanner", "hooks/useWishlistDraft", "hooks/useRelaxationState", "lib/wishlistDraft"],
       "programs": ["run-draft-lottery", "run-reverse-standings-draft", "run-wishlist-draft", "calculate-relaxation"],
-      "db": ["*wishlist*", "check_draft_submission_deadline", "claim_draft_player", "create_late_joiner_allocation", "apply_relaxation_state", "calculate_relaxation_state", "prevent_relaxation_disable_after_shared_ownership"],
+      "db": ["*wishlist*", "who_sent_draft_lists", "check_draft_submission_deadline", "claim_draft_player", "create_late_joiner_allocation", "apply_relaxation_state", "calculate_relaxation_state", "prevent_relaxation_disable_after_shared_ownership"],
       "tables": ["draft_allocations", "draft_submissions", "wishlist_draft_*"],
       "jobs": ["run-draft-lottery", "run-reverse-standings-draft", "run-wishlist-draft"],
-      "tests": ["snakeDraft", "wishlistDraft", "draft-list", "draft-mode-complete", "draft-allocation-e2e", "autofill-draft-classic", "platform: draft league in its wishlist"],
+      "tests": ["draft", "private-lists: a ${what}", "private-lists: members can see", "private-lists: I can still save", "snakeDraft", "wishlistDraft", "draft-list", "draft-mode-complete", "draft-allocation-e2e", "autofill-draft-classic", "platform: draft league in its wishlist"],
       "promises": [
         {"text": "I can rank as many players as the league allows, whatever their position or price.", "tests": ["draft-allocation-e2e: draft screen loads with 30-slot", "draft-list: draft list: no position caps"]},
-        {"text": "My list is saved while I build it.", "tests": []},
+        {"text": "My list is saved while I build it.", "tests": ["draft: a draft list is saved"]},
+        {"text": "I am told when my list could not be saved.", "tests": [], "issue": "DRAFT-SAVE-1"},
         {"text": "After the draft no player belongs to two managers.", "tests": ["draft-allocation-e2e: overlap players are awarded", "autofill-draft-classic: 2.5 Allocations"]},
         {"text": "Nobody gets more than 15 players, breaks position limits or goes over budget.", "tests": ["draft-allocation-e2e: allocation assigns", "snakeDraft: skips a target the user cannot afford"]},
         {"text": "Picking order turns around each round, so it is fair.", "tests": ["snakeDraft: alternates pick direction"]},
         {"text": "The new players show in my squad.", "tests": ["draft-allocation-e2e: squads table is updated"]},
         {"text": "Between rounds, a wishlist run gives each released player to one manager only.", "tests": ["snakeDraft: grants a released player", "wishlistDraft: claims a scheduled window"]},
-        {"text": "Other managers cannot see my list before the draft runs.", "tests": []}
+        {"text": "Other managers cannot see my list before the draft runs.", "tests": ["draft: the league admin sees that Ben sent", "private-lists: a ${what} is only mine"]},
+        {"text": "The league admin sees who has sent a list, but not what is on it.", "tests": ["draft: the league admin sees that Ben sent", "private-lists: members can see who sent"]}
       ],
       "rules": [
+        {"text": "Lists are private until the draft has used them. Then everyone in the league can read them.", "where": ["draft_submissions", "wishlist_draft_submissions", "who_sent_draft_lists"]},
         {"text": "Draft list: 45 ranked players, unless the league sets another number.", "where": ["leagues", "run-draft-lottery"]},
         {"text": "The starting order is random, then turns around every round (1-2-3-3-2-1).", "where": ["run-draft-lottery"]},
         {"text": "Between rounds: up to 10 wanted players and up to 5 released, unless the league changes it.", "where": ["submit_wishlist_draft"]},
@@ -410,12 +413,13 @@
       "db": ["*paddock*"],
       "tables": ["f1_*", "paddocks", "paddock_members", "circle_paddocks"],
       "jobs": ["sync-f1-race-results"],
-      "tests": ["f1-openf1-logic", "f1-scoring-logic", "f1-screens"],
+      "tests": ["private-lists: race picks", "private-lists: season bets", "f1-openf1-logic", "f1-scoring-logic", "f1-screens"],
       "promises": [
         {"text": "My race picks are saved.", "tests": ["f1-screens: 2.1 submit picks"]},
         {"text": "A friend can join my Paddock with a code.", "tests": ["f1-screens: 3.1 USER_B joins"]},
         {"text": "Picks score the points in the rules.", "tests": ["f1-screens: 4.1 save round-2", "f1-scoring-logic: awards exact points", "f1-scoring-logic: applies across all five"]},
         {"text": "Picks cannot be changed after the deadline.", "tests": [], "issue": "F1-LOCK-1"},
+        {"text": "Others see my race picks only when picks close, and my season bets only once they are locked.", "tests": ["private-lists: race picks open to others", "private-lists: season bets open"]},
         {"text": "The podium is filled in by itself after a race.", "tests": ["f1-openf1-logic: finds the race by date"]},
         {"text": "Season bets are scored at the end of the season.", "tests": [], "issue": "F1-YEAR-1"},
         {"text": "The game keeps working when a new season starts.", "tests": [], "issue": "F1-SEASON-1"}
