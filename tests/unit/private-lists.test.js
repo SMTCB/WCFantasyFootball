@@ -7,20 +7,13 @@
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { getClient, closeClient, beginTx, rollbackTx, query, queryOne } from './helpers.js';
+import { getClient, closeClient, beginTx, rollbackTx, query, queryOne, as } from './helpers.js';
 
 const MIGRATION = readFileSync('supabase/migrations/329_private_lists_and_picks.sql', 'utf8');
 const LEAGUE = 'bbbbbbbb-0000-4000-b000-000000000001'; // seed.sql
 const [ANA, BEN, OUTSIDER] = ['a1', 'b1', 'c1'].map(end => `99999999-0000-4000-9000-0000000000${end}`);
 const SEASON = 2099;
 
-/** Runs a query as someone, or as a visitor when nobody is given, then becomes the owner again. */
-async function as(person, sql, params) {
-  await query(`SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`,
-    [person ?? '', JSON.stringify(person ? { sub: person, role: 'authenticated' } : { role: 'anon' })]);
-  await query(`SET LOCAL ROLE ${person ? 'authenticated' : 'anon'}`);
-  try { return await query(sql, params); } finally { await query('RESET ROLE'); }
-}
 const owners = async (person, table) => (await as(person, `SELECT user_id FROM ${table} ORDER BY user_id`)).map(r => r.user_id);
 
 describe('private until the draft or the race', () => {
