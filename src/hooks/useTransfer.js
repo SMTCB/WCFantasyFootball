@@ -2,6 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase, FUNCTIONS_BASE } from '../lib/supabase';
 import { useAuth } from './useAuth';
 
+// One transfer asks the database about 15 things in a row, so the function runs next to it.
+// Left alone it runs near the person, which from America meant 4 to 12 seconds each.
+const DATABASE_REGION = 'eu-central-1';
+
 async function invokeTransfer(body) {
   if (!FUNCTIONS_BASE) return { ok: false, error: 'Supabase not configured' };
   let session = null;
@@ -16,7 +20,7 @@ async function invokeTransfer(body) {
   // Without a timeout a stalled request leaves the buy button doing nothing forever.
   let res;
   try {
-    res = await fetch(`${FUNCTIONS_BASE}/process-transfer`, {
+    res = await fetch(`${FUNCTIONS_BASE}/process-transfer?forceFunctionRegion=${DATABASE_REGION}`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
       body:    JSON.stringify(body),

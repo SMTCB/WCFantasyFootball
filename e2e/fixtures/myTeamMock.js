@@ -86,7 +86,7 @@ export async function mockMyTeam(page, opts = {}) {
   const calls = [];
   const TABLE = tables(opts);
   const RPC = rpcs(opts);
-  await page.route('**/functions/v1/process-transfer', async route => {
+  await page.route('**/functions/v1/process-transfer?*', async route => {
     const body = route.request().postDataJSON();
     calls.push({ name: 'process-transfer', args: body });
     if (opts.failTransfer?.(body)) {
