@@ -280,7 +280,8 @@ npm run dev              # Dev server (http://localhost:5173)
 npm run build            # Production build → dist/
 npm run lint             # ESLint (CI-enforced)
 npm run test:e2e:local -- screens    # every screen, 138 checks, throwaway local database (needs Docker)
-npm run test:e2e:local -- journeys   # the other specs, same kind of database. Both run in CI on every PR
+npm run test:e2e:local -- journeys   # the other specs, same kind of database
+npm run test:e2e:local -- season     # a whole round with real sign-in and points. All three run in CI on every PR
 npm run build && npx cap sync   # Build + sync to native projects
 npx cap open ios         # Open Xcode
 npx cap open android     # Open Android Studio
@@ -384,7 +385,7 @@ iOS deployment target: 15.0 · Android minSdk: 26 (Android 8.0) · targetSdk: 36
 ### DevOps & CI/CD
 - **Hosting**: Vercel (auto-deploys from `main` branch, ~30s deployment)
 - **CI Pipeline**: GitHub Actions (lint → build → E2E test)
-- **Testing**: Playwright. On every PR against a throwaway Supabase (`screens` and `journeys`); after every deployment the live battery plays a small season on the real site ([LIVE_BATTERY.md](docs/testing/LIVE_BATTERY.md))
+- **Testing**: Playwright. On every PR against a throwaway Supabase (`screens`, `journeys` and `season`); after every deployment the live battery plays a small season on the real site ([LIVE_BATTERY.md](docs/testing/LIVE_BATTERY.md))
 - **Git Workflow**: Feature branches (`claude/*`) → PR → merge → delete → main stays stable
 
 ### Vercel CLI Access (set up 2026-06-01)
@@ -529,7 +530,7 @@ grep -n "^import" src/screens/LeagueScreen.jsx
 
 `supabase.channel(name)` returns the already-subscribed channel when the name is reused, and adding `.on()` to it throws. A hook that opens a channel must put a per-mount random suffix in the name (`${name}:${Math.random().toString(36).slice(2)}`), because two components often call the same hook at once. A fixed name crashed every Clubhouse on 2026-11-14 (PR #1169).
 
-- **E2E**: the two `E2E Tests` jobs must stay green on every PR. Never point `platform.spec.js` or the other specs at production. A new test must fail when the feature is broken: break it on purpose once before merging
+- **E2E**: the `E2E Tests` jobs must stay green on every PR. Never point `platform.spec.js` or the other specs at production. A new test must fail when the feature is broken: break it on purpose once before merging
 - **Mobile-first**: All UI tested at 375px viewport minimum (use DevTools device emulation)
 - **RLS**: Never bypass Supabase Row Level Security — always filter by `auth.uid()`
 - **Secrets**: Never commit `.env.local` or credentials — use `.env.example` as template

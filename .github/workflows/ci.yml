@@ -340,7 +340,7 @@ jobs:
   # ── 6. End-to-end tests ────────────────────────────────────────────────────
   # scripts/e2e-local.mjs starts a throwaway Supabase (database, sign-in, live
   # updates, Edge Functions), fills it from supabase/schema.sql and seed.sql,
-  # builds the app against it and runs Playwright. The two halves run side by
+  # builds the app against it and runs Playwright. The parts run side by
   # side on a copy each. Nothing here touches production.
   # See docs/testing/TESTING_STRATEGY.md.
   e2e:
@@ -352,7 +352,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [screens, journeys]
+        part: [screens, journeys, season]
     steps:
       - uses: actions/checkout@v4
 

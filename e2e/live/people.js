@@ -10,7 +10,7 @@ const EMAILS = { TEST_Ana: 'test_ana@clubhouse.test', TEST_Ben: 'test_ben@clubho
 
 export function requireSettings() {
   for (const name of ['LIVE_URL', 'TEST_PEOPLE_PASSWORD']) {
-    if (!process.env[name]) throw new Error(`${name} is not set. The live battery needs it, see docs/testing/LIVE_BATTERY.md`);
+    if (!process.env[name]) throw new Error(`${name} is not set. See docs/testing/LIVE_BATTERY.md (live site) or run npm run test:e2e:local -- season`);
   }
 }
 
@@ -63,7 +63,9 @@ export async function typeLogin(person, password) {
 export async function signIn(person) {
   await openSite(person);
   await typeLogin(person, process.env.TEST_PEOPLE_PASSWORD);
-  await person.page.getByText('Skip intro').click();
+  const skip = person.page.getByText('Skip intro');
+  await skip.click();
+  await expect(skip).toHaveCount(0); // the choice is saved when the intro has faded out
   await expect(person.page.getByRole('link', { name: 'Home' }).first()).toBeVisible();
 }
 

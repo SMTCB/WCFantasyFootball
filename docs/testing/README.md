@@ -24,6 +24,7 @@ Archived on 2026-11-22, kept as history: the June 2026 manual playbook and its s
 | `tests/components/` | Vitest, jsdom, React Testing Library | `npm run test:components` | React components and front-end helpers, no database. Config: `vitest.config.js` |
 | `tests/unit/` | `node --test` | `npm run test:unit` | SQL functions and pure scoring/draft logic against a throwaway Postgres. Setup: `tests/unit/README.md` |
 | `e2e/platform.spec.js` | Playwright against a local Supabase | `npm run test:e2e:local -- screens` | Every screen opens in demo mode and is not empty, desktop (1440×900) and phone (375×812). 69 tests × 2 = 138 |
+| `e2e/season/` | Playwright with real sign-in against a local Supabase | `npm run test:e2e:local -- season` | A whole round: teams, captain, kick-off, live points, settlement by the real `calculate-scores`. Totals are worked out by hand in the spec |
 | `e2e/*.spec.js` (the rest) | Playwright against a local Supabase | `npm run test:e2e:local -- journeys` | Sign-in, RLS, multi-user and Edge Function flows on seeded data |
 | `e2e/live/` | Playwright on the real site | runs by itself after each deployment | A small season with real logins, see [LIVE_BATTERY.md](LIVE_BATTERY.md) |
 | `scripts/rehearse-schema.sh` | psql | `bash scripts/rehearse-schema.sh <migration.sql>` | Does a new migration apply on top of production's schema |
@@ -46,7 +47,6 @@ Archived on 2026-11-22, kept as history: the June 2026 manual playbook and its s
 | `erase-account.spec.js` | Account erasure against local Supabase Auth, `TEST_` users only |
 | `f1-screens.spec.js` | F1 screens, race pick, Paddock join, `score-f1-race` |
 | `p2p-challenge-lifecycle.spec.js` | Coin bet between two members: create, accept, declare, confirm |
-| `scoring-pipeline.spec.js` | Seeded match events give the hand-worked points |
 | `scoring.spec.js` | Live Centre structure |
 | `settings-screen.spec.js` | Settings screen smoke |
 | `tennis-screens.spec.js` | Tennis screens, roster, QF captain, Player's Box join, `score-tennis-tournament` |

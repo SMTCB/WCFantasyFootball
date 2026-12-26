@@ -737,6 +737,9 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
     } finally { setSaving(false); setSelectedPlayer(null); }
   };
 
+  // "426-r2" means nothing to a player. Not roundLabel() from lib/chips: ChipsPanel imports that (TDZ rule).
+  const matchdayLabel = (squadData?.matchdayId ?? '').replace(/^.*-r(\d+)$/, 'Round $1');
+
   // No leagues — render full UI chrome with a "join league" prompt in the body.
   // The header + tab strip must always be visible so E2E smoke tests (My Squad
   // heading, Budget label, CHIPS tab) pass even when the demo user has no leagues.
@@ -1581,7 +1584,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
                   onPlayerClick={handlePitchTap}
                   pendingMarks={pendingMarks}
                   selectedPlayerId={selectedPlayer?.id}
-                  matchdayLabel={squadData.matchdayId ? `GW · ${squadData.matchdayId}` : ''}
+                  matchdayLabel={matchdayLabel}
                   ClubCrest={ClubCrest}
                 />
               </div>
@@ -1959,7 +1962,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
                   onPlayerClick={handlePitchTap}
                   pendingMarks={pendingMarks}
                   selectedPlayerId={selectedPlayer?.id}
-                  matchdayLabel={squadData.matchdayId ? `GW · ${squadData.matchdayId}` : ''}
+                  matchdayLabel={matchdayLabel}
                 />
               </div>
               {/* Bench strip — single row of HybridToken-style pills */}

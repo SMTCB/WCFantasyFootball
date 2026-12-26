@@ -1,0 +1,84 @@
+/* global process */
+// The part of the world the app does not make itself: the calendar and what happens in the matches.
+// In production a feed writes these rows. Here the test does, with a key that only exists on the
+// throwaway database, and then calls the real scoring function the way the feed does.
+import { createClient } from '@supabase/supabase-js';
+
+const url = process.env.SUPABASE_URL ?? '';
+if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) {
+  throw new Error('This writes made-up match results, so it only runs on a local database: npm run test:e2e:local -- season');
+}
+const key = process.env.E2E_LOCAL_SERVICE_ROLE_KEY;
+const db = createClient(url, key, { auth: { persistSession: false } });
+
+export const TOURNAMENT = '426';
+const ROUND = 2; // the seed data already holds a finished round 1
+const MATCHDAY = `${TOURNAMENT}-r${ROUND}`;
+const HOUR = 3600_000;
+const inHours = h => new Date(Date.now() + h * HOUR).toISOString();
+const MATCHES = ['AB', 'CD', 'EF', 'GH', 'IJ'];
+
+const must = async (what, request) => {
+  const { data, error } = await request;
+  if (error) throw new Error(`${what}: ${error.message}`);
+  return data;
+};
+
+export async function putRoundOnTheCalendar() {
+  for (const club of 'ABCDEFGHIJ') {
+    await must('clubs', db.from('players').update({ forza_team_id: `team-${club}` }).eq('club', `Seed FC ${club}`));
+  }
+  await must('matches', db.from('fixtures').upsert(MATCHES.map(([home, away]) => ({
+    id: `round-${home}${away}`, forza_match_id: `round-${home}${away}`,
+    home_team: `Seed FC ${home}`, away_team: `Seed FC ${away}`,
+    home_team_forza_id: `team-${home}`, away_team_forza_id: `team-${away}`,
+    competition: 'Seed EPL', tournament_id: TOURNAMENT, matchday_id: MATCHDAY, round_number: ROUND,
+    kickoff_at: inHours(48), status: 'scheduled',
+  }))));
+  await must('deadline', db.from('matchday_deadlines').upsert({ matchday_id: MATCHDAY, tournament_id: TOURNAMENT, deadline_at: inHours(46) }, { onConflict: 'matchday_id' }));
+}
+
+export async function deadlinePasses() {
+  await must('deadline', db.from('matchday_deadlines').update({ deadline_at: inHours(-1) }).eq('matchday_id', MATCHDAY));
+}
+
+export async function setMatch(match, fields) {
+  await must('match', db.from('fixtures').update(fields).eq('id', `round-${match}`));
+}
+export const kickOff = match => setMatch(match, { status: 'live', kickoff_at: inHours(-0.75), minute: 45 });
+export const fullTime = match => setMatch(match, { status: 'finished', kickoff_at: inHours(-2), minute: 90 });
+
+// Three hours after the last kick-off the round is settled for good: a job that runs every ten
+// minutes asks the scoring function, once, to look at the round again (migration 326).
+export async function settleRound() {
+  for (const match of MATCHES) await setMatch(match, { kickoff_at: inHours(-4) });
+  await score(MATCHES[0]);
+}
+
+async function score(match) {
+  const answer = await fetch(`${url}/functions/v1/calculate-scores`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fixture_id: `round-${match}` }),
+  });
+  const body = await answer.json();
+  if (!answer.ok || !body.ok) throw new Error(`calculate-scores answered ${answer.status}: ${JSON.stringify(body)}`);
+}
+
+// Everyone's numbers in one match, then the scoring function, as after every feed update.
+export async function report(match, playerStats) {
+  const players = await must('players', db.from('players').select('id, name').eq('tournament_id', TOURNAMENT)
+    .in('club', [...match].map(c => `Seed FC ${c}`)));
+  const rows = players.map(({ id, name }) => ({
+    fixture_id: `round-${match}`, forza_match_id: `round-${match}`, player_id: id,
+    minutes_played: 0, goals: 0, assists: 0, yellow_cards: 0, red_cards: 0, saves: 0, clean_sheet: false,
+    ...playerStats(Number(name.match(/\d+$/)?.[0])),
+  }));
+  await must('numbers', db.from('player_match_stats').upsert(rows, { onConflict: 'fixture_id,player_id' }));
+  await score(match);
+}
+
+export async function leaguePath(name) {
+  const [league] = await must('league', db.from('leagues').select('id').eq('name', name));
+  return `/league/${league.id}`;
+}

@@ -20,7 +20,8 @@ The previous version of this doc (dated 2026-06-01) had drifted from reality —
 | Tier 1 — unit / RPC | 14 in `tests/unit/` | ~221 | `node --test` (`npm run test:unit`) | `unit-tests` |
 | Tier 2 — schema rehearsal | `scripts/rehearse-schema.sh` | one check per changed migration | psql | `schema-rehearsal` |
 | Screens (demo mode) | `e2e/platform.spec.js` | 69 × 2 screen sizes = 138 | Playwright + `npx supabase start` (`npm run test:e2e:local -- screens`) | `E2E Tests (screens)` |
-| Tier 3 — local full stack | the other 16 specs in `e2e/` | see the job log | Playwright + `npx supabase start` (`npm run test:e2e:local -- journeys`) | `E2E Tests (journeys)` |
+| Tier 3 — a whole round | `e2e/season/round.spec.js` | 7 steps, about 20 s | Playwright with real sign-in (`npm run test:e2e:local -- season`) | `E2E Tests (season)` |
+| Tier 3 — local full stack | the other 15 specs in `e2e/` | see the job log | Playwright + `npx supabase start` (`npm run test:e2e:local -- journeys`) | `E2E Tests (journeys)` |
 | Tier 4 — live platform | `scripts/TEST_pilot_gate.js` | 6 read-only checks | node | never in CI |
 | Live battery | `e2e/live/season.spec.js` | 11 steps × 2 screen sizes = 22 | Playwright on the real site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) | `Live battery` (own workflow) |
 
@@ -203,7 +204,7 @@ It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, an
 | `build` | — | every PR | Vite production build |
 | `unit-tests` | 1 | every PR | Ephemeral Postgres loaded from `tests/unit/bootstrap.sql` + `supabase/schema.sql` + `tests/unit/seed.sql`, then `tests/unit/*.test.js` |
 | `schema-rehearsal` | 2 | every PR | Applies each changed file under `supabase/migrations/**`; a fast no-op on PRs that don't touch migrations |
-| `e2e` | 3 | every PR | Two halves side by side, `screens` and `journeys`, each on its own throwaway Supabase: `npm run test:e2e:local -- <half>`. Until 2026-12-26 the screens half read the production database on every PR |
+| `e2e` | 3 | every PR | Three parts side by side, `screens`, `journeys` and `season`, each on its own throwaway Supabase: `npm run test:e2e:local -- <part>`. Until 2026-12-26 the screens part read the production database on every PR |
 
 **Other workflows** in `.github/workflows/`:
 

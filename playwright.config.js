@@ -4,15 +4,15 @@ import { defineConfig, devices } from '@playwright/test';
 const isCI = !!process.env.CI;
 
 // These check the database and the server functions. The size of the screen changes nothing.
-const RUN_ONCE = ['autofill-draft-classic', 'draft-allocation-e2e', 'draft-mode-complete', 'erase-account', 'p2p-challenge-lifecycle', 'scoring-pipeline']
+const RUN_ONCE = ['autofill-draft-classic', 'draft-allocation-e2e', 'draft-mode-complete', 'erase-account', 'p2p-challenge-lifecycle']
   .map(name => `**/${name}.spec.js`);
 
-// e2e/live writes to a live database and has its own config (playwright.live.config.js).
-const LIVE = '**/live/**';
+// These sign in for real and have their own configs: playwright.live.config.js, playwright.season.config.js.
+const REAL_LOGIN = ['**/live/**', '**/season/**'];
 
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: LIVE,
+  testIgnore: REAL_LOGIN,
   fullyParallel: false,
   retries: isCI ? 2 : 1,           // More retries on CI to absorb flakiness
   timeout: isCI ? 30000 : 20000,   // Longer timeout on CI (slower VMs)
@@ -38,7 +38,7 @@ export default defineConfig({
     },
     {
       name: 'mobile-chrome',
-      testIgnore: [LIVE, ...RUN_ONCE],
+      testIgnore: [...REAL_LOGIN, ...RUN_ONCE],
       use: {
         ...devices['Pixel 5'],
         channel: 'chrome',

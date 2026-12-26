@@ -6935,5 +6935,7 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **Browser tests that could not fail (2026-12-26):** pointed at a blank page, 42 of the 46 tests in `features`, `multi-league-and-bets` and `draft-and-scoring` still passed. Those files are gone, the useful draft tests moved to `draft-list.spec.js`, and every screen test now fails on an empty or crashed screen (`e2e/screen.js`). The live battery gained a signed-out step.
 - **Faster, safer checks (2026-12-26):** jobs start together, nothing is tested twice after a merge, the native builds run only when they can be affected, and the screen tests moved from the production database to a throwaway one. A run of them against production that morning coincided with a slowdown of about two minutes, in which three scheduled jobs failed once.
 - **The Fixture Challenge screen carried a second `main-content` marker (2026-12-26):** removed, no visible change.
+- **First full round played by a test (2026-12-26, TEST-LIVE-2 part 1):** `e2e/season/round.spec.js`, two people with real sign-in and the real `calculate-scores`, on the throwaway database. Proven by breaking the captain's double points, the automatic substitutions and the round lock: each was caught. Replaces `scoring-pipeline.spec.js`, which only read numbers its own sample data contained. The throwaway database now has every change up to migration 328 (326 only schedules a job).
+- **The pitch showed an internal code, "GW · 426-r2" (2026-12-26, found by the round test):** it now says "Round 2".
 
 Last Updated: 2026-12-26
