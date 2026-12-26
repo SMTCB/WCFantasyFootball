@@ -1,6 +1,6 @@
 // Who the live battery may act as, and how it cleans up. It holds the TEST_ people's password and
 // nothing else: no admin key. So the database's own row rules stop it touching anyone else's data.
-import { expect } from '@playwright/test';
+import { expect, devices } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
 export const CLUBHOUSE = 'TEST_Clubhouse';
@@ -41,6 +41,19 @@ export async function openBrowserFor(browser, name, contextOptions) {
     }
   });
   return person;
+}
+
+// Ana on a computer, Ben on a phone, both signed out. In the weekly iPhone run both use Safari's engine.
+export async function openAnaAndBen(browser, info) {
+  const iphone = process.env.E2E_BROWSER === 'iphone';
+  const open = (name, device) => {
+    const { defaultBrowserType: _, ...screen } = devices[device];
+    return openBrowserFor(browser, name, { ...screen, baseURL: info.project.use.baseURL });
+  };
+  return [
+    await open('TEST_Ana', iphone ? 'Desktop Safari' : 'Desktop Chrome'),
+    await open('TEST_Ben', iphone ? 'iPhone 14' : 'Pixel 7'),
+  ];
 }
 
 // Opens the site, and says so plainly if something else answers instead of it.

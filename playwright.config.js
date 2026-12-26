@@ -2,6 +2,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
+// The weekly run (.github/workflows/weekly.yml) sets these.
+const onIphone = process.env.E2E_BROWSER === 'iphone';
+const noRetry = process.env.E2E_NO_RETRY === 'true'; // a test that only passes the second time then shows up
 
 // These check the database and the server functions. The size of the screen changes nothing.
 const RUN_ONCE = ['autofill-draft-classic', 'draft-allocation-e2e', 'draft-mode-complete', 'erase-account', 'p2p-challenge-lifecycle']
@@ -14,7 +17,7 @@ export default defineConfig({
   testDir: './e2e',
   testIgnore: REAL_LOGIN,
   fullyParallel: false,
-  retries: isCI ? 2 : 1,           // More retries on CI to absorb flakiness
+  retries: noRetry ? 0 : isCI ? 2 : 1, // More retries on CI to absorb flakiness
   timeout: isCI ? 30000 : 20000,   // Longer timeout on CI (slower VMs)
   reporter: isCI
     ? [['github'], ['html', { open: 'never', outputFolder: 'e2e-report' }], ['./scripts/lib/reporter.mjs']]
@@ -27,7 +30,13 @@ export default defineConfig({
     video: isCI ? 'retain-on-failure' : 'off',
   },
 
-  projects: [
+  projects: onIphone ? [
+    {
+      name: 'iphone', // Safari's engine; needs `npx playwright install webkit`
+      testIgnore: [...REAL_LOGIN, ...RUN_ONCE],
+      use: { ...devices['iPhone 14'] },
+    },
+  ] : [
     {
       name: 'desktop-chrome',
       use: {

@@ -1,0 +1,121 @@
+# The weekly full run: what is too slow for every change. See docs/testing/TESTING_STRATEGY.md.
+#   iPhone:  every browser test again in Safari's engine, and the season on the live site.
+#   Steady:  the browser tests again without second chances, so a test that only sometimes
+#            passes shows up here instead of hiding behind a retry.
+# A failure opens an issue (or adds to the open one); the next good run closes it.
+name: Weekly full run
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'  # Monday, early morning
+  workflow_dispatch:
+  pull_request:           # a change to the weekly run itself is tried before it is merged
+    branches: [main]
+    paths: ['.github/workflows/weekly.yml', 'playwright*.config.js']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04  # Playwright does not support ubuntu-26.04 yet, as in ci.yml
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iPhone (screens), part: screens, browser: iphone, install: webkit }
+          - { name: iPhone (journeys), part: journeys, browser: iphone, install: webkit }
+          - { name: iPhone (season), part: season, browser: iphone, install: webkit }
+          - { name: Steady (screens), part: screens, install: chrome, no_retry: true }
+          - { name: Steady (journeys 1), part: journeys, install: chrome, no_retry: true }
+          - { name: Steady (journeys 2), part: journeys, install: chrome, no_retry: true }
+          - { name: Steady (journeys 3), part: journeys, install: chrome, no_retry: true }
+    env:
+      E2E_BROWSER: ${{ matrix.browser }}
+      E2E_NO_RETRY: ${{ matrix.no_retry }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0  # pinned, as in ci.yml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.install }}
+      - name: Provision local Edge Function env (MOCK_PAYMENTS)
+        run: echo "MOCK_PAYMENTS=true" > supabase/functions/.env
+      - name: Run the ${{ matrix.part }} tests
+        run: npm run test:e2e:local -- ${{ matrix.part }}
+      - name: Upload what went wrong
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-${{ strategy.job-index }}-${{ matrix.part }}
+          path: |
+            e2e-report/
+            test-results/
+          retention-days: 14
+
+  live:
+    name: iPhone (live site)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: live-battery  # the same test people as live-battery.yml, so never at the same time
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: Play
+        run: npm run test:live
+        env:
+          LIVE_URL: https://wc-fantasy-football.vercel.app
+          E2E_BROWSER: iphone
+          TEST_PEOPLE_PASSWORD: ${{ secrets.TEST_PEOPLE_PASSWORD }}
+      - name: Keep pictures of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-live-pictures
+          path: live-pictures/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  tell:
+    name: Tell the owner
+    needs: [browser, live]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The weekly full run found a problem
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GOOD: ${{ needs.browser.result == 'success' && needs.live.result == 'success' }}
+    steps:
+      - run: |
+          open=$(gh issue list --state open --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ "$GOOD" = true ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "The weekly run passed again: $RUN"; fi
+            exit 0
+          fi
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | "- \(.name)"')
+          body=$(printf 'These parts did not pass:\n%s\n\nThe page of the run names the features behind it: %s' "$failed" "$RUN")
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$TITLE" --body "$body"; fi

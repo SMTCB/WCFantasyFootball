@@ -25,6 +25,16 @@ The previous version of this doc (dated 2026-06-01) had drifted from reality —
 | Tier 4 — live platform | `scripts/TEST_pilot_gate.js` | 6 read-only checks | node | never in CI |
 | Live battery | `e2e/live/season.spec.js` | 11 steps × 2 screen sizes = 22 | Playwright on the real site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) | `Live battery` (own workflow) |
 
+**What runs when:**
+
+| When | What | About how long |
+|---|---|---|
+| Every pull request | Everything in the table above except Tier 4, in Chrome, on a throwaway database. The live battery plays on the preview. | 5 to 10 min |
+| Every release | The live battery on the live site | 4 to 9 min |
+| Every Monday, early morning | The weekly full run (`weekly.yml`): the browser tests again in Safari's engine at iPhone size, the season on the live site the same way, and the Chrome tests again without retries, so a test that only sometimes passes shows up | see the last run |
+
+The weekly run opens an issue on GitHub when a part fails and closes it after the next good run. It also runs on a pull request that changes the run itself. It can be started by hand from the Actions tab. **GitHub switches scheduled runs off after 60 days without any change to the repository** and says so by email; one click in the Actions tab turns them on again.
+
 **The blueprint ties tests to features.** [`docs/blueprint/blueprint.json`](../blueprint/blueprint.json) lists each feature's promises, the test that proves each one, and which test files it looks after. The CI job `Blueprint` fails when code or a test belongs to no feature, when a promise names a test that is gone, or when the generated pages are out of date. It also comments on the pull request what the change touches. When a test fails, the reporters in `scripts/lib/` print the feature behind it and what users would notice, also in the run's summary. A new test therefore needs a home in `blueprint.json` before it can merge.
 
 **No check is required by GitHub** (CI-GATE-1). Branch protection on `main` blocks direct pushes but has no required status checks. The working rule is that a PR is merged only when every job above is green. "Required" and "non-blocking" further down mean that rule, not a GitHub setting.
@@ -214,6 +224,7 @@ It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, an
 |---|---|---|
 | `mobile.yml` | PRs and pushes that touch `ios/`, `android/` or what they are built from | "Web Build & Cap Sync Prep", plus iOS and Android build jobs for the Capacitor projects |
 | `live-battery.yml` | every finished Vercel deployment, or by hand | plays a season as two TEST_ people on that site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) |
+| `weekly.yml` | Mondays 03:17 UTC, by hand, and PRs that change it | iPhone (Safari's engine) and no-retry runs of the browser tests, and the season on the live site as an iPhone. Opens an issue on failure |
 | `migrate.yml` | manual (`workflow_dispatch`) only | pushes pending migrations to production (dry run by default); never triggered by a PR, and still subject to the per-item approval rule in CLAUDE.md |
 | `whatsdown-checks.yml` | only `whatsdown/**` branches | checks for a separate project; ignore it for Clubhouse work |
 

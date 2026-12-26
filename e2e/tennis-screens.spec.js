@@ -134,7 +134,7 @@ test.describe('Tennis screens — smoke', () => {
 
 test.describe('Tennis roster submission', () => {
   test('2.1 submit a 7-slot roster via TennisTournamentScreen', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chrome', 'resets/mutates shared USER_A roster row — see project-isolation note above');
+    test.skip(testInfo.project.name === 'mobile-chrome', 'resets/mutates shared USER_A roster row — see project-isolation note above');
 
     if (serviceSupabase) {
       await serviceSupabase.from('tennis_rosters').delete().eq('user_id', USER_A_ID).eq('tournament_id', TOURN_ROSTER_OPEN);
@@ -196,7 +196,7 @@ test.describe('Tennis roster submission', () => {
 
 test.describe('Tennis QF captain selection', () => {
   test('3.1 pick QF T1 Player as captain via TennisTournamentScreen', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chrome', 'resets/mutates shared tournament + captain rows — see project-isolation note above');
+    test.skip(testInfo.project.name === 'mobile-chrome', 'resets/mutates shared tournament + captain rows — see project-isolation note above');
 
     if (serviceSupabase) {
       // Undo SUITE 5's earlier completion (from a prior project's pass) and
@@ -278,7 +278,7 @@ test.describe('Tennis player box join by invite code', () => {
 
 test.describe('Tennis admin — complete tournament and score', () => {
   test('5.1 mark complete and invoke score-tennis-tournament', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chrome', 'resets/mutates shared tournament status + scores — see project-isolation note above');
+    test.skip(testInfo.project.name === 'mobile-chrome', 'resets/mutates shared tournament status + scores — see project-isolation note above');
     test.setTimeout(45000);
 
     if (serviceSupabase) {

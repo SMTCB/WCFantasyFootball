@@ -21,7 +21,9 @@ export default defineConfig({
     video: 'off',
     screenshot: 'off',
   },
-  projects: [
+  projects: process.env.E2E_BROWSER === 'iphone' ? [
+    { name: 'iphone', use: { ...devices['iPhone 14'] } },
+  ] : [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],

@@ -17,7 +17,11 @@ export default defineConfig({
   forbidOnly: true,
   reporter: [...(process.env.CI ? [['github']] : []), ['list'], ['./scripts/lib/reporter.mjs']],
   outputDir: 'test-results/season',
-  use: { baseURL: process.env.LIVE_URL, channel: 'chrome', actionTimeout: 15_000 },
+  use: {
+    baseURL: process.env.LIVE_URL,
+    actionTimeout: 15_000,
+    ...(process.env.E2E_BROWSER === 'iphone' ? { browserName: 'webkit' } : { channel: 'chrome' }),
+  },
   webServer: {
     command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
     url: process.env.LIVE_URL,

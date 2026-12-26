@@ -1,7 +1,7 @@
 // Two people in a draft league. Ben builds his list; it is saved while he works, and stays his until
 // the draft runs. Ana, the league admin, only sees that he sent one.
-import { test, expect, devices } from '@playwright/test';
-import { openBrowserFor, requireSettings, signIn } from '../live/people.js';
+import { test, expect } from '@playwright/test';
+import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
 import { makeDraftLeague, draftRuns, readAs } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
@@ -11,11 +11,7 @@ let ana, ben, league;
 test.beforeAll(async ({ browser }, info) => {
   requireSettings();
   league = await makeDraftLeague('TEST_Draft', 'TEST_Ana', ['TEST_Ben']);
-  const { baseURL } = info.project.use;
-  const { defaultBrowserType: _a, ...computer } = devices['Desktop Chrome'];
-  const { defaultBrowserType: _b, ...phone } = devices['Pixel 7'];
-  ana = await openBrowserFor(browser, 'TEST_Ana', { ...computer, baseURL });
-  ben = await openBrowserFor(browser, 'TEST_Ben', { ...phone, baseURL });
+  [ana, ben] = await openAnaAndBen(browser, info);
   await Promise.all([signIn(ana), signIn(ben)]);
 });
 test.afterEach(async ({}, info) => {
