@@ -3,7 +3,7 @@
  * Writes docs/architecture/CODE_MAP.md from the source: each address in the app,
  * the screen behind it, the data it uses and the tests that open it, then the
  * same thing backwards (this table is used by these screens).
- * Run: npm run map
+ * Run: npm run map        --check writes nothing and fails if the map is out of date
  *
  * It reads text, not types: a table name built at run time is not seen.
  */
@@ -142,5 +142,10 @@ ${usedBy('functions')}
 Last Updated: ${new Date().toISOString().slice(0, 10)}
 `;
 
-writeFileSync(OUT, page);
+const undated = (text) => text.replace(/Last Updated: .*/, '');
+if (!process.argv.includes('--check')) writeFileSync(OUT, page);
+else if (undated(read(OUT)) !== undated(page)) {
+  console.error(`  ✗ ${relative(ROOT, OUT)} is out of date: run "npm run map" and commit the result`);
+  process.exitCode = 1;
+}
 console.log(`${relative(ROOT, OUT)}: ${rows.length} screens, ${rows.filter((r) => !r.tests.length).length} with no browser test`);

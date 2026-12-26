@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>102</strong><span>open</span></div>
+      <div class="total-pill"><strong>100</strong><span>open</span></div>
       <div class="total-pill"><strong>5</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (57)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (55)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (33)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">102</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">100</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">5</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">57</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">55</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">33</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -448,7 +448,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">57</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">55</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1210,34 +1210,17 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="test-live-1 see the live test battery pass on its own updated 2026-12-26. passes completely on previews. on the live app the last automatic run failed because transfers were slow (market-slow-1), not because of a wrong result. close this once an automatic run on the live app passes completely. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">See the live test battery pass on its own</h3>
-        <p class="card-summary">Updated 2026-12-26. Passes completely on previews. On the live app the last automatic run failed because transfers were slow (MARKET-SLOW-1), not because of a wrong result. Close this once an automatic run on the live app passes completely.</p>
-        <div class="card-foot"><span class="foot-id">TEST-LIVE-1</span><span class="foot-effort">~10 min</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">See the live test battery pass on its own</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>See the live test battery pass on its own</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Updated 2026-12-26. Passes completely on previews. On the live app the last automatic run failed because transfers were slow (MARKET-SLOW-1), not because of a wrong result. Close this once an automatic run on the live app passes completely.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="market-slow-1 confirming a first team takes about 35 seconds measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. when the server is slow it is much worse: on 2026-12-26 from 10:59 to 11:03 each transfer took 4 to 8 s (longest 15 s), a first team took over 100 s, and the live battery failed on it. why the server was slow is not known; it began before the 11:00 jobs. send the basket in one call (`process-transfer` and `execute_transfer_atomic`), all or nothing. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="market-slow-1 confirming a first team takes about 35 seconds measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. when the server is slow it is much worse: on 2026-12-26 from 10:59 to 11:03 each transfer took 4 to 8 s (longest 15 s), a first team took over 100 s, and the live battery failed on it. why the server was slow is not known; it began before the 11:00 jobs. at 11:24 the battery passed again, with a first team in 50 to 60 s. send the basket in one call (`process-transfer` and `execute_transfer_atomic`), all or nothing. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
         <h3 class="card-title">Confirming a first team takes about 35 seconds</h3>
-        <p class="card-summary">Measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. When the server is slow it is much worse: on 2026-12-26 from 10:59 to 11:03 each transfer took 4 to 8 s (longest 15 s), a first team took over 100 s, and the live battery failed on it. Why the server was slow is not known; it began before the 11:00 jobs. Send the basket in one call (<code>process-transfer</code> and <code>execute_transfer_atomic</code>), all or nothing.</p>
+        <p class="card-summary">Measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. When the server is slow it is much worse: on 2026-12-26 from 10:59 to 11:03 each transfer took 4 to 8 s (longest 15 s), a first team took over 100 s, and the live battery failed on it. Why the server was slow is not known; it began before the 11:00 jobs. At 11:24 the battery passed again, with a first team in 50 to 60 s. Send the basket in one call (<code>process-transfer</code> and <code>execute_transfer_atomic</code>), all or nothing.</p>
         <div class="card-foot"><span class="foot-id">MARKET-SLOW-1</span><span class="foot-effort">~1 d</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
       <h2 class="drawer-title">Confirming a first team takes about 35 seconds</h2>
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Confirming a first team takes about 35 seconds</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. When the server is slow it is much worse: on 2026-12-26 from 10:59 to 11:03 each transfer took 4 to 8 s (longest 15 s), a first team took over 100 s, and the live battery failed on it. Why the server was slow is not known; it began before the 11:00 jobs. Send the basket in one call (<code>process-transfer</code> and <code>execute_transfer_atomic</code>), all or nothing.</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Measured on production 2026-12-26: the app signs players one at a time, about 2.2 s each. When the server is slow it is much worse: on 2026-12-26 from 10:59 to 11:03 each transfer took 4 to 8 s (longest 15 s), a first team took over 100 s, and the live battery failed on it. Why the server was slow is not known; it began before the 11:00 jobs. At 11:24 the battery passed again, with a first team in 50 to 60 s. Send the basket in one call (<code>process-transfer</code> and <code>execute_transfer_atomic</code>), all or nothing.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
@@ -1261,17 +1244,17 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ci-gate-1 failing tests do not block a merge `main` needs a pull request, but no check is required, so github would merge with red tests. require security, lint, build, unit tests, schema rehearsal and both e2e tests. not mobile build: it only runs when the native apps change. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
+      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ci-gate-1 failing tests do not block a merge `main` needs a pull request, but no check is required, so github would merge with red tests. claude&#x27;s access cannot change this (tried 2026-12-26). in github: settings, branches, edit the rule for `main`, tick &quot;require status checks to pass before merging&quot;, add blueprint, security, lint, build, unit tests, schema rehearsal, e2e tests (screens), e2e tests (journeys) and e2e tests (season), save. leave &quot;require branches to be up to date&quot; off. not mobile build: it only runs when the native apps change. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
         <h3 class="card-title">Failing tests do not block a merge</h3>
-        <p class="card-summary"><code>main</code> needs a pull request, but no check is required, so GitHub would merge with red tests. Require Security, Lint, Build, Unit Tests, Schema Rehearsal and both E2E Tests. Not Mobile Build: it only runs when the native apps change.</p>
-        <div class="card-foot"><span class="foot-id">CI-GATE-1</span><span class="foot-effort">~10 min (owner agreed 2026-12-26, to be done after TEST-LIVE-2)</span></div>
+        <p class="card-summary"><code>main</code> needs a pull request, but no check is required, so GitHub would merge with red tests. Claude's access cannot change this (tried 2026-12-26). In GitHub: Settings, Branches, edit the rule for <code>main</code>, tick "Require status checks to pass before merging", add Blueprint, Security, Lint, Build, Unit Tests, Schema Rehearsal, E2E Tests (screens), E2E Tests (journeys) and E2E Tests (season), save. Leave "Require branches to be up to date" off. Not Mobile Build: it only runs when the native apps change.</p>
+        <div class="card-foot"><span class="foot-id">CI-GATE-1</span><span class="foot-effort">~5 min, owner only</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
       <h2 class="drawer-title">Failing tests do not block a merge</h2>
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Failing tests do not block a merge</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p><code>main</code> needs a pull request, but no check is required, so GitHub would merge with red tests. Require Security, Lint, Build, Unit Tests, Schema Rehearsal and both E2E Tests. Not Mobile Build: it only runs when the native apps change.</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p><code>main</code> needs a pull request, but no check is required, so GitHub would merge with red tests. Claude's access cannot change this (tried 2026-12-26). In GitHub: Settings, Branches, edit the rule for <code>main</code>, tick "Require status checks to pass before merging", add Blueprint, Security, Lint, Build, Unit Tests, Schema Rehearsal, E2E Tests (screens), E2E Tests (journeys) and E2E Tests (season), save. Leave "Require branches to be up to date" off. Not Mobile Build: it only runs when the native apps change.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
@@ -1340,23 +1323,6 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Ten tests cannot fail</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26 while writing the blueprint, listed under Gaps in <code>docs/architecture/BLUEPRINT.html</code>. Five in <code>draft-allocation-e2e</code> say they check transfers but never try one, so the 15-player and position limits are untested. Five in <code>scoring</code> look for words that are always on the page or for data that is not there. Replace each with a test that fails when the feature is broken, then remove it from <code>weakTests</code> in <code>docs/blueprint/blueprint.json</code>.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="blueprint-2 use the blueprint on every change plan agreed with the owner 2026-12-26, after the owner&#x27;s corrections to the promises. a report on each pull request says which features a change touches and which tests cover them; run `node scripts/generate-blueprint.mjs --check` in ci so an outdated blueprint blocks the merge. goes with ci-gate-1. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-        <h3 class="card-title">Use the blueprint on every change</h3>
-        <p class="card-summary">Plan agreed with the owner 2026-12-26, after the owner's corrections to the promises. A report on each pull request says which features a change touches and which tests cover them; run <code>node scripts/generate-blueprint.mjs --check</code> in CI so an outdated blueprint blocks the merge. Goes with CI-GATE-1.</p>
-        <div class="card-foot"><span class="foot-id">BLUEPRINT-2</span><span class="foot-effort">~1 d</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
-      <h2 class="drawer-title">Use the blueprint on every change</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Use the blueprint on every change</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Plan agreed with the owner 2026-12-26, after the owner's corrections to the promises. A report on each pull request says which features a change touches and which tests cover them; run <code>node scripts/generate-blueprint.mjs --check</code> in CI so an outdated blueprint blocks the merge. Goes with CI-GATE-1.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

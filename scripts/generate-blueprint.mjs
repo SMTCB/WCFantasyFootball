@@ -3,18 +3,23 @@
  * Writes docs/architecture/BLUEPRINT.html, the page to explore the app: features,
  * what each promises, the test behind each promise, rules, timed jobs and code.
  * People keep docs/blueprint/blueprint.json; everything else is read from the code.
- * Run: npm run map        Only check: node scripts/generate-blueprint.mjs --check
+ * Run: npm run map
+ *   --check             write nothing; fail if the blueprint is wrong or the page is out of date
+ *   --impact <commit>   also write what changed since that commit touches, to impact.md
  *
  * It reads text, not types: a table or function name built at run time is not seen.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { impact } from './lib/blueprint-impact.mjs';
+import { keeper, names, testFile } from './lib/blueprint-tests.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const at = (...p) => join(ROOT, ...p);
 const read = (p) => readFileSync(p, 'utf8');
-const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
+const walk = (dir) => readdirSync(dir).sort().flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 const matches = (text, re) => [...text.matchAll(re)];
 const plan = JSON.parse(read(at('docs/blueprint/blueprint.json')));
 const { jobs, readOn } = JSON.parse(read(at('docs/blueprint/jobs.json')));
@@ -121,12 +126,11 @@ const LEVEL = (path) => (/^e2e\/(live|season)\//.test(path) ? 'played' : /^e2e\/
 for (const f of [...walk(at('tests')), ...walk(at('e2e'))].filter((p) => /\.(test|spec)\.jsx?$/.test(p)).sort()) {
   const path = rel(f);
   for (const m of matches(read(f), /^[ \t]*(?:test|it)\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gm)) {
-    tests.push({ file: basename(f).replace(/\.(test|spec)\.jsx?$/, ''), path, title: m[2].replace(/\\(.)/g, '$1'), level: LEVEL(path) });
+    tests.push({ file: testFile(path), path, title: m[2].replace(/\\(.)/g, '$1'), level: LEVEL(path) });
   }
 }
 const findTest = (ref, where) => {
-  const [file, start] = [ref.slice(0, ref.indexOf(': ')), ref.slice(ref.indexOf(': ') + 2)];
-  const found = tests.findIndex((t) => t.file === file && t.title.startsWith(start));
+  const found = ref.includes(': ') ? tests.findIndex((t) => names(ref, t.file, t.title)) : -1;
   if (found < 0) problems.push(`${where}: no test "${ref}"`);
   return found;
 };
@@ -176,23 +180,47 @@ const features = plan.features.map((f) => ({
 }));
 (plan.weakTests ?? []).forEach((w) => findTest(w.test, 'weakTests'));
 
+// Every test belongs to a feature: the one that looks after it, and those whose promise it proves.
+const usedRefs = new Set();
+tests.forEach((t, i) => {
+  const mine = keeper(plan.features, t.file, t.title);
+  if (mine) usedRefs.add(`${mine.id} ${mine.ref}`);
+  else problems.push(`no feature owns the test "${t.file}: ${t.title}"`);
+  t.features = [...new Set([mine?.id, ...features.filter((f) => f.promises.some((p) => p.tests.includes(i))).map((f) => f.id)].filter(Boolean))];
+});
+plan.features.forEach((f) => (f.tests ?? []).filter((ref) => !usedRefs.has(`${f.id} ${ref}`)).forEach((ref) => problems.push(`${f.id}: tests "${ref}" matches nothing`)));
+
+const checking = process.argv.includes('--check');
+const keys = [...items.keys()];
+const index = new Map(keys.map((k, i) => [k, i]));
+const HOW = ['uses', 'reads', 'writes', 'runs'];
+const data = {
+  madeOn: new Date().toISOString().slice(0, 10), jobsReadOn: readOn, groups: plan.groups,
+  features: features.map((f) => ({ ...f, rules: f.rules.map((r) => ({ ...r, where: r.where.map((k) => index.get(k)) })) })),
+  items: keys.map((key) => ({ ...items.get(key), about: items.get(key).about || undefined })),
+  links: [...links].flatMap(([id, how]) => { const [a, b] = id.split('|'); return [index.get(a), index.get(b), HOW.indexOf(how)]; }),
+  tests, weak: plan.weakTests ?? [],
+};
+const json = JSON.stringify(data).replaceAll('<', '\\u003c');
+if (/eyJ[A-Za-z0-9_-]{20}|sb_secret|service_role["']?\s*[:=]/.test(json)) throw new Error('The page would contain a key. Nothing was written.');
+const page = read(at('docs/blueprint/page.html')).replace('"__DATA__"', () => json);
+const PAGE = at('docs/architecture/BLUEPRINT.html');
+const undated = (text) => text.replace(/"madeOn":"[\d-]+"/, '');
+if (checking && undated(read(PAGE)) !== undated(page)) problems.push('docs/architecture/BLUEPRINT.html is out of date: run "npm run map" and commit the result');
+
 console.log(`Blueprint: ${features.length} features, ${features.flatMap((f) => f.promises).length} promises, ${items.size} parts, ${links.size} links, ${tests.length} tests.`);
 problems.forEach((p) => console.error(`  ✗ ${p}`));
 if (problems.length) process.exitCode = 1;
 
-if (!process.argv.includes('--check')) {
-  const keys = [...items.keys()];
-  const index = new Map(keys.map((k, i) => [k, i]));
-  const HOW = ['uses', 'reads', 'writes', 'runs'];
-  const data = {
-    madeOn: new Date().toISOString().slice(0, 10), jobsReadOn: readOn, groups: plan.groups, features,
-    items: keys.map((key) => ({ ...items.get(key), about: items.get(key).about || undefined })),
-    links: [...links].flatMap(([id, how]) => { const [a, b] = id.split('|'); return [index.get(a), index.get(b), HOW.indexOf(how)]; }),
-    tests, weak: plan.weakTests ?? [],
-  };
-  data.features.forEach((f) => f.rules.forEach((r) => { r.where = r.where.map((k) => index.get(k)); }));
-  const json = JSON.stringify(data).replaceAll('<', '\\u003c');
-  if (/eyJ[A-Za-z0-9_-]{20}|sb_secret|service_role["']?\s*[:=]/.test(json)) throw new Error('The page would contain a key. Nothing was written.');
-  writeFileSync(at('docs/architecture/BLUEPRINT.html'), read(at('docs/blueprint/page.html')).replace('"__DATA__"', () => json));
+if (!checking) {
+  writeFileSync(PAGE, page);
   console.log(`Wrote docs/architecture/BLUEPRINT.html (${Math.round(json.length / 1024)} KB of data)`);
+}
+
+const since = process.argv[process.argv.indexOf('--impact') + 1];
+if (process.argv.includes('--impact')) {
+  const changed = execFileSync('git', ['diff', '--name-only', '--no-renames', `${since}...HEAD`], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+  let text = impact({ changed, items, links, features, tests, readFile: (p) => (existsSync(at(p)) ? read(at(p)) : null) });
+  if (problems.length) text += `\n### The blueprint does not match the code\n\n${problems.map((p) => `- ${p}`).join('\n')}\n\nThis blocks the merge until \`docs/blueprint/blueprint.json\` or the tests are updated.\n`;
+  writeFileSync(at('impact.md'), text);
 }

@@ -17,7 +17,7 @@ export default defineConfig({
   retries: isCI ? 2 : 1,           // More retries on CI to absorb flakiness
   timeout: isCI ? 30000 : 20000,   // Longer timeout on CI (slower VMs)
   reporter: isCI
-    ? [['github'], ['html', { open: 'never', outputFolder: 'e2e-report' }]]
+    ? [['github'], ['html', { open: 'never', outputFolder: 'e2e-report' }], ['./scripts/lib/reporter.mjs']]
     : [['list'],   ['html', { open: 'never', outputFolder: 'e2e-report' }]],
 
   use: {

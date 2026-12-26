@@ -25,7 +25,9 @@ The previous version of this doc (dated 2026-06-01) had drifted from reality —
 | Tier 4 — live platform | `scripts/TEST_pilot_gate.js` | 6 read-only checks | node | never in CI |
 | Live battery | `e2e/live/season.spec.js` | 11 steps × 2 screen sizes = 22 | Playwright on the real site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) | `Live battery` (own workflow) |
 
-**No check is required by GitHub.** Branch protection on `main` blocks direct pushes but has no required status checks. The working rule is that a PR is merged only when every job above is green. "Required" and "non-blocking" further down mean that rule, not a GitHub setting.
+**The blueprint ties tests to features.** [`docs/blueprint/blueprint.json`](../blueprint/blueprint.json) lists each feature's promises, the test that proves each one, and which test files it looks after. The CI job `Blueprint` fails when code or a test belongs to no feature, when a promise names a test that is gone, or when the generated pages are out of date. It also comments on the pull request what the change touches. When a test fails, the reporters in `scripts/lib/` print the feature behind it and what users would notice, also in the run's summary. A new test therefore needs a home in `blueprint.json` before it can merge.
+
+**No check is required by GitHub** (CI-GATE-1). Branch protection on `main` blocks direct pushes but has no required status checks. The working rule is that a PR is merged only when every job above is green. "Required" and "non-blocking" further down mean that rule, not a GitHub setting.
 
 ---
 

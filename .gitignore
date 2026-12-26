@@ -93,3 +93,6 @@ docs/architecture/VALUATION_ANALYSIS.md
 # Supabase CLI scratch dir (contains start-secrets/) — never commit
 supabase/.temp/
 supabase/.branches/
+
+# What a change touches, written by scripts/generate-blueprint.mjs --impact
+/impact.md

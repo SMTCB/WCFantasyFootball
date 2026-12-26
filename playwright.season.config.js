@@ -15,7 +15,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   forbidOnly: true,
-  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  reporter: [...(process.env.CI ? [['github']] : []), ['list'], ['./scripts/lib/reporter.mjs']],
   outputDir: 'test-results/season',
   use: { baseURL: process.env.LIVE_URL, channel: 'chrome', actionTimeout: 15_000 },
   webServer: {

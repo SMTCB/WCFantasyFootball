@@ -127,6 +127,9 @@ ${p.tests.length?`<details><summary>${plural(p.tests.length,'test')} behind it</
 ${x.v==='wrong'?`<label for="n${id}" class="sub">What should it say?</label><textarea id="n${id}" data-note="${id}">${esc(x.n)}</textarea>`:''}</li>`}
 const pairs=l=>l.length?`<ul class="rows">${l.map(x=>`<li><a href="#feature-${x.to}"><b>${esc(byId[x.to].name)}</b></a><div class="sub">${esc(x.why)}</div></li>`).join('')}</ul>`:'<p class="sub">None.</p>';
 const ruleRow=(r,f)=>`<li>${esc(r.text)}<div class="sub">${f?`<a href="#feature-${f.id}">${esc(f.name)}</a>`:''}${r.where.length?`${f?' · ':''}Set in ${r.where.map(i=>`<a href="#${slugOf[i]}"><code>${esc(I[i].name)}</code></a>`).join(', ')}`:''}</div></li>`;
+const testList=f=>{const l=T.map((t,i)=>i).filter(i=>T[i].features.includes(f.id)),used=new Set(f.promises.flatMap(p=>p.tests)),weak=new Set(D.weak.map(w=>w.test)),dud=i=>[...weak].some(w=>w.startsWith(T[i].file+': ')&&T[i].title.startsWith(w.slice(T[i].file.length+2)));
+ const row=(t,x)=>x.length?`<details><summary>${t}: ${x.length}</summary><ul>${x.map(testLine).join('')}</ul></details>`:'';
+ return l.length?row('Prove a promise above',l.filter(i=>used.has(i)))+row('Check a detail',l.filter(i=>!used.has(i)&&!dud(i)))+row('Prove nothing, to be replaced',l.filter(i=>!used.has(i)&&dud(i))):'<p class="sub">None.</p>'};
 V.feature=f=>{const mine=I.map((x,i)=>i).filter(i=>I[i].feature===f.id);
  return`<a class="back" href="#map">Back to the map</a><h2 style="font-size:32px;margin-top:4px">${esc(f.name)}</h2><p class="lead">${esc(f.what)}</p>
 <div class="brk"><b>If it breaks</b><p>${esc(f.ifBreaks)}</p></div>
@@ -134,6 +137,7 @@ V.feature=f=>{const mine=I.map((x,i)=>i).filter(i=>I[i].feature===f.id);
 <h2>What users can count on</h2><p class="sub">Tell me which are right. Your answers stay in this browser until you copy them from Notes.</p>
 <div class="bar"><button class="btn" data-allok="${f.id}">Mark all as right</button></div><ul class="rows" style="margin-top:12px">${f.promises.map(p=>promise(f,p)).join('')}</ul>
 <div style="margin-top:16px"><label for="miss">Anything missing?</label><textarea id="miss" data-miss="${f.id}" placeholder="A promise that should be here">${esc(N.miss[f.id])}</textarea></div>
+<h2>Tests that guard it</h2>${testList(f)}
 ${f.rules.length?`<h2>Rules in the code today</h2><ul class="rows">${f.rules.map(r=>ruleRow(r)).join('')}</ul>`:''}
 <div class="two"><div><h2>It affects</h2>${f.id==='shared'?'<p>Every feature.</p>':pairs(hits(f))}</div><div><h2>It depends on</h2>${pairs(needs(f))}</div></div>
 <h2>What it is made of</h2>${Object.keys(KIND).map(k=>{const l=mine.filter(i=>I[i].kind===k);return l.length?`<details><summary>${KIND[k][0]}s: ${l.length}</summary><div class="chips">${l.map(chip).join('')}</div></details>`:''}).join('')||'<p class="sub">Access rules sit on every table, so nothing belongs to this feature alone.</p>'}`};
