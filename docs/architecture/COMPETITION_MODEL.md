@@ -46,7 +46,7 @@ This is *exactly* what leagues already do — `league_members` scopes who's "in"
 **The existing membership-filtered-leaderboard functions** (the pattern to copy for any new per-sport aggregate):
 
 - `get_paddock_leaderboard(p_paddock_id)` — migration 192. No internal `auth.uid()` check → **safe to call from a service-role/cron/edge-function context.**
-- `get_player_box_leaderboard(p_player_box_id, p_season_year)` — migration 201. **Unconditionally raises `NOT_A_MEMBER`** if `auth.uid()` isn't a member — since `auth.uid()` is always `NULL` under service-role auth, **this RPC can never be called from a cron/edge-function context.** Any server-side tennis aggregation must reimplement the logic inline (see `award-season-trophies/index.ts` for a worked example — it reimplements the Masters Drop Rule directly rather than calling this RPC).
+- `get_player_box_leaderboard(p_player_box_id, p_season_year)` — migration 201. **Unconditionally raises `NOT_A_MEMBER`** if `auth.uid()` isn't a member — since `auth.uid()` is always `NULL` under service-role auth, **this RPC can never be called from a cron/edge-function context.** A cron or edge function calls `tennis_season_points(p_season_year)` instead (migration 341, service role only): one row per person with the season total. The table uses it too, so the rule lives in one place: every Grand Slam, the best four Masters and the ATP Finals.
 - `get_h2h_standings(p_league_id)` — migration 138. Safe under service-role: its auth check is `IF v_caller IS NOT NULL AND NOT EXISTS(...)`, so a null `auth.uid()` short-circuits past it.
 
 **Before writing any new cron/edge-function code that needs a sport's standings, check whether the RPC you're about to call has an `auth.uid()` gate that assumes an authenticated user session — it may silently be uncallable from a service-role context.**
@@ -93,7 +93,7 @@ Unlike football (`tournaments`) and F1 (`f1_seasons`), tennis has no single row 
 
 ### 5. `get_player_box_leaderboard` can't be called under service-role
 
-Covered above, repeated because it's the gotcha most likely to cause a silent runtime failure: any cron/edge-function tennis aggregation must reimplement the Masters Drop Rule (drop the worst non-`atp_finals` score once ≥5 standard tournaments are `completed` for that `season_year`) inline against `tennis_tournament_scores` — it cannot call the RPC.
+Covered above, repeated because it's the gotcha most likely to cause a silent runtime failure: a cron or edge function uses `tennis_season_points(p_season_year)`, never this RPC.
 
 ---
 
@@ -102,8 +102,8 @@ Covered above, repeated because it's the gotcha most likely to cause a silent ru
 - [MULTI_SPORT_PLATFORM_ARCHITECTURE.md](../platform_revision/architecture/MULTI_SPORT_PLATFORM_ARCHITECTURE.md) — the original target design for the circle layer, sport module contract, and trophy ledger (§2, §3, §4). This doc (COMPETITION_MODEL.md) is the concrete, current-schema companion — read that one for the *why* of the architecture, this one for the *what exists today and how not to misread it*.
 - [CLUBHOUSE_CENTRIC_REDESIGN.md](../platform_revision/architecture/CLUBHOUSE_CENTRIC_REDESIGN.md) — the Clubhouse/Competition UI taxonomy this doc's naming table is drawn from.
 - `supabase/migrations/248_trophy_ledger_multisport.sql` — the migration that made `trophy_ledger` sport-polymorphic; its header comment is the original source for most of this doc.
-- `supabase/functions/award-season-trophies/index.ts` — worked example of correctly reading all three competition types' season boundaries and champions, including the tennis/`get_player_box_leaderboard` workaround.
+- `supabase/functions/award-season-trophies/index.ts` — worked example of correctly reading all three competition types' season boundaries and champions, with the tennis totals from `tennis_season_points`.
 
 ---
 
-Last Updated: **2026-07-31**
+Last Updated: **2026-12-26**

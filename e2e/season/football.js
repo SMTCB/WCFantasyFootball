@@ -322,3 +322,34 @@ export async function makePaperRound() {
 }
 export const papersOf = circle_id => must('papers', db.from('frontpage_editions').select('headline, raw_input').eq('circle_id', circle_id));
 export const paperMatchWas = days => must('match', db.from('fixtures').update({ kickoff_at: inHours(days * 24) }).eq('id', 'TEST_paper_match'));
+
+/** Three seasons that are over: a football league, a Formula 1 league and a tennis box, each with its own people. */
+export async function endSeasons({ football, formula1, tennis }) {
+  const YEAR = 2098;
+  const ids = Object.fromEntries(await Promise.all(['TEST_Ana', 'TEST_Ben'].map(async name => [name, (await signedIn(name)).id])));
+  const [admin, member] = await Promise.all(['TEST_Ana', 'TEST_Ben'].map(signedIn));
+  const past = inHours(-24 * 10).slice(0, 10);
+
+  const cup = 'test-finished-cup';
+  await must('tournament', db.from('tournaments').upsert({ forza_id: cup, name: 'TEST_Cup', slug: cup, status: 'completed', starts_at: '2026-01-01', ends_at: past }, { onConflict: 'forza_id' }));
+  const league = await makeLeague('TEST_Finished', 'classic', admin, [member]);
+  await must('league', db.from('leagues').update({ tournament_id: cup }).eq('id', league.id));
+  for (const [name, points] of Object.entries(football)) {
+    await must('points', db.from('league_members').update({ total_points: points }).match({ league_id: league.id, user_id: ids[name] }));
+  }
+
+  const paddock = await makePaddock('TEST_Paddock_over', 'TEST_Ana', 'TEST_Ben');
+  await must('season', db.from('f1_seasons').update({ ends_at: inHours(-24) }).eq('season', 2026));
+  await must('season bets', db.from('f1_bets_year').upsert(Object.entries(formula1.bets).map(([name, picks]) => ({ user_id: ids[name], season: 2026, ...picks })), { onConflict: 'user_id,season' }));
+  await must('season results', db.from('f1_year_results').update({ ...formula1.results, is_bets_locked: true }).eq('season', 2026));
+
+  const { circle_id } = await must('clubhouse', db.from('leagues').select('circle_id').eq('id', league.id).single());
+  await must('tennis season', db.from('tennis_seasons').upsert({ year: YEAR }));
+  const box = await must('box', db.from('player_boxes').insert({ name: 'TEST_Box_over', created_by: admin.id, season_year: YEAR, circle_id }).select('id').single());
+  await must('box members', db.from('player_box_members').upsert(Object.values(ids).map(user_id => ({ player_box_id: box.id, user_id }))));
+  for (const [i, { type, ...points }] of tennis.entries()) {
+    const { id } = await must('tennis tournament', db.from('tennis_tournaments').insert({ season_year: YEAR, name: `TEST_Open ${i}`, tournament_type: type, surface: 'hard', start_date: past, end_date: past, status: 'completed', sort_order: i }).select('id').single());
+    await must('tennis points', db.from('tennis_tournament_scores').insert(Object.entries(points).map(([name, total_points]) => ({ user_id: ids[name], tournament_id: id, total_points }))));
+  }
+  return { paddock, clubhouse: circle_id };
+}

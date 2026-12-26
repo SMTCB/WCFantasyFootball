@@ -264,8 +264,11 @@ Always create a new file — never modify existing migrations.
 | 338 | `338_tennis_picks_lock_on_time.sql` | `submit_tennis_roster` and `submit_atp_finals_group_picks` refuse picks after `roster_lock_at`. |
 | 339 | `339_screens_update_by_themselves.sql` | Twelve tables join `supabase_realtime` (not `player_match_stats` or `fixtures`, which change in bulk). `aggregate_league_member_points` only writes a total that changes. |
 | 340 | `340_league_size_limit.sql` | `leagues.max_members` defaults to 20, the untouched 10s become 20, and `join_league_by_code` follows it (with a row lock). |
+| 341 | `341_tennis_season_total.sql` | `tennis_season_points(year)`: every Slam, best four Masters, ATP Finals. `get_player_box_leaderboard` and the trophy job use it. |
+| 342 | `342_f1_season_bet_points.sql` | `score_f1_season(season)` and a trigger on `f1_year_results`: season bets score 200/100 once the bets are locked. Skips `is_override` rows. |
+| 343 | `343_season_trophies_on.sql` | Switches the daily `award-season-trophies` job on. Deploy the function first. |
 
-**Next migration**: `341_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
+**Next migration**: `344_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 
 **Key pipeline facts (2026-06-29 — Redesign Phase C, PR #676, v2 branch):**
 - **`useActiveCompetition()` hook** (`src/hooks/useActiveCompetition.js`): derives `{sport, competitionId}` from `useLocation().pathname` only — no context, no global state. Football matched by `/league/`, `/live`, `/squad`, `/market`, `/recap`; F1 by `/f1/`; tennis by `/tennis/tournament/`. `SportContext.activeSport`/`setActiveSport` **removed entirely**. `AppLayout`, `ClubhouseScreen`, `F1HomeScreen`, `PaddockLobbyScreen`, `PlayerBoxScreen` all cleaned of `setActiveSport()` calls. `SportContext` retains `activePaddockId`/`activePlayerBoxId` (used by `usePaddock`/`usePlayerBox` for localStorage).

@@ -92,7 +92,7 @@ Scoring is deliberately **not** part of the automated pipeline — `is_scored` s
 
 **🟡 14-day retry window.** `sync-f1-race-results` only considers races within the last 14 days (`race_at > now() - 14 days`) to avoid retrying a permanently-unfillable historical race forever. A race older than that with no result needs Step 2b (manual entry) — this should never come up in normal operation since races are ~2 weeks apart and get filled well within the window.
 
-**🟡 No admin-role check gap here** — unlike `TennisAdminScreen` (see that doc's Known Limitations), `F1AdminScreen`'s admin RPCs already go through `is_competition_admin` and `requireServiceRoleOrAdmin` correctly; this doc's automation doesn't change that.
+**Who can use the panel:** results count in every Paddock, so `F1AdminScreen` opens only for the app admin (`users.is_admin`), the same rule the database has for `f1_races` and `f1_year_results`. "Score race" also needs that person to run the Paddock (`is_competition_admin` in `score-f1-race`).
 
 ---
 

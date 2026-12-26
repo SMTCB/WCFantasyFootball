@@ -180,6 +180,9 @@ verify_jwt = false
 entrypoint = "./functions/sync-players/index.js"
 verify_jwt = false
 
+[functions.award-season-trophies]
+verify_jwt = false
+
 [functions.reconcile-scores]
 entrypoint = "./functions/reconcile-scores/index.ts"
 verify_jwt = false

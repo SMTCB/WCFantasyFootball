@@ -322,12 +322,6 @@ test.describe('Tennis admin — complete tournament and score', () => {
     await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(1200);
 
-    const adminGate = await page.locator('body').innerText().catch(() => '');
-    if (/ADMIN ACCESS REQUIRED/i.test(adminGate)) {
-      console.log('⚠ USER_A not recognized as tennis admin — skipping');
-      return;
-    }
-
     const tournamentSelect = page.locator('select').first();
     await expect(tournamentSelect).toBeVisible({ timeout: 10000 });
     await tournamentSelect.selectOption(TOURN_QF_OPEN);

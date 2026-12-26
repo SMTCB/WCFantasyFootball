@@ -1,10 +1,10 @@
 import { LoadingRows } from '../../components/Skeleton';
 import { IconLock } from '../../components/UiIcons';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTennisCalendar } from '../../hooks/tennis/useTennisCalendar';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../hooks/useAuth';
+import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
 import Card from '../../components/ui/Card';
 
 const STATUS_ORDER = ['upcoming', 'roster_open', 'in_progress', 'qf_captain_open', 'completed'];
@@ -12,10 +12,9 @@ const ROUND_REACHED_OPTIONS = ['r128', 'r64', 'r32', 'r16', 'qf', 'sf', 'runner_
 
 export default function TennisAdminScreen() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { tournaments, loading, refresh } = useTennisCalendar(2026);
 
-  const [isAdmin, setIsAdmin] = useState(false);
+  const isAdmin = useIsAppAdmin();
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -32,21 +31,6 @@ export default function TennisAdminScreen() {
   const [atpWinnerId, setAtpWinnerId] = useState('');
   // Score trigger
   const [scoringBusy, setScoringBusy] = useState(false);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    // Resolve the id that will actually authenticate downstream RPC/Edge
-    // Function calls (supabase-js reads whatever real session is in storage
-    // independent of demo-mode auth state), not useAuth()'s possibly-frozen
-    // DEMO_USER — otherwise this admin gate can disagree with the identity
-    // score-tennis-tournament/score-atp-finals will see, per F1RacePickForm's
-    // established fix for the same divergence.
-    supabase.auth.getSession().then(({ data }) => {
-      const uid = data?.session?.user?.id ?? user.id;
-      supabase.from('users').select('is_admin').eq('id', uid).maybeSingle()
-        .then(({ data: row }) => setIsAdmin(row?.is_admin ?? false));
-    });
-  }, [user?.id]);
 
   const t = tournaments.find(x => (x.tournament_id ?? x.id) === selected);
   const isAtp = t?.tournament_type === 'atp_finals';

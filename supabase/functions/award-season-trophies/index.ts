@@ -29,13 +29,8 @@ import { logError } from '../_shared/log.ts';
 //   Tennis — no season-level table exists (unlike football/F1, a tennis
 //     "season" is many tennis_tournaments rows, not one). Boundary = every
 //     tennis_tournaments row for a season_year has status='completed'.
-//     Champion = cumulative total_points per player_box member across that
-//     season_year's tournaments, applying the same Masters Drop Rule as
-//     get_player_box_leaderboard() (drop worst non-ATP-Finals score once ≥5
-//     standard tournaments are completed). That RPC unconditionally raises
-//     NOT_A_MEMBER when auth.uid() is null (always true for a service-role
-//     caller), so it can't be reused here — the aggregation is reimplemented
-//     inline instead. trophy_ledger.tournament_id has no season-level tennis
+//     Champion = top row of tennis_season_points() (migration 341), the same
+//     totals the table shows. trophy_ledger.tournament_id has no season-level tennis
 //     row to point to, so the season's last-completed tournament (by
 //     end_date) is used as the season's tournament_id anchor — tournament_id
 //     is documented as sport-scoped/opaque (migration 248) and nothing reads
@@ -56,7 +51,7 @@ async function awardFootballSeasons(supabase, results) {
   const { data: tournaments } = await supabase
     .from('tournaments')
     .select('id, forza_id, name, ends_at')
-    .eq('status', 'active')
+    .in('status', ['active', 'completed']) // an admin can close a tournament before this runs
     .lt('ends_at', new Date().toISOString());
 
   for (const tournament of (tournaments ?? [])) {
@@ -83,7 +78,7 @@ async function awardFootballSeasons(supabase, results) {
           .eq('league_id', league.id)
           .order('total_points', { ascending: false })
           .limit(2);
-        if (members?.length === 1 || (members?.length >= 2 && members[0].total_points > members[1].total_points)) {
+        if (members?.[0]?.total_points > (members?.[1]?.total_points ?? 0)) {
           champion = members[0].user_id;
           reason = `${members[0].total_points} pts`;
         }
@@ -170,9 +165,10 @@ async function awardTennisSeasons(supabase, results) {
 
     const anchorTournament = [...seasonTournaments].sort((a, b) => (a.end_date < b.end_date ? 1 : -1))[0];
 
-    const completedStandardCount = seasonTournaments.filter(
-      t => t.tournament_type !== 'atp_finals' && t.status === 'completed',
-    ).length;
+    const { data: points, error: pointsErr } = await supabase
+      .rpc('tennis_season_points', { p_season_year: seasonYear });
+    if (pointsErr) throw pointsErr;
+    const totals = new Map((points ?? []).map(p => [p.user_id, p.total_points]));
 
     const { data: boxes } = await supabase
       .from('player_boxes').select('id, name, circle_id').eq('season_year', seasonYear);
@@ -182,33 +178,12 @@ async function awardTennisSeasons(supabase, results) {
         .from('player_box_members').select('user_id').eq('player_box_id', box.id);
       if (!members?.length) continue;
 
-      const memberIds = members.map(m => m.user_id);
-      const { data: scores } = await supabase
-        .from('tennis_tournament_scores')
-        .select('user_id, tournament_id, total_points')
-        .in('user_id', memberIds)
-        .in('tournament_id', seasonTournaments.map(t => t.id));
-
-      const scoresByUser = new Map();
-      for (const s of (scores ?? [])) {
-        if (!scoresByUser.has(s.user_id)) scoresByUser.set(s.user_id, []);
-        const tType = seasonTournaments.find(t => t.id === s.tournament_id)?.tournament_type;
-        scoresByUser.get(s.user_id).push({ total_points: s.total_points, tournament_type: tType });
-      }
-
       let topUser = null;
       let topTotal = -1;
       let tie = false;
-      for (const uid of memberIds) {
-        const rows = scoresByUser.get(uid) ?? [];
-        if (rows.length === 0) continue;
-        let total = rows.reduce((sum, r) => sum + r.total_points, 0);
-        if (completedStandardCount >= 5) {
-          const standardRows = rows.filter(r => r.tournament_type !== 'atp_finals');
-          if (standardRows.length > 0) {
-            total -= Math.min(...standardRows.map(r => r.total_points));
-          }
-        }
+      for (const { user_id: uid } of members) {
+        const total = totals.get(uid);
+        if (total === undefined) continue;
         if (total > topTotal) { topTotal = total; topUser = uid; tie = false; }
         else if (total === topTotal) { tie = true; }
       }

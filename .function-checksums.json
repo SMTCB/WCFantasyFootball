@@ -2,7 +2,7 @@
   "_note": "SHA-256 of each supabase/functions/*/index.{ts,js} + combined _shared/*.ts at last deploy. Run 'npm run update:checksums' after every function deploy, then commit this file. CI fails if checksums drift.",
   "_shared_hash": "296eb4482bc0fdf9e569948b3f2d182a39ecc15e4572fb864f88ef87f983f017",
   "auto-open-transfer-window": "e3e31945d0f1355578c18fb2a3d60711bc7c8c50d2e9b37e6363cc833af6bcb0",
-  "award-season-trophies": "073769d4a77a5dee431f669561d933c5496446eedb34f0ed343772715026a931",
+  "award-season-trophies": "0a21b9b354a79ddcbe5b5e029a9cbad21e35e06db57f7d7f0e149a442161386c",
   "calculate-relaxation": "ccd36232def1a9482ec9ed3fafe0766b60923992f80b444993200b90b2d6f0b5",
   "calculate-scores": "4a42d88ee368e3222d035643b8f157cb1454266954422d5bfc985dd7a6dcf22d",
   "check-cron-health": "b6e52eefe81238f13fba4634c1079e6e395b4883e291886491d1f36ab5fe68cc",
