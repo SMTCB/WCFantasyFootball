@@ -497,7 +497,7 @@
         {"text": "An invite link opens the right Clubhouse after sign-in.", "tests": []},
         {"text": "The owner can make someone admin of a competition, and take it back.", "tests": ["admin: circle owner can grant", "admin: circle owner can revoke"]},
         {"text": "Someone who is not the owner cannot.", "tests": ["admin: rejects a circle member who is not"]},
-        {"text": "A removed member loses access.", "tests": []}
+        {"text": "A removed member loses access.", "tests": ["access: someone removed"]}
       ],
       "rules": [
         {"text": "Every league, Paddock and Player's Box belongs to one Clubhouse.", "where": ["create_league", "create_paddock", "create_player_box"]},
@@ -740,12 +740,12 @@
       "db": ["guard_users_privilege_columns"],
       "tables": [],
       "jobs": [],
-      "tests": ["internal-functions"],
+      "tests": ["internal-functions", "access"],
       "promises": [
-        {"text": "Nobody can change another person's team, captain or picks.", "tests": []},
-        {"text": "Only members can read a Clubhouse's messages and bets.", "tests": []},
-        {"text": "Only I can see my wallet and notices.", "tests": []},
-        {"text": "Nobody can make themselves admin.", "tests": []},
+        {"text": "Nobody can change another person's team, captain, Joker or picks.", "tests": ["access: Ben cannot change", "picks-close: nobody can save or change a pick"]},
+        {"text": "Only members can read a Clubhouse's messages and bets.", "tests": ["access: Clubhouse messages and bets"]},
+        {"text": "Only I can see my wallet and notices.", "tests": ["access: my wallet, its history"]},
+        {"text": "Nobody can make themselves admin.", "tests": ["access: nobody can make"]},
         {"text": "Steps only the server takes, like paying coins or closing an auction, cannot be started from outside.", "tests": ["internal-functions: no person can call one", "internal-functions: no other function"]},
         {"text": "Transfers need a signed-in person.", "tests": ["draft-allocation-e2e: process-transfer endpoint requires auth"]},
         {"text": "Normal use never runs into a refused database call.", "tests": ["season: nothing crashed", "round: nothing crashed"]}

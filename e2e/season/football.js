@@ -142,3 +142,30 @@ export async function makePaddock(name, owner, other) {
 export const raceIsAboutToStart = () => must('race', db.from('f1_races').update({ race_at: inHours(0.05) }).match(RACE));
 export const racePicksFor = async name =>
   (await must(`${name} reads the race picks`, (await signedIn(name)).client.from('f1_bets_race').select('p1').match(RACE))).map(r => r.p1);
+
+// A Clubhouse with something in it: a message, a bet, and a team with a captain for each person.
+export async function makePrivateClubhouse(name, owner, other) {
+  const [admin, member] = await Promise.all([owner, other].map(signedIn));
+  const club = await must('clubhouse', admin.client.rpc('create_circle', { p_name: name }));
+  await must('join', member.client.rpc('join_circle_by_code', { p_code: club.invite_code }));
+  const league = await must('league', admin.client.rpc('create_league', {
+    p_name: `${name}_League`, p_format: 'classic', p_user_id: admin.id, p_tournament_id: TOURNAMENT, p_h2h_enabled: false, p_circle_id: club.circle_id,
+  }));
+  await must('join', member.client.rpc('join_league_by_code', { p_code: league.join_code }));
+  const { id: league_id } = await must('league', db.from('leagues').select('id').eq('name', `${name}_League`).single());
+  const players = (await must('players', db.from('players').select('id').eq('tournament_id', TOURNAMENT).order('id').limit(16))).map(p => p.id);
+  const notInTeam = players.pop();
+  const teams = await must('teams', db.from('squads').insert([admin, member].map(p => ({
+    league_id, user_id: p.id, matchday_id: MATCHDAY, players, starting_xi: players.slice(0, 11), captain_id: players[0],
+  }))).select('id, user_id'));
+  const channel = await must('room', db.from('clubhouse_channels').select('id').eq('circle_id', club.circle_id).limit(1).single());
+  await must('message', admin.client.from('clubhouse_messages').insert({ channel_id: channel.id, user_id: admin.id, content: 'TEST_secret' }));
+  await must('bet', admin.client.rpc('create_p2p_bet', {
+    p_circle_id: club.circle_id, p_question: 'TEST_Who wins', p_answer_mode: 'freeform_text', p_allow_multiple_answers: false,
+    p_target_mode: 'whole_clubhouse', p_target_user_ids: null, p_options: null, p_stake_coins: 10, p_starts_at: null, p_ends_at: inHours(24),
+  }));
+  await must('notice', db.from('clubhouse_notifications').insert({ circle_id: club.circle_id, user_id: admin.id, source_type: 'league', type: 'TEST_notice' }));
+  return { id: club.circle_id, channel: channel.id, league: league_id, players, notInTeam, team: person => teams.find(t => t.user_id === person.id).id };
+}
+/** What is really stored, whoever may see it. */
+export const stored = (what, table, column, value) => must(what, db.from(table).select('*').eq(column, value).single());
