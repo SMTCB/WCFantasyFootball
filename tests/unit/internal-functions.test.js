@@ -21,7 +21,7 @@ const OPEN_ON_PURPOSE = ['get_league_stats', 'get_paddock_leaderboard', 'aggrega
 describe('functions only the server may call', () => {
   before(async () => { await getClient(); });
   after(async () => { await closeClient(); });
-  beforeEach(async () => { await beginTx(); await query(MIGRATION); });
+  beforeEach(async () => { await beginTx(); });
   afterEach(async () => { await rollbackTx(); });
 
   it('no person can call one, the server still can', async () => {

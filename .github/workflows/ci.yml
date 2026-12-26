@@ -237,6 +237,15 @@ jobs:
             echo "SKIP_UNIT_TESTS=true" >> $GITHUB_ENV
           fi
 
+      # Without these the tests would check older functions than the ones in production.
+      - name: Apply migrations the snapshot predates
+        if: env.SKIP_UNIT_TESTS != 'true'
+        run: |
+          for name in $(sed -n '/^const PENDING_MIGRATIONS = \[/,/^\];/p' scripts/e2e-local.mjs | grep -oE "^ *'[^']+\.sql'" | tr -d " '"); do
+            echo "=== $name"
+            psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 < "supabase/migrations/$name"
+          done
+
       - name: Load seed
         if: env.SKIP_UNIT_TESTS != 'true'
         run: psql "$TEST_DATABASE_URL" < tests/unit/seed.sql

@@ -2,14 +2,11 @@
  * Draft lists, wishlists and F1 picks stay private until the draft or the race (migration 329)
  *
  * Reads the tables the way the app does: as a signed-in person, under the access rules.
- * schema.sql predates the migration, so each test applies it in its own transaction.
  */
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { getClient, closeClient, beginTx, rollbackTx, query, queryOne, as } from './helpers.js';
 
-const MIGRATION = readFileSync('supabase/migrations/329_private_lists_and_picks.sql', 'utf8');
 const LEAGUE = 'bbbbbbbb-0000-4000-b000-000000000001'; // seed.sql
 const [ANA, BEN, OUTSIDER] = ['a1', 'b1', 'c1'].map(end => `99999999-0000-4000-9000-0000000000${end}`);
 const SEASON = 2099;
@@ -21,7 +18,6 @@ describe('private until the draft or the race', () => {
   after(closeClient);
   beforeEach(async () => {
     await beginTx();
-    await query(MIGRATION);
     for (const [id, name] of [[ANA, 'TEST_Ana'], [BEN, 'TEST_Ben'], [OUTSIDER, 'TEST_Out']]) {
       await query('INSERT INTO auth.users (id, email) VALUES ($1, $2)', [id, `${name.toLowerCase()}@clubhouse.test`]);
       await query('INSERT INTO users (id, username) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET username = excluded.username', [id, name]);

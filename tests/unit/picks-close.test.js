@@ -2,14 +2,12 @@
  * F1 picks close at the deadline, and league bet answers stay private until then (migration 330)
  *
  * Every write and read goes through the access rules, as a signed-in person: this is what stops
- * someone who skips the app's own screens. schema.sql predates both migrations.
+ * someone who skips the app's own screens.
  */
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { getClient, closeClient, beginTx, rollbackTx, query, queryOne, as } from './helpers.js';
 
-const MIGRATIONS = ['329_private_lists_and_picks', '330_picks_close_at_the_deadline'].map(f => readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
 const LEAGUE = 'bbbbbbbb-0000-4000-b000-000000000001'; // seed.sql
 const BET = 'dddddddd-0000-4000-d000-000000000001';
 const [ANA, BEN, OUTSIDER] = ['a1', 'b1', 'c1'].map(end => `99999999-0000-4000-9000-0000000000${end}`);
@@ -36,7 +34,6 @@ describe('picks close at the deadline', () => {
   after(closeClient);
   beforeEach(async () => {
     await beginTx();
-    for (const sql of MIGRATIONS) await query(sql);
     for (const [id, name] of [[ANA, 'TEST_Ana'], [BEN, 'TEST_Ben'], [OUTSIDER, 'TEST_Out']]) {
       await query('INSERT INTO auth.users (id, email) VALUES ($1, $2)', [id, `${name.toLowerCase()}@clubhouse.test`]);
       await query('INSERT INTO users (id, username) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET username = excluded.username', [id, name]);

@@ -5,19 +5,12 @@
  * does not exist and set two NOT NULL columns to NULL. These tests run the
  * rewrite against a user who has data in every area it has to handle, so a
  * wrong column or constraint fails here.
- *
- * supabase/schema.sql predates migration 321, so each test applies it inside its
- * own transaction (rolled back in afterEach). clubhouse_reactions (migration
- * 312) is missing from the snapshot too, and 312 commits its own transaction, so
- * a minimal stand-in is created instead.
  */
 
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { getClient, closeClient, beginTx, rollbackTx, callRpc, query, queryOne } from './helpers.js';
 
-const MIGRATION = readFileSync('supabase/migrations/321_fix_delete_user_data.sql', 'utf8');
 
 // ── Seed IDs (must match seed.sql) ───────────────────────────────────────────
 const USER_A       = 'aaaaaaaa-0000-4000-a000-000000000001'; // the account being deleted
@@ -188,16 +181,6 @@ describe('delete_user_data', () => {
 
   beforeEach(async () => {
     await beginTx();
-    const client = await getClient();
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS public.clubhouse_reactions (
-        id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-        message_id uuid        NOT NULL REFERENCES public.clubhouse_messages(id) ON DELETE CASCADE,
-        user_id    uuid        NOT NULL,
-        emoji      text        NOT NULL,
-        created_at timestamptz NOT NULL DEFAULT now()
-      )`);
-    await client.query(MIGRATION);
     await seedAccountData();
   });
 

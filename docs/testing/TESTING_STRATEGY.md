@@ -214,7 +214,7 @@ It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, an
 | `security` | — | every PR | npm audit, circular-import (Rolldown TDZ) check, UTF-8 check, Edge Function drift check (`npm run check:drift`) |
 | `lint` | — | every PR | ESLint, then the **component tests** (`npm run test:components`) |
 | `build` | — | every PR | Vite production build |
-| `unit-tests` | 1 | every PR | Ephemeral Postgres loaded from `tests/unit/bootstrap.sql` + `supabase/schema.sql` + `tests/unit/seed.sql`, then `tests/unit/*.test.js` |
+| `unit-tests` | 1 | every PR | Ephemeral Postgres loaded from `tests/unit/bootstrap.sql` + `supabase/schema.sql` + the newer migrations listed in `scripts/e2e-local.mjs` + `tests/unit/seed.sql`, then `tests/unit/*.test.js` |
 | `schema-rehearsal` | 2 | every PR | Applies each changed file under `supabase/migrations/**`; a fast no-op on PRs that don't touch migrations |
 | `e2e` | 3 | every PR | Three parts side by side, `screens`, `journeys` and `season`, each on its own throwaway Supabase: `npm run test:e2e:local -- <part>`. Until 2026-12-26 the screens part read the production database on every PR |
 

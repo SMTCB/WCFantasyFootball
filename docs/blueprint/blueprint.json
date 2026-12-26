@@ -138,6 +138,7 @@
         {"text": "A player whose match has started cannot be made captain.", "tests": ["round: at kick-off the market shuts"]},
         {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player"]},
         {"text": "A player taken off during their match cannot come back that round.", "tests": ["lineup: locks a player subbed out"]},
+        {"text": "Benching a player costs only the points that player had.", "tests": ["lineup: benching a player costs only"]},
         {"text": "Only valid formations are accepted.", "tests": ["formations: accepts a normal 4-4-2", "formations: rejects a second goalkeeper"]},
         {"text": "The team and captain I had when the round ended are the ones that are scored, substitutions included, whatever I pick for the next round.", "tests": ["round: after the last match", "round: a player whose match is still to come"]},
         {"text": "Injured or suspended players are marked.", "tests": []}

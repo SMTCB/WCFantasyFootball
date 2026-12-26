@@ -2,14 +2,12 @@
  * clean_up_my_test_run (migration 328) — it must never reach a real league
  *
  * The live battery uses it on the production database, so what it refuses matters more than what
- * it does. schema.sql predates the migration, so each test applies it in its own transaction.
+ * it does.
  */
 import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { getClient, closeClient, beginTx, rollbackTx, query, queryOne } from './helpers.js';
 
-const MIGRATION = readFileSync('supabase/migrations/328_clean_up_my_test_run.sql', 'utf8');
 const ANA = '99999999-0000-4000-9000-0000000000a1';
 const BEN = '99999999-0000-4000-9000-0000000000b1';
 const REAL_PERSON = 'aaaaaaaa-0000-4000-a000-000000000001'; // seed.sql
@@ -35,7 +33,6 @@ describe('clean_up_my_test_run', () => {
   after(closeClient);
   beforeEach(async () => {
     await beginTx();
-    await query(MIGRATION);
     for (const [id, name] of [[ANA, 'TEST_Ana'], [BEN, 'TEST_Ben']]) {
       await query('INSERT INTO auth.users (id, email) VALUES ($1, $2)', [id, `${name.toLowerCase()}@clubhouse.test`]);
       await query('INSERT INTO users (id, username) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET username = excluded.username', [id, name]);
