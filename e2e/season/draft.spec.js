@@ -109,6 +109,14 @@ test('each of them finds their new players in their team', async () => {
   }
 });
 
+test('once the draft has run, its page leads to the league, not to an empty list', async () => {
+  await ben.page.route('**/rest/v1/draft_submissions*', route => route.fulfill({ json: [] })); // as for somebody who never sent a list
+  await ben.page.goto(`/league/${league.id}/draft`);
+  await expect(ben.page).toHaveURL(new RegExp(`/league/${league.id}$`));
+  await ben.page.unroute('**/rest/v1/draft_submissions*');
+  await expect(ben.page.getByRole('tab', { name: 'My team', exact: true })).toBeVisible();
+});
+
 test('after the draft a team stays at fifteen, and a player another manager has cannot be signed', async () => {
   const { client, id } = await signedIn('TEST_Ben');
   const team = async who => (await readAs('TEST_Ben', 'squads', league.id)).find(t => (t.user_id === id) === (who === 'Ben'));

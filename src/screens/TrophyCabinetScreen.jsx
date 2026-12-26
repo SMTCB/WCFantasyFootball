@@ -126,27 +126,18 @@ export default function TrophyCabinetScreen() {
     (competitions.tennis?.length ?? 0)   > 0 && 'tennis',
   ].filter(Boolean);
 
-  // Shareable card — rendered inline on mobile, in sidebar on desktop
-  const shareableCard = (
+  // Rendered inline on mobile, in sidebar on desktop
+  const myCard = (
     <div style={{ background: 'var(--elev)', border: '1px solid var(--rule)', borderRadius: 'var(--radius)' }}>
       <div style={{ padding: '16px', textAlign: 'center' }}>
         <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-          Shareable card
+          Your card
         </div>
         <div style={{ ...HEAD, fontSize: 'var(--fs-body)', marginBottom: 4 }}>{username}</div>
-        <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text2)', marginBottom: 12 }}>
+        <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text2)' }}>
           {myTrophies} {myTrophies === 1 ? 'trophy' : 'trophies'} · {activeSports.length} sport{activeSports.length !== 1 ? 's' : ''}
           {activeCircle ? ` · ${activeCircle.name}` : ''}
         </div>
-        <button
-          style={{
-            width: '100%', fontWeight: 700, fontSize: 'var(--fs-label)',
-            padding: '8px 0', borderRadius: 'var(--radius)', border: '1px solid var(--rule)', background: 'transparent',
-            color: 'var(--text2)', cursor: 'pointer', minHeight: 44,
-          }}
-        >
-          Export image →
-        </button>
       </div>
     </div>
   );
@@ -318,7 +309,7 @@ export default function TrophyCabinetScreen() {
           )}
 
           {/* Mobile: export card inline below trophies */}
-          {isMobile && shareableCard}
+          {isMobile && myCard}
         </div>
 
         {/* Desktop: right sidebar */}
@@ -339,7 +330,7 @@ export default function TrophyCabinetScreen() {
               </Card>
             )}
 
-            {shareableCard}
+            {myCard}
           </div>
         )}
       </div>

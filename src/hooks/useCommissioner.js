@@ -213,23 +213,6 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
     });
   }), [commAction, leagueId]);
 
-  // ── Run knockout draft allocation ─────────────────────────────────────────────
-  const triggerKnockoutAllocation = useCallback(() => commAction(async () => {
-    const { data, error } = await invokeEdgeFunction('run-draft-lottery', { league_id: leagueId, phase: 'knockout' });
-    if (error) throw new Error(error.message);
-    if (data?.skipped) {
-      setCommMsg({ type: 'ok', text: 'Knockout draft already processed — no new allocation needed.' });
-      return;
-    }
-    const managed = data?.managersProcessed ?? 0;
-    const contested = data?.contestedPlayers ?? 0;
-    const incomplete = data?.incomplete?.length ?? 0;
-    setCommMsg({
-      type: 'ok',
-      text: `Knockout allocation complete — ${managed} squad${managed !== 1 ? 's' : ''} allocated, ${contested} conflict${contested !== 1 ? 's' : ''} resolved${incomplete > 0 ? `, ${incomplete} incomplete` : ''}.`,
-    });
-  }), [commAction, leagueId]);
-
   // ── Fetch bets available for commissioner action (open + resolved for override) ──
   const fetchOpenBets = useCallback(async () => {
     if (!leagueId) return;
@@ -422,7 +405,7 @@ export function useCommissioner(leagueId, tournamentId, onLeagueUpdated) {
     windowClosesAt, setWindowClosesAt,
     windowTransfers, setWindowTransfers,
     openTransferWindow, closeTransferWindow,
-    draftDeadline, setDraftDeadline, setLeagueDraftDeadline, triggerDraftAllocation, triggerKnockoutAllocation,
+    draftDeadline, setDraftDeadline, setLeagueDraftDeadline, triggerDraftAllocation,
     archiveLeague, unarchiveLeague,
     scoreFixtureId, setScoreFixtureId, triggerScores, triggerScoresLatestRound,
     createBetFromData,

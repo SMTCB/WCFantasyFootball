@@ -194,6 +194,8 @@ A club is eliminated when the API shows no remaining fixtures for that club in t
 
 ## 8. Cup Format — Two-Phase Draft (Draft mode only)
 
+> **Dropped in June 2026.** There is one draft, at the start. The second draft and its keep window are no longer in the app (removed 2026-12-26); what is left on the server is backlog item KO-DRAFT-1. The text below is kept until that is gone.
+
 ### Phase 1 — Group Stage Draft
 Standard flow. Commissioner sets a deadline → managers submit up to 45 picks → commissioner runs the allocation manually.
 
@@ -434,4 +436,4 @@ Carry-over keeps targets that are now owned by someone else (decision "option a"
 
 ---
 
-Last Updated: **2026-10-15** (§13: Auto pre-set + kickoff − 15 min cap, migration 298; originally modes, migration 294)
+Last Updated: **2026-12-26** (§13: Auto pre-set + kickoff − 15 min cap, migration 298; originally modes, migration 294)

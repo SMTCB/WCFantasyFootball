@@ -6986,5 +6986,7 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 - **Transfers on iOS 15 (2026-12-26):** every transfer failed there with "Network problem", because the app used `AbortSignal.timeout`, which came with iOS 16. Replaced, tested, and refused by the lint check from now on.
 - **First eleven of a new team (2026-12-26):** which players started depended on the order the database happened to list them in, so the same fifteen could give a different eleven. Now the players bought first start, and the last one bought makes room for a forward. Found when the season's captain step failed on GitHub: the captain had landed on the bench.
 - **F1-SEASON-1 (2026-12-26):** Formula 1 and tennis no longer stop at 2026 (migration 346). A Paddock or Player's Box plays one season; a new one gets the season being played, or the next one once that is over, and the old one keeps its own table. A test refuses a fixed year in the app. The new season test also found that every Paddock said "1 members", whoever was in it: fixed.
+- **TROPHY-2 (2026-12-26):** the "Export image" button in the trophy cabinet did nothing and is gone. A test now refuses any button without an action.
+- **KO-DRAFT-1, the app part (2026-12-26):** the second draft before the knockout rounds is gone from the app, with the help texts that promised it. It still did harm: after the draft had run, the draft page looked for a list of that second draft and showed an empty page. It now leads to the league.
 
 Last Updated: 2026-12-26

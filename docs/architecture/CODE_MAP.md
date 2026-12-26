@@ -93,7 +93,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 [src/screens/DraftScreen.jsx](../../src/screens/DraftScreen.jsx)
 
 - **Hooks:** `useAuth`, `useLeagueConfig`, `useLiveUpdates`, `useRelaxationState`
-- **Tables:** `draft_submissions`, `league_config`, `leagues`
+- **Tables:** `draft_allocations`, `draft_submissions`, `league_config`, `leagues`
 - **Database functions:** `calculate_relaxation_state`, `get_cup_available_players`
 - **Edge Functions:** none
 
@@ -350,7 +350,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `clubhouse_reactions` | Clubhouse |
 | `cup_active_clubs` | League |
 | `daily_jokers` | League |
-| `draft_allocations` | League, DraftRecovery, AdminSeed |
+| `draft_allocations` | League, Draft, DraftRecovery, AdminSeed |
 | `draft_submissions` | League, Draft |
 | `edge_function_errors` | AdminSeed |
 | `f1_bets_race` | PaddockLobby, F1Home, F1Report |
