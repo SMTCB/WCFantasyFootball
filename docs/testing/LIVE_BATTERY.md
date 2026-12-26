@@ -32,7 +32,7 @@ There is one database, and previews use it too.
 
 - **It has no admin key.** It holds the password of the TEST_ people and nothing else, so the database's row rules give it the reach of any ordinary player.
 - **It stays in its own corner.** Everything happens in `TEST_Clubhouse`, in leagues named `TEST_auto_*`. Nobody outside that Clubhouse sees them.
-- **It cleans up.** Each run removes its league and its finished bet, also after a failure. `clean_up_my_test_run` (migration 328) does this, and only for a TEST_ account: `TEST_auto_*` leagues it made with no real person in them, and its own finished "Test bet" bets against another TEST_ account. `tests/unit/clean-up-test-run.test.js` guards that. Leagues left by a crashed run go with the next one.
+- **It cleans up.** Each run removes its league, its message and its finished bet, also after a failure. `clean_up_my_test_run` (migration 328) does this, and only for a TEST_ account: `TEST_auto_*` leagues it made with no real person in them, and its own finished "Test bet" bets against another TEST_ account. `tests/unit/clean-up-test-run.test.js` guards that. Leagues left by a crashed run go with the next one.
 - **What stays behind:** the accounts, `TEST_Clubhouse`, and the coin history of the two. Each bet costs one coin in fees, so the 1,000 coins they start with last for about 490 full runs.
 
 The accounts count in any statistic that counts all users.

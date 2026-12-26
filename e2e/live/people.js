@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 
 export const CLUBHOUSE = 'TEST_Clubhouse';
 export const LEAGUE_PREFIX = 'TEST_auto_';
+export const HELLO = 'Hello from the tests ';
 const EMAILS = { TEST_Ana: 'test_ana@clubhouse.test', TEST_Ben: 'test_ben@clubhouse.test' };
 
 export function requireSettings() {
@@ -84,7 +85,10 @@ export async function removeLeague(ana, name) {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
+  // A message is still there if the run failed before deleting it. The row rules only let her delete her own.
+  const said = await db.from('clubhouse_messages').delete().like('content', `${HELLO}%`);
   const { data, error } = await db.rpc('clean_up_my_test_run', { p_name: name });
   if (error) throw new Error(`The test league ${name} was NOT removed: ${error.message}`);
+  if (said.error) throw new Error(`The test message was NOT removed: ${said.error.message}`);
   return data;
 }
