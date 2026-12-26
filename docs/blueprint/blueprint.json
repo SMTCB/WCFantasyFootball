@@ -121,6 +121,7 @@
       "jobs": ["sync-squad-matchdays"],
       "tests": ["lineup", "own-team", "formations", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
       "promises": [
+        {"text": "A new team starts with the players I bought first who fit, and I see the same eleven every time.", "tests": ["platform: a new team starts with the players bought first"]},
         {"text": "My captain choice is saved.", "tests": ["round: they pick a captain"]},
         {"text": "The armband moves only when my choice is really saved.", "tests": ["round: the armband moves only"]},
         {"text": "Once a round has started, my line-up changes only by the substitution rules, also for someone going around the app.", "tests": ["own-team: once the round has started, nobody", "round: while matches are on"]},

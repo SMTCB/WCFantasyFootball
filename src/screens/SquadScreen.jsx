@@ -359,7 +359,10 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
       }
       const captainMult = roundTripleCaptain ? 3 : 2;
 
-      const mappedPlayers = (players || []).map((p) => {
+      // In the order they were bought. The database returns them in any order, and who starts
+      // in a new team is decided by it below.
+      const boughtFirst = (a, b) => playerIds.indexOf(a.id) - playerIds.indexOf(b.id);
+      const mappedPlayers = [...(players || [])].sort(boughtFirst).map((p) => {
         const playerIntel = intelData?.find(i => i.player_id === p.id);
         const isStarter   = starterIds.has(p.id);
         const isLocked    = lockedIds.has(p.id);
@@ -451,7 +454,7 @@ export default function SquadScreen({ leagueId: leagueIdProp = null, sideExtra =
             const p2Surplus = counts[p2] - (cfg.minFormation[p2] ?? 1);
             return p2Surplus > bestSurplus ? p2 : best;
           }, donorPositions[0]);
-          const donor = pitchPlayers.find(p => p.position === donorPos);
+          const donor = pitchPlayers.filter(p => p.position === donorPos).pop(); // the last one bought
           if (!donor) break;
           pitchPlayers = [...pitchPlayers.filter(p => p.id !== donor.id), benchCandidate];
           benchPlayers = [...benchPlayers.filter(p => p.id !== benchCandidate.id), donor];
