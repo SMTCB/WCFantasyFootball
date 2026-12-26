@@ -130,7 +130,7 @@ export default function F1StandingsScreen() {
                 </div>
               ))}
               <div style={{ padding: '10px 16px 14px', fontSize: 'var(--fs-micro)', color: 'var(--mute)', borderTop: '1px solid var(--elev)' }}>
-                Season bets add 10 points each once the season is settled.
+                Season bets: 200 points for the right driver or team champion, 100 for every other right answer.
               </div>
             </div>
           </div>

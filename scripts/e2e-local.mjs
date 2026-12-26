@@ -90,6 +90,9 @@ const PENDING_MIGRATIONS = [
   '338_tennis_picks_lock_on_time.sql',
   '339_screens_update_by_themselves.sql',
   '340_league_size_limit.sql',
+  '341_tennis_season_total.sql',
+  '342_f1_season_bet_points.sql',
+  '343_season_trophies_on.sql',
 ];
 
 async function applyPendingMigrations(client) {

@@ -5,22 +5,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { usePaddock } from '../../hooks/f1/usePaddock';
 import { gpCode, driverCode, formatDay } from '../../lib/f1/f1-data';
+import { SEASON_BETS, seasonBetPoints } from '../../lib/f1/season-bets';
 import { F1Header, MemberRow } from '../../components/f1/F1Kit';
-
-const YEAR_FIELDS = [
-  ['driver_champion', 'Drivers’ champion'],
-  ['driver_p2', 'Drivers’ championship P2'],
-  ['driver_p3', 'Drivers’ championship P3'],
-  ['constructor_champion', 'Constructors’ champion'],
-  ['last_constructor', 'Last-placed team'],
-  ['fewest_finishers_race', 'Race with fewest finishers'],
-  ['most_dnfs_driver', 'Driver with most DNFs'],
-  ['first_driver_replaced', 'First driver replaced'],
-  ['most_poles', 'Most pole positions'],
-  ['most_podiums_no_win', 'Most podiums without a win'],
-];
-const YEAR_FIELD_KEYS = YEAR_FIELDS.map(([key]) => key);
-const YEAR_LABELS = Object.fromEntries(YEAR_FIELDS);
 
 // Older scored rounds were written with a legacy key schema (podium_p1_pts, wrong_spot_pts as a
 // single lump sum, etc.) before the current per-position p1/p2/p3 schema. Map old → new shape so
@@ -341,25 +327,24 @@ export default function F1ReportScreen() {
             {sortedMembers.map(member => {
               const bet = yearBetMap[member.user_id];
               const isMe = member.user_id === user?.id;
-              const keys = YEAR_FIELD_KEYS.filter(key => bet?.[key]);
+              const picked = SEASON_BETS.filter(f => bet?.[f.key]);
               return (
                 <div key={member.user_id} className="f1-card" style={{ overflow: 'hidden' }}>
                   <div className="f1-card-head" style={{ borderBottom: '1px solid var(--elev)', background: isMe ? 'var(--f1-gold-wash)' : undefined }}>
                     <span style={{ fontWeight: 700, fontSize: 'var(--fs-body)', color: 'var(--paper)' }}>{isMe ? 'You' : member.display_name}</span>
-                    <span className="f1-eb">{keys.length}/{YEAR_FIELD_KEYS.length}</span>
+                    <span className="f1-eb">{picked.length}/{SEASON_BETS.length}</span>
                   </div>
-                  {keys.length === 0 ? (
+                  {picked.length === 0 ? (
                     <div style={{ padding: '12px 16px', fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>No season picks.</div>
-                  ) : keys.map((key, i) => {
-                    const pick = bet[key];
-                    const result = yearResults?.[key];
-                    const isRight = result && pick === result;
+                  ) : picked.map((field, i) => {
+                    const { key, label } = field;
+                    const pts = seasonBetPoints(field, bet[key], yearResults);
                     return (
                       <div key={key} className={`f1-kv${i === 0 ? ' first' : ''}`} style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) auto' }}>
-                        <span style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>{YEAR_LABELS[key]}</span>
-                        <span className="n" style={{ fontSize: 'var(--fs-label)' }}>{pick}</span>
-                        <span className={`v ${result ? (isRight ? 'f1-ok' : 'f1-nok') : ''}`} style={{ fontSize: 'var(--fs-label)' }}>
-                          {result ? (isRight ? '+10' : '0') : '—'}
+                        <span style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>{label}</span>
+                        <span className="n" style={{ fontSize: 'var(--fs-label)' }}>{bet[key]}</span>
+                        <span className={`v ${pts == null ? '' : pts > 0 ? 'f1-ok' : 'f1-nok'}`} style={{ fontSize: 'var(--fs-label)' }}>
+                          {pts == null ? '—' : pts > 0 ? `+${pts}` : '0'}
                         </span>
                       </div>
                     );

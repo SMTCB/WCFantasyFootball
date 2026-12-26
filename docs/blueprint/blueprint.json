@@ -3,7 +3,7 @@
   "groups": ["Football", "Other sports", "Friends", "Account", "Behind the scenes"],
   "programs": {
     "auto-open-transfer-window": "Opens the market for the next round once a round is over.",
-    "award-season-trophies": "Gives the season trophy to each champion. Switched off for now.",
+    "award-season-trophies": "Gives the season trophy to each champion, once a day.",
     "calculate-relaxation": "Works out whether a cup league may start sharing players between managers.",
     "calculate-scores": "Turns match statistics into player points, round totals and the league table. The heart of the game.",
     "check-cron-health": "Looks every hour for timed jobs that keep failing and records them.",
@@ -422,10 +422,10 @@
       "ifBreaks": "Race picks are lost, late picks count, or the Paddock table is wrong.",
       "code": ["screens/f1/*", "components/f1/*", "hooks/f1/*", "lib/f1/*"],
       "programs": ["score-f1-race", "sync-f1-race-results"],
-      "db": ["*paddock*"],
+      "db": ["*paddock*", "*f1_season*"],
       "tables": ["f1_*", "paddocks", "paddock_members", "circle_paddocks"],
       "jobs": ["sync-f1-race-results"],
-      "tests": ["private-lists: race picks", "private-lists: season bets", "picks", "picks-close", "f1-openf1-logic", "f1-scoring-logic", "f1-screens"],
+      "tests": ["private-lists: race picks", "private-lists: season bets", "picks", "picks-close", "f1-openf1-logic", "f1-scoring-logic", "f1-season-points", "f1-screens"],
       "promises": [
         {"text": "My race picks are saved.", "tests": ["f1-screens: 2.1 submit picks"]},
         {"text": "A friend can join my Paddock with a code.", "tests": ["f1-screens: 3.1 USER_B joins"]},
@@ -434,14 +434,16 @@
         {"text": "Nobody can save or change my picks for me.", "tests": ["picks-close: nobody can save or change"]},
         {"text": "Others see my race picks only when picks close, and my season bets only once they are locked.", "tests": ["private-lists: race picks open to others", "private-lists: season bets open"]},
         {"text": "The podium is filled in by itself after a race.", "tests": ["f1-openf1-logic: finds the race by date"]},
-        {"text": "Season bets are scored at the end of the season.", "tests": [], "issue": "F1-YEAR-1"},
+        {"text": "Season bets get the points the screen promises, by themselves, also when a result is a tie.", "tests": ["f1-season-points: pays every question", "f1-season-points: either name is right", "f1-season-points: a corrected result", "trophies: a Formula 1 season bet pays", "trophies: the Formula 1 table and report"]},
+        {"text": "An admin can enter a race result and the season results.", "tests": [], "issue": "F1-ADMIN-1"},
         {"text": "The game keeps working when a new season starts.", "tests": [], "issue": "F1-SEASON-1"}
       ],
       "rules": [
         {"text": "Exact podium place: winner 10, second 8, third 6. Right driver in another podium place: 3.", "where": ["score-f1-race"]},
         {"text": "Driver who does not finish: 5. Team with most points: 5. Special question: 5. Every pick right: 3 more.", "where": ["score-f1-race"]},
         {"text": "Picks close 5 minutes before the race, unless an admin reopens them. Once the race is scored they stay closed.", "where": ["f1_bets_race", "lib/f1/f1-data"]},
-        {"text": "One set of picks counts in all my Paddocks.", "where": ["get_paddock_leaderboard"]}
+        {"text": "One set of picks counts in all my Paddocks.", "where": ["get_paddock_leaderboard"]},
+        {"text": "A season bet pays 200 points for the driver or team champion and 100 for each other right answer. With a tie, either name is right.", "where": ["score_f1_season"]}
       ],
       "affects": [
         {"to": "trophies", "why": "The best scorer of a race gets a trophy."},
@@ -461,7 +463,7 @@
       "db": ["*tennis*", "*atp_finals*", "*player_box*", "admin_complete_tournament", "admin_enter_round_results", "admin_open_qf_window", "admin_open_tournament", "admin_seed_tournament_players", "admin_set_champion", "admin_start_tournament", "issue_season_ace_cards"],
       "tables": ["tennis_*", "player_boxes", "player_box_members", "circle_player_boxes"],
       "jobs": ["sync-tennis-results", "tennis-stale-tournament-sweep"],
-      "tests": ["atpFinals", "tennis-lock", "tennis-scoring-logic", "tennis-screens"],
+      "tests": ["atpFinals", "tennis-lock", "tennis-total", "tennis-scoring-logic", "tennis-screens"],
       "promises": [
         {"text": "My seven players are saved.", "tests": ["tennis-screens: 2.1 submit a 7-slot roster"]},
         {"text": "I can name a captain when the captain window opens.", "tests": ["tennis-screens: 3.1 pick QF"]},
@@ -469,7 +471,7 @@
         {"text": "Points follow the rules once a tournament ends.", "tests": ["tennis-screens: 5.1 mark complete", "tennis-scoring-logic: scores each tier"]},
         {"text": "Ace cards pay what they say.", "tests": ["tennis-scoring-logic: awards +15", "tennis-scoring-logic: awards +8", "tennis-scoring-logic: awards +12"]},
         {"text": "Squads lock when the countdown ends.", "tests": ["tennis-lock: a squad can be saved before", "tennis-screens: 2.2 when the countdown"]},
-        {"text": "The standings explain correctly which score is dropped.", "tests": [], "issue": "TEN-DROP-1"},
+        {"text": "The season total leaves out exactly the scores the standings strike through.", "tests": ["tennis-total: leaves out only the Masters", "tennis-total: keeps the only score"]},
         {"text": "ATP Finals picks can be made in the right order.", "tests": [], "issue": "TEN-FINALS-2"},
         {"text": "The ATP Finals screen shows the real points.", "tests": ["atpFinals: shows the real points"]}
       ],
@@ -481,7 +483,7 @@
         {"text": "Ace cards, one of each per season. Underdog Boost: 15 if a tier 3 or 4 player reaches the semi-final. Safety Net: 8 if the tier 1 player loses in the first two rounds.", "where": ["submit_tennis_roster", "score-tennis-tournament"]},
         {"text": "Surface Specialist: 12 if the captain reaches the semi-final. Dark Horse Insurance: a tier 4 player with no wins gets 6.", "where": ["score-tennis-tournament"]},
         {"text": "ATP Finals: 3 per group match, 5 per semi-final, 8 for the final. Best possible: 54.", "where": ["score-atp-finals"]},
-        {"text": "After 5 big tournaments, each person's lowest score is left out of the season total. The ATP Finals always counts.", "where": ["get_player_box_leaderboard"]}
+        {"text": "Every Grand Slam, the best 4 Masters and the ATP Finals count for the season total.", "where": ["tennis_season_points"]}
       ],
       "affects": [
         {"to": "trophies", "why": "Winners get trophies."},
@@ -672,15 +674,15 @@
       "db": ["award_trophy"],
       "tables": ["trophy_ledger"],
       "jobs": ["award-season-trophies"],
-      "tests": ["trophy-cabinet-screen"],
+      "tests": ["trophies", "trophy-cabinet-screen"],
       "promises": [
         {"text": "The winner of a weekly duel gets one trophy.", "tests": ["round: winning the round puts one trophy"]},
         {"text": "The winner of a race gets a trophy.", "tests": ["f1-screens: 4.1 save round-2"]},
-        {"text": "The season champion gets a trophy.", "tests": [], "issue": "TROPHY-1"},
+        {"text": "The season champion gets one trophy, in football, Formula 1 and tennis.", "tests": ["trophies: each season champion gets one trophy"]},
         {"text": "The cabinet shows my trophies.", "tests": ["trophy-cabinet-screen: 1.1 loads"]}
       ],
       "rules": [
-        {"text": "No race trophy is given when the top place is shared.", "where": ["score-f1-race"]},
+        {"text": "No race or season trophy is given when the top place is shared, or when nobody has points.", "where": ["score-f1-race", "award-season-trophies"]},
         {"text": "Only leagues with duels give round trophies. A draw gives none.", "where": ["calculate-scores"]}
       ],
       "affects": [

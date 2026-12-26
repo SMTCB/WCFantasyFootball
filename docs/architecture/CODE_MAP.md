@@ -32,9 +32,9 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [MyBetsScreen](#mybetsscreen) | `/my-bets` | 12 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 21 | f1-screens, platform |
 | [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 22 | f1-screens |
-| [F1SeasonBetsScreen](#f1seasonbetsscreen) | `/f1/:paddockId/season` | 9 | f1-screens |
+| [F1SeasonBetsScreen](#f1seasonbetsscreen) | `/f1/:paddockId/season` | 10 | f1-screens |
 | [F1StandingsScreen](#f1standingsscreen) | `/f1/:paddockId/standings` | 9 | f1-screens |
-| [F1ReportScreen](#f1reportscreen) | `/f1/:paddockId/report` | 9 | f1-screens |
+| [F1ReportScreen](#f1reportscreen) | `/f1/:paddockId/report` | 10 | f1-screens |
 | [F1AdminScreen](#f1adminscreen) | `/f1/:paddockId/admin` | 6 | f1-screens |
 | [TennisHomeScreen](#tennishomescreen) | `/tennis` | 22 | platform, tennis-screens |
 | [PlayerBoxScreen](#playerboxscreen) | `/tennis/box` | 17 | platform, tennis-screens |

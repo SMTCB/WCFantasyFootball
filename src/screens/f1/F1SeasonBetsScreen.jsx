@@ -5,22 +5,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { usePaddock } from '../../hooks/f1/usePaddock';
 import { DRIVERS, TEAMS } from '../../lib/f1/f1-data';
+import { SEASON_BETS, seasonBetPoints, tiedAnswers } from '../../lib/f1/season-bets';
 import { F1Header } from '../../components/f1/F1Kit';
-
-const POINTS_EACH = 10;
-
-const SEASON_FIELDS = [
-  { key: 'driver_champion',       label: 'Drivers\' champion',          type: 'driver' },
-  { key: 'driver_p2',             label: 'Drivers\' championship P2',   type: 'driver' },
-  { key: 'driver_p3',             label: 'Drivers\' championship P3',   type: 'driver' },
-  { key: 'constructor_champion',  label: 'Constructors\' champion',     type: 'team' },
-  { key: 'last_constructor',      label: 'Last-placed team',            type: 'team' },
-  { key: 'fewest_finishers_race', label: 'Race with fewest finishers',  type: 'race' },
-  { key: 'most_dnfs_driver',      label: 'Driver with most DNFs',       type: 'driver' },
-  { key: 'first_driver_replaced', label: 'First driver replaced',       type: 'driver' },
-  { key: 'most_poles',            label: 'Most pole positions',         type: 'driver' },
-  { key: 'most_podiums_no_win',   label: 'Most podiums without a win',  type: 'driver' },
-];
 
 function FieldInput({ field, value, onChange, races }) {
   const opts = field.type === 'driver' ? DRIVERS.map(d => [d, d])
@@ -66,7 +52,7 @@ export default function F1SeasonBetsScreen() {
       setYearResults(yr);
       if (b) {
         const fields = {};
-        SEASON_FIELDS.forEach(f => { fields[f.key] = b[f.key] ?? null; });
+        SEASON_BETS.forEach(f => { fields[f.key] = b[f.key] ?? null; });
         setBet(fields);
       }
       setLoading(false);
@@ -102,9 +88,11 @@ export default function F1SeasonBetsScreen() {
     return <div className="f1-screen"><div className="sport-col f1-body"><LoadingRows rows={5} /></div></div>;
   }
 
-  const answered = SEASON_FIELDS.filter(f => bet[f.key]).length;
-  const settled = SEASON_FIELDS.filter(f => yearResults?.[f.key]);
-  const right = settled.filter(f => bet[f.key] === yearResults[f.key]).length;
+  const answered = SEASON_BETS.filter(f => bet[f.key]).length;
+  const pointsFor = f => seasonBetPoints(f, bet[f.key], yearResults);
+  const settled = SEASON_BETS.filter(f => pointsFor(f) != null);
+  const right = settled.filter(f => pointsFor(f) > 0).length;
+  const points = settled.reduce((sum, f) => sum + pointsFor(f), 0);
   const raceName = name => {
     const r = races.find(x => x.gp_name === name);
     return r ? `R${r.round_number} · ${name}` : name;
@@ -125,35 +113,36 @@ export default function F1SeasonBetsScreen() {
             <span className="f1-h" style={{ fontSize: 'var(--fs-heading)', color: 'var(--on-accent)' }}>
               {settled.length > 0
                 ? `${right} of ${settled.length} settled bets right`
-                : `${answered} of ${SEASON_FIELDS.length} bets made`}
+                : `${answered} of ${SEASON_BETS.length} bets made`}
             </span>
-            {settled.length > 0 && <span className="f1-pill gold">{right * POINTS_EACH} PTS</span>}
+            {settled.length > 0 && <span className="f1-pill gold">{points} PTS</span>}
           </div>
           <div className="f1-progress" aria-hidden="true">
-            {SEASON_FIELDS.map(f => {
-              const res = yearResults?.[f.key];
-              const cls = res ? (bet[f.key] === res ? 'on' : 'off') : '';
-              return <span key={f.key} className={cls} style={!res && bet[f.key] ? { background: 'var(--f1-navy-mute)' } : undefined} />;
+            {SEASON_BETS.map(f => {
+              const pts = pointsFor(f);
+              const cls = pts == null ? '' : pts > 0 ? 'on' : 'off';
+              return <span key={f.key} className={cls} style={pts == null && bet[f.key] ? { background: 'var(--f1-navy-mute)' } : undefined} />;
             })}
           </div>
           <span className="f1-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--f1-navy-mute)' }}>
-            {POINTS_EACH} pts for each right answer · settles after the final race
+            200 pts for a champion, 100 for every other right answer · settles after the final race
           </span>
         </section>
 
         {isLocked && <div className="f1-note mute">Season bets are locked. Your answers are below.</div>}
 
         <div className="sport-cards" style={{ gap: 10 }}>
-          {SEASON_FIELDS.map(field => {
-            const result = yearResults?.[field.key];
+          {SEASON_BETS.map(field => {
+            const answers = tiedAnswers(yearResults?.[field.key]);
+            const result = answers.length > 0;
             const mine = bet[field.key];
-            const isRight = result && mine === result;
+            const isRight = pointsFor(field) > 0;
             return (
               <div key={field.key} className="f1-card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <span className="f1-eb">{field.label}</span>
                   {result && mine
-                    ? <span className={`f1-pill ${isRight ? 'done' : 'off'}`}>{isRight ? `+${POINTS_EACH} right` : 'Wrong'}</span>
+                    ? <span className={`f1-pill ${isRight ? 'done' : 'off'}`}>{isRight ? `+${field.points} right` : 'Wrong'}</span>
                     : result ? <span className="f1-pill mute">No bet</span>
                     : isLocked && <span className="f1-pill mute">Pending</span>}
                 </div>
@@ -166,7 +155,7 @@ export default function F1SeasonBetsScreen() {
                 )}
                 {result && !isRight && (
                   <span style={{ fontSize: 'var(--fs-micro)', color: 'var(--text-2)' }}>
-                    Answer: {field.type === 'race' ? raceName(result) : result}
+                    Answer: {answers.map(a => field.type === 'race' ? raceName(a) : a).join(' or ')}
                   </span>
                 )}
               </div>
