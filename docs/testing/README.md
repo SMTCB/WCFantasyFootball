@@ -47,7 +47,6 @@ Archived on 2026-11-22, kept as history: the June 2026 manual playbook and its s
 | `erase-account.spec.js` | Account erasure against local Supabase Auth, `TEST_` users only |
 | `f1-screens.spec.js` | F1 screens, race pick, Paddock join, `score-f1-race` |
 | `p2p-challenge-lifecycle.spec.js` | Coin bet between two members: create, accept, declare, confirm |
-| `scoring.spec.js` | Live Centre structure |
 | `settings-screen.spec.js` | Settings screen smoke |
 | `tennis-screens.spec.js` | Tennis screens, roster, QF captain, Player's Box join, `score-tennis-tournament` |
 | `trophy-cabinet-screen.spec.js` | Trophy Cabinet smoke |

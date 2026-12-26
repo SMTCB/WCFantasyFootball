@@ -13,7 +13,8 @@ import { signInAsMember } from './member-session.js';
 const SERVICE_ROLE_KEY = process.env.E2E_LOCAL_SERVICE_ROLE_KEY;
 
 const anonSupabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const serviceSupabase = SERVICE_ROLE_KEY ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY) : null;
+if (!SERVICE_ROLE_KEY) throw new Error('E2E_LOCAL_SERVICE_ROLE_KEY is missing: run this through scripts/e2e-local.mjs');
+const serviceSupabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
 // Seeded fixtures — supabase/seed.sql.
 const CIRCLE_ID = 'c1000000-0000-4000-a000-000000000001';
@@ -189,12 +190,6 @@ test.describe('Draft Mode - Complete Flow', () => {
     // league. This test instead verifies overlapping submissions are
     // correctly persisted, not rejected.
 
-    if (!serviceSupabase) {
-      console.warn('⚠️ SKIPPING: E2E_LOCAL_SERVICE_ROLE_KEY not available in environment');
-      test.skip();
-      return;
-    }
-
     const { data: testLeague, error: createError } = await serviceSupabase
       .from('leagues')
       .insert([{
@@ -244,12 +239,6 @@ test.describe('Draft Mode - Complete Flow', () => {
     // Have 3 managers each submit 30 players
     // Manually trigger run-draft-lottery
     // Verify each gets 15 allocated
-
-    if (!serviceSupabase) {
-      console.warn('⚠️ SKIPPING: E2E_LOCAL_SERVICE_ROLE_KEY not available in environment');
-      test.skip();
-      return;
-    }
 
     console.log('✅ SCENARIO 1: Testing draft allocation with full submissions');
 
@@ -336,12 +325,6 @@ test.describe('Draft Mode - Complete Flow', () => {
     // Have managers submit: 30, 25, 20 players
     // Verify allocation respects submission lengths
 
-    if (!serviceSupabase) {
-      console.warn('⚠️ SKIPPING: E2E_LOCAL_SERVICE_ROLE_KEY not available in environment');
-      test.skip();
-      return;
-    }
-
     console.log('✅ SCENARIO 2: Testing draft allocation with partial submissions');
 
     const { data: testLeague } = await serviceSupabase
@@ -419,12 +402,6 @@ test.describe('Draft Mode - Complete Flow', () => {
   test('Draft allocation job: Scenario 3 - Some managers haven\'t submitted', async () => {
     // Have 1 manager submit 30, others don't submit
     // Verify cron only processes submitted managers
-
-    if (!serviceSupabase) {
-      console.warn('⚠️ SKIPPING: E2E_LOCAL_SERVICE_ROLE_KEY not available in environment');
-      test.skip();
-      return;
-    }
 
     console.log('✅ SCENARIO 3: Testing draft allocation with missing submissions');
 

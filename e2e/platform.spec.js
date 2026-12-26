@@ -648,9 +648,8 @@ test.describe('LiveScreen', () => {
     await waitForContent(page);
   });
 
-  test('shows Live heading or live content', async ({ page }) => {
-    const body = await page.locator('body').innerText();
-    expect(body.toUpperCase()).toContain('LIVE');
+  test('shows the Live Centre heading', async ({ page }) => {
+    await expect(page.getByTestId('main-content').getByText('Live Centre', { exact: true }).filter({ visible: true })).toBeVisible();
   });
 });
 

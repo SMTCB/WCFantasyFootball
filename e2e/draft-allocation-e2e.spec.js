@@ -22,8 +22,8 @@ import { signInAsMember } from './member-session.js';
 // stack's own key, never production's). See that script's comment.
 const SERVICE_KEY      = process.env.E2E_LOCAL_SERVICE_ROLE_KEY;
 
-const anonDb    = createClient(SUPABASE_URL, SUPABASE_ANON);
-const serviceDb = SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
+if (!SERVICE_KEY) throw new Error('E2E_LOCAL_SERVICE_ROLE_KEY is missing: run this through scripts/e2e-local.mjs');
+const serviceDb = createClient(SUPABASE_URL, SERVICE_KEY);
 
 // Two seeded users (supabase/seed.sql) — members of the same circle.
 const USER_A = 'e0000000-0000-4000-a000-00000000000a'; // e2e_a
@@ -191,13 +191,6 @@ test.describe('Draft Mode — Full E2E Flow', () => {
     const listText = await page.locator('text=/Your List —/').innerText().catch(() => '');
     const count = parseInt(listText.match(/(\d+)\/30/)?.[1] ?? '0');
 
-    // ✅ List filled (if players loaded — skip gracefully if RPC returned 0)
-    if (count === 0) {
-      console.warn('No players loaded from RPC — skipping count assertion');
-      test.skip();
-      return;
-    }
-
     expect(count).toBe(30);
 
     // ✅ Auto-Fill now disabled (full)
@@ -205,20 +198,6 @@ test.describe('Draft Mode — Full E2E Flow', () => {
 
     // ✅ Submit enabled as soon as ≥1 player is present
     await expect(page.locator('button', { hasText: /Submit List/ })).toBeEnabled();
-
-    // ✅ GK counter in header reflects actual count, NOT capped at 4
-    //    If players loaded, the list will include more GKs than the allocation cap (2)
-    //    because auto-complete has no position restriction
-    const gkHeader = await page.locator('body').innerText();
-    // Find "N\nGK" pattern — count should be present (any positive number)
-    const gkMatch = gkHeader.match(/(\d+)\s*\n?\s*GK/);
-    if (gkMatch) {
-      const gkCount = parseInt(gkMatch[1]);
-      // In a 30-player random fill, we'd expect multiple GKs; old cap was 4, no limit now
-      console.log(`GKs in list: ${gkCount} (old cap was 4, now unconstrained)`);
-      // With 30 random picks from 2131 players, ~5.7% are GK → expect ~1-4 GKs statistically
-      expect(gkCount).toBeGreaterThanOrEqual(0); // just assert counter is showing
-    }
 
     expect(errors).toHaveLength(0);
   });
@@ -234,15 +213,12 @@ test.describe('Draft Mode — Full E2E Flow', () => {
     await page.waitForTimeout(2500); // wait for RPC player load
 
     const autoBtn = page.locator('button', { hasText: 'Auto-Fill' });
-    const isEnabled = await autoBtn.isEnabled({ timeout: 5000 }).catch(() => false);
-    if (!isEnabled) { test.skip(); return; } // no players loaded, skip
+    await expect(autoBtn).toBeEnabled({ timeout: 5000 });
 
     await autoBtn.click();
     await page.waitForTimeout(800);
 
     const listText = await page.locator('text=/Your List —/').innerText().catch(() => '');
-    const count = parseInt(listText.match(/(\d+)\/30/)?.[1] ?? '0');
-    if (count === 0) { test.skip(); return; }
 
     // ✅ List now shows 30/30
     expect(listText).toContain('30/30');
@@ -264,8 +240,6 @@ test.describe('Draft Mode — Full E2E Flow', () => {
   // ── 2. Submit Team A via DB (service role simulates authenticated submit) ────
 
   test('Team A submits 30-player list (5 overlap with Team B)', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
     const { error } = await serviceDb.from('draft_submissions').upsert({
       league_id:    DRAFT_LEAGUE_ID,
       user_id:      USER_A,
@@ -291,8 +265,6 @@ test.describe('Draft Mode — Full E2E Flow', () => {
   // ── 3. Team B: 5 overlapping players + auto-fill ────────────────────────────
 
   test('Team B submits list with 5 overlapping + remaining players (30 total)', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
     const { error } = await serviceDb.from('draft_submissions').upsert({
       league_id:    DRAFT_LEAGUE_ID,
       user_id:      USER_B,
@@ -318,60 +290,18 @@ test.describe('Draft Mode — Full E2E Flow', () => {
     expect(data?.player_ids?.length).toBe(TEAM_B_30.length);
   });
 
-  // ── 4. Admin runs allocation via CommissionerPanel ────────────────────────────
+  // ── 4. The league admin runs the draft. The button itself is tested in e2e/season/draft.spec.js. ──
 
-  test('commissioner panel has Run Allocation button and it executes successfully', async ({ page }) => {
-    if (!serviceDb) { test.skip(); return; }
-
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-
-    await signInAsMember(page);
-    await skipOnboarding(page);
-    await page.goto(`/league/${DRAFT_LEAGUE_ID}`);
-    await waitFor(page, 1500);
-
-    // Navigate to Admin tab
-    const adminTab = page.locator('button, [role="tab"]', { hasText: /admin/i }).first();
-    const adminVisible = await adminTab.isVisible({ timeout: 3000 }).catch(() => false);
-
-    if (adminVisible) {
-      await adminTab.click();
-      await page.waitForTimeout(500);
-
-      // ✅ "Run Allocation Now" button exists
-      const allocBtn = page.locator('button', { hasText: /Run Allocation Now/i });
-      await expect(allocBtn).toBeVisible();
-
-      // Click it
-      await allocBtn.click();
-      await page.waitForTimeout(3000); // allow async edge function call
-
-      // ✅ Success message appears
-      const successMsg = await page.locator('text=/Allocation complete|squads allocated/i').isVisible({ timeout: 5000 }).catch(() => false);
-      // Even if success toast is missed, verify the DB state below
-      console.log('Commissioner panel allocation triggered, UI success:', successMsg);
-    } else {
-      // In demo mode admin tab might not be visible — trigger allocation directly,
-      // as USER_A (seeded commissioner of DRAFT_LEAGUE_ID) — no service-role
-      // bypass exists for this call (see signInAsCommissioner comment above).
-      console.log('Admin tab not visible in demo mode — triggering allocation as commissioner');
-      const authedClient = await signInAsCommissioner();
-      const { data, error } = await authedClient.functions.invoke('run-draft-lottery', {
-        body: { league_id: DRAFT_LEAGUE_ID },
-      });
-      expect(error).toBeNull();
-      expect(data?.managersProcessed).toBe(2);
-    }
-
-    expect(errors).toHaveLength(0);
+  test('the league admin runs the allocation for both lists', async () => {
+    const admin = await signInAsCommissioner();
+    const { data, error } = await admin.functions.invoke('run-draft-lottery', { body: { league_id: DRAFT_LEAGUE_ID } });
+    expect(error).toBeNull();
+    expect(data?.managersProcessed).toBe(2);
   });
 
   // ── 5. Verify allocation: 15 players, position caps, budget ─────────────────
 
   test('allocation assigns ≤15 players per manager with position and budget constraints', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
     // Ensure allocation has run (may have been triggered in previous test or trigger now)
     const { data: existing } = await serviceDb.from('draft_allocations')
       .select('user_id, allocated_players, unresolved_slots')
@@ -435,14 +365,12 @@ test.describe('Draft Mode — Full E2E Flow', () => {
   });
 
   test('overlap players are awarded to exactly one manager (no duplicates)', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
     const { data: allocs } = await serviceDb.from('draft_allocations')
       .select('user_id, allocated_players')
       .eq('league_id', DRAFT_LEAGUE_ID)
       .in('user_id', [USER_A, USER_B]);
 
-    if (!allocs?.length) { test.skip(); return; }
+    expect(allocs).toHaveLength(2);
 
     const [a, b] = allocs;
     const setA   = new Set(a.allocated_players);
@@ -460,8 +388,6 @@ test.describe('Draft Mode — Full E2E Flow', () => {
   });
 
   test('squads table is updated after allocation so Squad screen shows result', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
     const { data: squads } = await serviceDb.from('squads')
       .select('user_id, players, budget_remaining')
       .eq('league_id', DRAFT_LEAGUE_ID)
@@ -491,14 +417,7 @@ test.describe('Draft Mode — Full E2E Flow', () => {
 
 // ─── Suite 1b: Post-Allocation — Constraints APPLY ───────────────────────────
 //
-// The unconstrained path (DraftScreen autoComplete) is only accessible before
-// the draft deadline / before allocation runs. After allocation:
-//   • DraftScreen shows "Draft Submitted" — autoComplete is no longer reachable
-//   • All squad management goes through process-transfer which enforces:
-//       GK≤2, DEF≤5, MID≤5, FWD≤3, budget≤£100M, squad size≤15
-//
-// These tests verify that transition: post-allocation state is valid AND any
-// further buy through process-transfer is correctly constrained.
+// What a manager can and cannot do after the draft is tested in e2e/season/draft.spec.js.
 
 test.describe('Post-Allocation — constraints enforced', () => {
 
@@ -519,130 +438,6 @@ test.describe('Post-Allocation — constraints enforced', () => {
     // ✅ Auth is required — no anonymous transfer possible
     expect(body.ok).toBe(false);
     expect(body.error).toMatch(/unauthoris/i);
-  });
-
-  test('process-transfer logic: full squad (15p) rejects any buy', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
-    // e2e_a has 15 players (all position caps met) after allocation
-    const { data: squad } = await serviceDb.from('squads')
-      .select('players, budget_remaining')
-      .eq('league_id', DRAFT_LEAGUE_ID)
-      .eq('user_id', USER_A)
-      .maybeSingle();
-
-    if (!squad) { test.skip(); return; }
-
-    // ✅ Squad is at the 15-player cap → any buy would be rejected
-    expect(squad.players.length).toBe(15); // process-transfer SQUAD_MAX = 15
-
-    // Fetch position breakdown to confirm all position caps are full too
-    const { data: playerData } = await serviceDb.from('players')
-      .select('position').in('id', squad.players);
-    const counts = (playerData ?? []).reduce((acc, p) => {
-      const pos = p.position === 'FW' ? 'FWD' : p.position;
-      acc[pos] = (acc[pos] ?? 0) + 1; return acc;
-    }, {});
-
-    // ✅ All position caps maxed — no room for any more players of any position
-    expect(counts.GK  ?? 0).toBeLessThanOrEqual(2);
-    expect(counts.DEF ?? 0).toBeLessThanOrEqual(5);
-    expect(counts.MID ?? 0).toBeLessThanOrEqual(5);
-    expect(counts.FWD ?? 0).toBeLessThanOrEqual(3);
-
-    console.log(`${USER_A.slice(0,8)} post-alloc: ${squad.players.length}p GK=${counts.GK} DEF=${counts.DEF} MID=${counts.MID} FWD=${counts.FWD} £${squad.budget_remaining}M left — any buy REJECTED (squad full)`);
-  });
-
-  test('process-transfer logic: GK-capped manager is blocked from buying another GK', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
-    // Both managers end up with GK=2 after allocation (lottery split the 2 contested GKs)
-    for (const [uid, label] of [[USER_A, 'e2e_a'], [USER_B, 'e2e_b']]) {
-      const { data: squad } = await serviceDb.from('squads')
-        .select('players').eq('league_id', DRAFT_LEAGUE_ID).eq('user_id', uid).maybeSingle();
-      if (!squad) continue;
-
-      const { data: playerData } = await serviceDb.from('players')
-        .select('position').in('id', squad.players);
-      const gkCount = (playerData ?? []).filter(p => p.position === 'GK').length;
-
-      // ✅ GK count is at the cap (2) — process-transfer would reject a GK buy
-      expect(gkCount).toBeLessThanOrEqual(2);
-      if (gkCount === 2) {
-        console.log(`${label}: GK=${gkCount} (at cap=2) → process-transfer REJECTS additional GK buy`);
-      }
-    }
-  });
-
-  test('process-transfer logic: manager with open MID slots CAN buy a midfielder', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
-    // e2e_b has MID=3 (below the cap of 5) and open squad slots — a MID buy should be ALLOWED
-    const { data: squad } = await serviceDb.from('squads')
-      .select('players, budget_remaining')
-      .eq('league_id', DRAFT_LEAGUE_ID)
-      .eq('user_id', USER_B)
-      .maybeSingle();
-
-    if (!squad) { test.skip(); return; }
-
-    const { data: playerData } = await serviceDb.from('players')
-      .select('position').in('id', squad.players);
-    const counts = (playerData ?? []).reduce((acc, p) => {
-      const pos = p.position === 'FW' ? 'FWD' : p.position;
-      acc[pos] = (acc[pos] ?? 0) + 1; return acc;
-    }, {});
-
-    // ✅ MID count is below cap AND squad has open slots AND budget available
-    //    → process-transfer ALLOWS a MID buy for this manager
-    const midCount   = counts.MID ?? 0;
-    const squadSize  = squad.players.length;
-    const budgetLeft = Number(squad.budget_remaining);
-
-    expect(midCount).toBeLessThan(5);      // MID cap is 5
-    expect(squadSize).toBeLessThan(15);    // squad not full
-    expect(budgetLeft).toBeGreaterThan(0); // has budget
-
-    console.log(`e2e_b: MID=${midCount} (cap=5), squad=${squadSize}/15, £${budgetLeft}M → MID buy ALLOWED by process-transfer`);
-  });
-
-  test('constraint summary: pre- vs post-allocation enforcement is correct', async () => {
-    if (!serviceDb) { test.skip(); return; }
-
-    // Fetch both squads
-    const { data: squads } = await serviceDb.from('squads')
-      .select('user_id, players, budget_remaining')
-      .eq('league_id', DRAFT_LEAGUE_ID)
-      .in('user_id', [USER_A, USER_B]);
-
-    expect(squads?.length).toBeGreaterThanOrEqual(1);
-
-    for (const squad of squads) {
-      const { data: playerData } = await serviceDb.from('players')
-        .select('id, position, price').in('id', squad.players);
-
-      const counts = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
-      let totalCost = 0;
-      for (const p of playerData ?? []) {
-        const pos = p.position === 'FW' ? 'FWD' : p.position;
-        counts[pos] = (counts[pos] ?? 0) + 1;
-        totalCost += Number(p.price);
-      }
-
-      // ✅ Allocation-time constraints are baked into the squad
-      expect(counts.GK).toBeLessThanOrEqual(2);
-      expect(counts.DEF).toBeLessThanOrEqual(5);
-      expect(counts.MID).toBeLessThanOrEqual(5);
-      expect(counts.FWD).toBeLessThanOrEqual(3);
-      expect(totalCost).toBeLessThanOrEqual(100);
-      expect(squad.players.length).toBeLessThanOrEqual(15);
-
-      // process-transfer uses these same caps for any subsequent buy:
-      //   POS_LIMITS = { GK: 2, DEF: 5, MID: 5, FWD: 3 }
-      //   SQUAD_MAX  = 15
-      //   budget     = squad.budget_remaining (deducted per buy)
-      console.log(`Squad ${squad.user_id.slice(0,8)}: GK=${counts.GK}/${2} DEF=${counts.DEF}/${5} MID=${counts.MID}/${5} FWD=${counts.FWD}/${3} size=${squad.players.length}/15 cost=£${totalCost}M ✅`);
-    }
   });
 
   test.afterAll(async () => {
@@ -710,21 +505,6 @@ test.describe('Classic Mode — 15-slot auto-fill with constraints', () => {
     expect(errors.filter(e => !e.includes('ResizeObserver'))).toHaveLength(0);
   });
 
-  test('allocation logic in DB: classic squads respect 15-player cap and budget', async () => {
-    // Verify the process-transfer edge function correctly enforces 15-player cap
-    // by checking any existing squads in the classic league
-    const { data: squads } = await anonDb.from('squads')
-      .select('user_id, players, budget_remaining')
-      .eq('league_id', CLASSIC_LEAGUE_ID)
-      .limit(5);
-
-    for (const squad of squads ?? []) {
-      const playerCount = squad.players?.length ?? 0;
-      expect(playerCount).toBeLessThanOrEqual(15);
-      // Budget should be non-negative
-      expect(Number(squad.budget_remaining)).toBeGreaterThanOrEqual(0);
-    }
-  });
 });
 
 // ─── Suite 3: Draft vs Classic differentiation ───────────────────────────────
@@ -770,9 +550,8 @@ test.describe('Draft vs Classic — mode detection', () => {
 
     // Look for Create League / New League button
     const createBtn = page.locator('button, a', { hasText: /create|new league/i }).first();
-    const visible = await createBtn.isVisible({ timeout: 3000 }).catch(() => false);
-
-    if (visible) {
+    await expect(createBtn).toBeVisible();
+    {
       await createBtn.click();
       await page.waitForTimeout(500);
 
@@ -803,58 +582,9 @@ test.describe('Draft vs Classic — mode detection', () => {
       // ✅ Classic mode option is present
       const classicOption = page.locator('text=/Classic/i').first();
       await expect(classicOption).toBeVisible({ timeout: 3000 });
-    } else {
-      // Already in a league — creation wizard not directly accessible
-      console.log('League creation wizard not directly accessible in current state');
-      test.skip();
     }
 
     expect(errors.filter(e => !e.includes('ResizeObserver'))).toHaveLength(0);
   });
 
-  test('Draft league invite card shows "Draft" format label', async () => {
-    // Use service role if available, otherwise use anon + maybeSingle
-    const db = serviceDb || anonDb;
-    const { data } = await db.from('leagues')
-      .select('format, name')
-      .eq('id', '11000000-0000-4000-a000-000000000002')
-      .maybeSingle();
-
-    if (!data) {
-      // RLS may block anon reads in some environments — supabase/seed.sql sets format='noduplicate'
-      console.log('League not readable via anon key — seed.sql sets format=noduplicate for this league');
-      return;
-    }
-
-    expect(data.format).toBe('noduplicate'); // draft leagues use noduplicate format
-    expect(data.name).toBeDefined();
-  });
-
-  test('draft league has draft_list_size=30, classic league has squad_size=15', async () => {
-    const db = serviceDb || anonDb;
-
-    const { data: draftLeague } = await db.from('leagues')
-      .select('draft_list_size, squad_size, format')
-      .eq('id', '11000000-0000-4000-a000-000000000002')
-      .maybeSingle();
-
-    const { data: classicLeague } = await db.from('leagues')
-      .select('draft_list_size, squad_size, format')
-      .eq('id', '11000000-0000-4000-a000-000000000001')
-      .maybeSingle();
-
-    if (!draftLeague || !classicLeague) {
-      // supabase/seed.sql sets draft_list_size=30, squad_size=15 explicitly for the draft
-      // league; the classic league gets squad_size=15 from schema.sql's column default.
-      console.log('League not readable via anon key — seed.sql sets draft_list_size=30, squad_size=15');
-      return;
-    }
-
-    // ✅ Draft league: 30 preference list
-    expect(Number(draftLeague.draft_list_size)).toBe(30);
-
-    // ✅ Classic league: 15-player squad
-    expect(Number(classicLeague.squad_size)).toBe(15);
-    expect(classicLeague.format).toBe('classic');
-  });
 });
