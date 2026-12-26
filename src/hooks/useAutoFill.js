@@ -221,6 +221,8 @@ export function useAutoFill(leagueId, squadData, fetchSquad, takenMap = {}, addT
         for (const candidate of shuffled) {
           if (bought >= need[pos]) break;
           if (candidate.price > budgetLeft) continue;
+          // Again here: the picks above may have filled this club.
+          if ((clubCounts[candidate.club] ?? 0) >= FILL_CLUB_LIMIT) continue;
 
           picks.push(candidate);
           bought++;

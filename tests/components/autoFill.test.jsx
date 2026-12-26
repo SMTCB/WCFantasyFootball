@@ -1,11 +1,17 @@
 // Fill looks players up position by position. The basket must never hold a part of them:
 // Confirm would sign those and leave the rest behind.
-import { it, expect, vi } from 'vitest';
+import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
 const basketWhenAsked = [];
 const basket = [];
 let position;
+let clubOf;
+beforeEach(() => {
+  basketWhenAsked.length = basket.length = 0;
+  clubOf = i => `${position}${i}`;
+});
+afterEach(() => vi.restoreAllMocks());
 const table = (name) => {
   const q = {};
   for (const k of ['select', 'eq', 'lte', 'order']) q[k] = () => q;
@@ -15,7 +21,7 @@ const table = (name) => {
   q.then = (ok, no) => {
     if (name !== 'players') return Promise.resolve({ data: [] }).then(ok, no);
     basketWhenAsked.push(basket.length);
-    const pool = Array.from({ length: 20 }, (_, i) => ({ id: `${position}${i}`, name: `${position} ${i}`, position, club: `${position}${i}`, price: 5 }));
+    const pool = Array.from({ length: 20 }, (_, i) => ({ id: `${position}${i}`, name: `${position} ${i}`, position, club: clubOf(i), price: 5 }));
     return Promise.resolve({ data: pool }).then(ok, no);
   };
   return q;
@@ -28,4 +34,15 @@ it('puts all fifteen in the basket together', async () => {
   await act(() => result.current.handleAutoFill());
   expect(basket).toHaveLength(15);
   expect(basketWhenAsked).toEqual([0, 0, 0, 0]);
+});
+
+it('never takes more than three players of one club, however the shuffle falls', async () => {
+  // Every position is offered five players of the same club first, and the shuffle leaves them there.
+  clubOf = i => `Club ${Math.floor(i / 5)}`;
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  const { result } = renderHook(() => useAutoFill('league', { players: [], budget_remaining: 100 }, () => {}, {}, (p) => basket.push(p)));
+  await act(() => result.current.handleAutoFill());
+  const inClub = club => basket.filter(p => p.club === club).length;
+  expect(basket).toHaveLength(12); // four clubs, three each
+  expect(Math.max(...basket.map(p => inClub(p.club)))).toBe(3);
 });

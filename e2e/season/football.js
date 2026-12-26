@@ -458,3 +458,61 @@ export async function endSeasons({ football, formula1, tennis }) {
   }
   return { paddock, clubhouse: circle_id };
 }
+
+/**
+ * A league of three with duels, in a Clubhouse and a tournament of its own, for what happens when a round is settled.
+ * Everybody starts with the same team: 11 on the pitch, then the bench in order.
+ */
+export const TEAM = ['gk1', 'd1', 'd2', 'd3', 'd4', 'm1', 'm2', 'm3', 'm4', 'f1', 'f2', 'gk2', 'd5', 'm5', 'f3'].map(p => `ts-${p}`);
+export async function makeSettlingLeague() {
+  const tournament = '990001'; // the database only takes totals for rounds of a numbered tournament
+  const sport = await stored('sport', 'sports', 'slug', 'football');
+  await makeFeedTournament(tournament, { name: 'TEST_Settle', sport_id: sport.id, sync_enabled: false });
+  await must('players', db.from('players').upsert([...TEAM, 'ts-new'].map(id => ({
+    id, name: id, club: 'TEST_Reds', tournament_id: tournament, price: 5, is_active: true, position: { g: 'GK', d: 'DEF', m: 'MID', f: 'FWD' }[id[3]] ?? 'FWD',
+  }))));
+  const names = ['TEST_Ana', 'TEST_Ben', 'TEST_Cleo'];
+  const ids = Object.fromEntries(await Promise.all(names.map(async n => [n, (await stored('person', 'users', 'username', n)).id])));
+  const owner = await signedIn('TEST_Ana');
+  const circle_id = (await must('clubhouse', owner.client.rpc('create_circle', { p_name: 'TEST_Settling' }))).circle_id;
+  const { id } = await must('league', db.from('leagues').insert({
+    name: 'TEST_SettlingLeague', format: 'classic', tournament_id: tournament, circle_id, created_by: ids.TEST_Ana, join_code: 'TESTSETTLE', h2h_enabled: true,
+  }).select('id').single());
+  await must('members', db.from('league_members').upsert(names.map(n => ({ league_id: id, user_id: ids[n] })), { onConflict: 'league_id,user_id' }));
+  const matchday = round => `${tournament}-r${round}`;
+  await must('teams', db.from('squads').insert(names.map(n => ({
+    league_id: id, user_id: ids[n], matchday_id: matchday(1), players: TEAM, starting_xi: TEAM.slice(0, 11), captain_id: 'ts-f1', initial_build_complete: true,
+  }))));
+  const person = name => ({ league_id: id, user_id: ids[name] });
+  const matchId = match => `TEST_settle_${match}`;
+  return {
+    id, ids, matchday,
+    team: (name, change) => must('team', db.from('squads').update(change).match(person(name))),
+    /** The round is on: everybody is in it, and at kick-off the database keeps the teams as they are. */
+    async kickOff(round, matches) {
+      await must('teams', db.from('squads').update({ matchday_id: matchday(round) }).eq('league_id', id));
+      await must('matches', db.from('fixtures').upsert(matches.map(m => ({
+        id: matchId(m), forza_match_id: matchId(m), home_team: 'TEST_Reds', away_team: 'TEST_Blues', home_score: 1, away_score: 0, competition: 'TEST',
+        tournament_id: tournament, matchday_id: matchday(round), round_number: round, kickoff_at: inHours(-4), status: 'scheduled',
+      }))));
+      for (const m of matches) await must('kick-off', db.from('fixtures').update({ status: 'live' }).eq('id', matchId(m)));
+    },
+    fullTime: match => must('full time', db.from('fixtures').update({ status: 'finished' }).eq('id', matchId(match))),
+    numbers: (match, players) => must('numbers', db.from('player_match_stats').upsert(Object.entries(players).map(([p, stats]) =>
+      ({ fixture_id: matchId(match), forza_match_id: matchId(match), player_id: `ts-${p}`, goals: 0, fantasy_points: 0, ...stats })), { onConflict: 'fixture_id,player_id' })),
+    events: (match, events) => must('events', db.from('match_events').insert(events.map(([p, type, minute]) => ({ fixture_id: matchId(match), player_id: `ts-${p}`, type, minute, team: 'TEST_Reds' })))),
+    /** The points program looks at a match, as after every update of the feed. Says how many teams it wrote. */
+    pass: async (match, answers) => (await runFeed('calculate-scores', { fixture_id: matchId(match) }, answers)).updated_squads,
+    async total(name, round) {
+      const squad = await must('team', db.from('squads').select('id').match(person(name)).single());
+      return must('total', db.from('fantasy_points').select('total, points_breakdown').match({ squad_id: squad.id, matchday_id: matchday(round) }).maybeSingle());
+    },
+    add: (table, row) => must(table, db.from(table).insert({ league_id: id, ...row })),
+    insert: (table, row) => must(table, db.from(table).insert(row)),
+    remove: (table, match) => must(table, db.from(table).delete().match(match)),
+    rows: (table, match = { league_id: id }) => must(table, db.from(table).select('*').match(match)),
+    change: change => must('league', db.from('leagues').update(change).eq('id', id)),
+    // The files after this one count trophies.
+    takeAway: () => must('trophies', db.from('trophy_ledger').delete().eq('league_id', id)),
+  };
+}
