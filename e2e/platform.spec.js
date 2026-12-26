@@ -454,6 +454,179 @@ test.describe('My team — owner fixes 2026-11-21', () => {
   });
 });
 
+// Substitutions, the list and what happens when something goes wrong. Written before the
+// screen was split into parts (SPLIT-1), so the parts have to keep doing this.
+test.describe('My team — substitutions and the list', () => {
+  test.beforeEach(async ({ page }) => {
+    await skipOnboarding(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+  });
+  const sent = (calls, name) => calls.filter(c => c.name === name).map(c => c.args);
+  const bench = (page, name) => page.locator('button', { hasText: name }).filter({ visible: true }).first();
+  const subOut = async (page, id) => {
+    await page.getByTestId(`mobile-pitch-token-${id}`).click();
+    await page.getByRole('button', { name: 'Sub out' }).click();
+  };
+  const openList = async (page) => page.getByRole('tab', { name: 'List' }).click();
+
+  test('taking off a player who scored says what it costs, and the armband moves on', async ({ page }) => {
+    const calls = await openMyTeam(page, { lineup: { ok: true, locked: true, deduction: 8, captain_id: 'p8' } });
+    await subOut(page, 'p10');
+    await bench(page, /andreas/i).click();
+    await expect(page.getByText(/Palmer has scored 8 pts this round/)).toBeVisible();
+    expect(sent(calls, 'set_lineup')).toEqual([]);
+    await page.getByRole('button', { name: 'Confirm (-8 pts)' }).click();
+    await expect.poll(() => sent(calls, 'set_lineup')).toEqual([{ p_squad_id: 'TEST_S1', p_player_out: 'p10', p_player_in: 'p12' }]);
+    await expect(page.getByText(/armband passed to Saka/)).toBeVisible();
+    await expect(page.getByTestId('mobile-pitch-token-p8').getByText('C', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('mobile-pitch-token-p12')).toBeVisible();
+    await expect(bench(page, /palmer/i)).toContainText('LOCKED');
+  });
+
+  test('a refused substitution leaves the team as it was', async ({ page }) => {
+    const calls = await openMyTeam(page, { lineup: { ok: false, code: 'FIXTURE_COMPLETED', error: 'Fixture finished' } });
+    await subOut(page, 'p9');
+    await bench(page, /andreas/i).click();
+    await expect(page.getByText(/Cannot sub in Andreas/)).toBeVisible();
+    expect(sent(calls, 'set_lineup')).toHaveLength(1);
+    await expect(page.getByTestId('mobile-pitch-token-p9')).toBeVisible();
+    await expect(page.getByTestId('mobile-pitch-token-p12')).toHaveCount(0);
+  });
+
+  test('a player taken off this round is shown as locked and cannot come back', async ({ page }) => {
+    const calls = await openMyTeam(page, { locks: ['p12'] });
+    await expect(bench(page, /andreas/i)).toContainText('LOCKED');
+    await subOut(page, 'p9');
+    await bench(page, /andreas/i).click();
+    await expect(page.getByText(/already subbed out this round/)).toBeVisible();
+    expect(sent(calls, 'set_lineup')).toEqual([]);
+  });
+
+  test('a substitution that breaks the formation is not sent', async ({ page }) => {
+    const calls = await openMyTeam(page);
+    await subOut(page, 'p1');
+    await bench(page, /andreas/i).click();
+    await expect(page.getByText(/only 0 GK on the pitch/)).toBeVisible();
+    expect(sent(calls, 'set_lineup')).toEqual([]);
+  });
+
+  test('a new signing takes the place and the armband of the captain it replaces', async ({ page }) => {
+    const calls = await openMyTeam(page);
+    await page.getByTestId('mobile-pitch-token-p10').click();
+    await page.getByTestId('player-sheet-replace').click();
+    await page.getByTestId('picker-pick-m5').click();
+    await page.getByTestId('transfer-review-confirm').click();
+    await expect(page.getByText('Transfers confirmed: 1 change.')).toBeVisible();
+    expect(sent(calls, 'PATCH squads')).toContainEqual({ starting_xi: ['p1', 'p3', 'p4', 'p5', 'p8', 'p9', 'm5', 'p11', 'p13', 'p14', 'p15'] });
+    expect(sent(calls, 'set_captain')).toEqual([{ p_squad_id: 'TEST_S1', p_player_id: 'm5' }]);
+  });
+
+  test('tapping an incoming player can undo that change', async ({ page }) => {
+    const calls = await openMyTeam(page);
+    await page.getByTestId('mobile-pitch-token-p15').click();
+    await page.getByTestId('player-sheet-replace').click();
+    await page.getByTestId('picker-pick-m1').click();
+    await page.getByTestId('mobile-pitch-token-m1').click();
+    await page.getByRole('button', { name: 'Undo change' }).click();
+    await expect(page.getByTestId('mobile-pitch-token-p15')).toBeVisible();
+    await expect(page.getByTestId('transfer-review-bar')).toHaveCount(0);
+    expect(transfersSent(calls)).toEqual([]);
+  });
+
+  test('a manager without a team can spend the whole budget on the first players', async ({ page }) => {
+    const calls = await openMyTeam(page, { owned: null });
+    await expect(page.getByText(/no squad built yet/i).filter({ visible: true })).toBeVisible();
+    await page.getByRole('button', { name: /transfer market/i }).filter({ visible: true }).first().click();
+    const market = page.getByTestId('market-panel');
+    for (const player of ['Haaland', 'Raya']) {
+      await market.getByTestId('market-row').filter({ hasText: player }).getByRole('button', { name: 'BUY', exact: true }).click();
+    }
+    await expect(page.getByTestId('transfer-review-bar')).toContainText('€80.0M left');
+    await page.getByTestId('transfer-review-confirm').click();
+    await expect.poll(() => transfersSent(calls)).toEqual([{ sells: [], buys: ['p14', 'p1'] }]);
+    await expect(page.getByTestId('mobile-pitch-token-p14')).toHaveCount(1);
+  });
+
+  test('an empty place in the list signs a player for that position', async ({ page }) => {
+    const calls = await openMyTeam(page, { owned: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14'], budget: 9.5, xi: ['p1', 'p3', 'p4', 'p5', 'p6', 'p8', 'p9', 'p10', 'p11', 'p13', 'p14'] });
+    await expect(page.getByText('Squad incomplete — 14/15 players').filter({ visible: true })).toBeVisible();
+    await openList(page);
+    await page.getByRole('button', { name: 'SIGN', exact: true }).click();
+    await page.getByTestId('picker-pick-p15').click();
+    await expect.poll(() => transfersSent(calls)).toEqual([{ sells: [], buys: ['p15'] }]);
+    await expect(page.getByText(/^15\/15 SIGNED/)).toBeVisible();
+  });
+
+  test('a team of a few players can grow from the list, whatever is still missing', async ({ page }) => {
+    const calls = await openMyTeam(page, { owned: ['p1', 'p3', 'p4', 'p8'], budget: 72, xi: [] });
+    await openList(page);
+    await page.getByRole('button', { name: 'SIGN', exact: true }).nth(1).click(); // a defender, while there is no forward yet;
+    await page.getByTestId('picker-pick-p5').click();
+    await expect.poll(() => transfersSent(calls)).toEqual([{ sells: [], buys: ['p5'] }]);
+    await expect(page.getByText(/^5\/15 SIGNED/)).toBeVisible();
+  });
+
+  test('in a draft league a player goes to auction from the list, and comes back only after a second tap', async ({ page }) => {
+    const calls = await openMyTeam(page, { draft: true, auctions: [{ id: 'A1', player_id: 'p15' }, { id: 'A2', player_id: 'p14', highest_bidder_id: 'u2' }] });
+    await openList(page);
+    const row = name => page.getByRole('button', { name }).filter({ has: page.getByRole('button', { name: /stats/i }), visible: true });
+    await row(/raya/i).getByRole('button', { name: 'AUCTION' }).click();
+    await expect.poll(() => sent(calls, 'POST auction_listings').map(a => [a.player_id, a.starting_bid, a.seller_id])).toEqual([['p1', 5.5, 'TEST_S1']]);
+
+    await row(/haaland/i).getByRole('button', { name: 'On auction' }).click();
+    await expect(page.getByText(/a bid has already been placed/i)).toBeVisible();
+    await row(/wissa/i).getByRole('button', { name: 'On auction' }).click();
+    await expect(row(/wissa/i).getByRole('button', { name: 'Cancel?' })).toBeVisible();
+    expect(sent(calls, 'PATCH auction_listings')).toEqual([]);
+    await row(/wissa/i).getByRole('button', { name: 'Cancel?' }).click();
+    await expect.poll(() => sent(calls, 'PATCH auction_listings')).toEqual([{ status: 'cancelled' }]);
+  });
+
+  test('a red card counts for the next match only', async ({ page }) => {
+    // Rice was sent off in Arsenal's last match, Van Dijk in one before Liverpool's last.
+    await openMyTeam(page, { sentOff: [['p9', 'Arsenal', '2026-11-20T15:00:00Z'], ['p6', 'Liverpool', '2026-11-01T15:00:00Z']] });
+    await expect(page.getByTestId('needs-attention')).toContainText('1 suspended', { timeout: 15000 });
+    await page.getByTestId('needs-attention').click();
+    await expect(page.getByTestId('status-reason-p9')).toHaveText('Red card');
+    await expect(page.getByTestId('status-reason-p6')).toHaveCount(0);
+  });
+
+  test('desktop — clubs that are out are marked, but nobody is while no next match is known', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openMyTeam(page, { next: ['Arsenal', 'Chelsea'] });
+    await expect(page.getByTestId('token-p14')).toContainText(/eliminated/i, { timeout: 15000 }); // Manchester City
+    await expect(page.getByTestId('token-p8')).not.toContainText(/eliminated/i); // Arsenal
+    await openMyTeam(page);
+    await expect(page.getByTestId('token-p14')).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(500); // the marks arrive after the team
+    await expect(page.getByTestId('pitch-view')).not.toContainText(/eliminated/i);
+  });
+
+  test('a team that could not be loaded says so, with a way to try again', async ({ page }) => {
+    let down = true;
+    await openMyTeam(page, { refuse: (method, table) => down && method === 'GET' && table === 'squads' });
+    await expect(page.getByText(/could not load your squad/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/no squad built yet/i)).toHaveCount(0);
+    down = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByTestId('mobile-pitch-token-p1')).toBeVisible();
+    await expect(page.getByText(/could not load your squad/i)).toHaveCount(0);
+  });
+
+  test('desktop — a player is opened for trade from the list, and I am told when that fails', async ({ page }) => {
+    let down = false;
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const calls = await openMyTeam(page, { refuse: (method, table) => down && method === 'POST' && table === 'player_availability_flags' });
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.getByRole('button', { name: 'LIST FOR TRADE', exact: true }).first().click();
+    await expect.poll(() => sent(calls, 'POST player_availability_flags').map(a => a[0].player_id)).toEqual(['p1']);
+    await expect(page.getByRole('button', { name: 'AUCTION' })).toHaveCount(0); // draft leagues only
+    down = true;
+    await page.getByRole('button', { name: 'LIST FOR TRADE', exact: true }).last().click();
+    await expect(page.getByText(/could not be opened for trade/i)).toBeVisible();
+  });
+});
+
 // The Room, answered from a fixed test Clubhouse (no live data needed).
 async function openRoom(page, on = '') {
   const U = '00000000-0000-0000-0000-000000000000';

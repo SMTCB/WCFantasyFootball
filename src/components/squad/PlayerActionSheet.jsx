@@ -1,15 +1,14 @@
 // The sheet that opens when you tap a player on the Squad pitch or bench.
 // Moved out of SquadScreen unchanged (S30, design lock in
 // docs/product/LEAGUE_MY_TEAM_PLAN_2026-11-21.md section 0): same markup, same styles.
-// ClubCrest and FormStrip come in as props so each module stays at one import depth
-// (Rolldown TDZ rule in CLAUDE.md).
 import { createPortal } from 'react-dom';
+import ClubCrest from '../ClubCrest';
+import FormStrip from '../FormStrip';
 
 export default function PlayerActionSheet({
-  selectedPlayer, captainId, selectedIsBench, saving, squadStatsMap, starterCount, benchCount,
-  onClose, onOpenStats, onMakeCaptain, onAddToPitch, onSwap, onReplace, ...components
+  selectedPlayer, captainId, selectedIsBench, saving, squadStatsMap, benchCount,
+  onClose, onOpenStats, onMakeCaptain, onSwap, onReplace,
 }) {
-  const { ClubCrest, FormStrip } = components;
   return createPortal(
     <>
       {/* Tap-outside dismiss — portaled to body so iOS WebKit stacking context doesn't trap z-index */}
@@ -121,27 +120,14 @@ export default function PlayerActionSheet({
               {captainId === selectedPlayer.id ? 'Current captain' : saving ? 'Saving…' : 'Make captain'}
             </button>
           )}
-          {selectedIsBench && starterCount < 11 ? (
-            // Direct promotion: if starters < 11, just add bench player to pitch without swapping anyone out
-            <button
-              onClick={onAddToPitch}
-              disabled={saving}
-              className="flex-1 py-3 rounded-sm transition-all active:scale-95 disabled:opacity-40"
-              style={{ background: 'var(--accent)', color: '#0A0A0A', border: '1px solid var(--accent)', fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)' }}
-            >
-              Add to pitch
-            </button>
-          ) : (
-            // Swap mode: only if starters = 11 and user wants to swap
-            <button
-              onClick={onSwap}
-              disabled={saving || (selectedIsBench && starterCount >= 11 && benchCount === 1)}
-              className="flex-1 py-3 rounded-sm transition-all active:scale-95 disabled:opacity-40"
-              style={{ background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)', fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)' }}
-            >
-              {selectedIsBench ? 'Sub in' : 'Sub out'}
-            </button>
-          )}
+          <button
+            onClick={onSwap}
+            disabled={saving || (selectedIsBench && benchCount === 1)}
+            className="flex-1 py-3 rounded-sm transition-all active:scale-95 disabled:opacity-40"
+            style={{ background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)', fontFamily: 'Archivo Black, sans-serif', fontSize: 'var(--fs-micro)' }}
+          >
+            {selectedIsBench ? 'Sub in' : 'Sub out'}
+          </button>
         </div>
         {/* S31 (MD-12): optional, only passed while the transfer window is open */}
         {onReplace && (

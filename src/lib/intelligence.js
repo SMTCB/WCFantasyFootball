@@ -69,3 +69,10 @@ export function statusDetail(intel) {
   }
   return parts.length ? parts.join(' · ') : null;
 }
+
+/** The colour of the small dot beside a player: red cannot play, gold is doubtful, green is fit. */
+export function fitnessTone(player) {
+  const status = player.intel?.status;
+  if (['out', 'injured', 'suspended'].includes(status)) return 'var(--danger)';
+  return ['doubt', 'doubtful'].includes(status) ? 'var(--gold)' : 'var(--positive)';
+}
