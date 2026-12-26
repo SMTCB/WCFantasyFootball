@@ -444,7 +444,7 @@ test.describe('My team — owner fixes 2026-11-21', () => {
 });
 
 // The Room, answered from a fixed test Clubhouse (no live data needed).
-async function openRoom(page) {
+async function openRoom(page, on = '') {
   const U = '00000000-0000-0000-0000-000000000000';
   const circle = { id: 'TEST_C1', name: 'TEST_Club', invite_code: 'TEST', is_public: false, p2p_betting_enabled: true, created_by: U, created_at: '2026-11-01T00:00:00Z', archived: false };
   const TABLE = {
@@ -461,7 +461,7 @@ async function openRoom(page) {
     if (single) body = Array.isArray(body) ? (body[0] ?? null) : body;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
-  await page.goto(`/clubhouse/${circle.id}?tab=room`);
+  await page.goto(`/clubhouse/${circle.id}?tab=room${on}`);
   await waitForContent(page);
 }
 
@@ -486,6 +486,14 @@ test.describe('The Room — opens with the composer on the bottom edge', () => {
       expect(r.y + r.height).toBeLessThanOrEqual(vp.height - nav);
     });
   }
+
+  test('a notice opens the Room on its own message, not on the newest', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openRoom(page, '&msg=m4');
+    await expect(page.getByText('Message 29', { exact: true })).toBeAttached({ timeout: 15000 });
+    await page.waitForTimeout(1500); // it used to arrive and then glide away
+    await expect(page.getByText('Message 4', { exact: true })).toBeInViewport();
+  });
 });
 
 // ── Fixture player data injected via route mock (avoids DB dependency) ────────
