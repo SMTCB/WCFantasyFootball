@@ -18,16 +18,20 @@ async function invokeTransfer(body) {
   } catch { /* network/token-store failure — fall through to anon key */ }
   const token = session?.access_token ?? import.meta.env.VITE_SUPABASE_ANON_KEY;
   // Without a timeout a stalled request leaves the buy button doing nothing forever.
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 20000);
   let res;
   try {
     res = await fetch(`${FUNCTIONS_BASE}/process-transfer?forceFunctionRegion=${DATABASE_REGION}`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
       body:    JSON.stringify(body),
-      signal:  AbortSignal.timeout(20000),
+      signal:  stop.signal,
     });
   } catch {
     return { ok: false, error: 'Network problem or timeout — please try again' };
+  } finally {
+    clearTimeout(timer);
   }
   if (!res.ok) {
     let msg = 'Transfer failed';
