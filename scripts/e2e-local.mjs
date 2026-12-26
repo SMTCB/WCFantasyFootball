@@ -98,6 +98,7 @@ const PENDING_MIGRATIONS = [
   '346_seasons_after_2026.sql',
   '347_ace_cards_on_joining.sql',
   '348_my_data_admin_alerts_seasons.sql',
+  '349_owner_not_in_bet.sql',
 ];
 
 async function applyPendingMigrations(client) {
