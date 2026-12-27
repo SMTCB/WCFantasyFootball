@@ -76,14 +76,14 @@ export function normalisePlayers(rawArray = []) {
 }
 
 /**
- * Lowercase + strip diacritics, so player-name search matches regardless of
- * accents — "alvarez" must match "Álvarez", "muller" must match "Müller".
- * Plain `.toLowerCase()` alone doesn't fold accented characters.
+ * Lowercase, without accents and special letters, so "alvarez" finds "Álvarez" and
+ * "odegaard" finds "Ødegaard" (Ø, Ł or ı are letters of their own, not accented ones).
  */
-const COMBINING_MARKS = new RegExp('[̀-ͯ]', 'g');
+const COMBINING_MARKS = new RegExp('[\u0300-\u036f]', 'g');
+const PLAIN = { ø: 'o', ł: 'l', đ: 'd', ð: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', þ: 'th' };
 
 export function foldAccents(str = '') {
-  return str.normalize('NFD').replace(COMBINING_MARKS, '').toLowerCase();
+  return str.normalize('NFD').replace(COMBINING_MARKS, '').toLowerCase().replace(/[øłđðıßæœþ]/g, c => PLAIN[c]);
 }
 
 /**

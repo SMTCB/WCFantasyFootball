@@ -810,6 +810,270 @@ test.describe('Market sheet', () => {
   });
 });
 
+// The market itself: what each row says, what a signing costs, and finding a player.
+test.describe('Market — finding, signing and selling', () => {
+  test.beforeEach(async ({ page }) => {
+    await skipOnboarding(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+  });
+  const FOURTEEN = Array.from({ length: 14 }, (_, i) => `p${i + 1}`); // everyone but Wissa (FWD)
+  const open = async (page, opts) => {
+    const calls = await mockMyTeam(page, opts);
+    await page.goto(`/market?leagueId=${MOCK_LEAGUE_ID}`);
+    const market = page.getByTestId('market-panel');
+    await expect(market.getByText('Loading market…')).toHaveCount(0);
+    return Object.assign(market, { calls });
+  };
+  const row = (market, player) => market.getByTestId('market-row').filter({ hasText: player });
+  const button = (market, player, name) => row(market, player).getByRole('button', { name, exact: true });
+  const names = market => market.getByTestId('market-row-name').allTextContents();
+  const filters = market => market.locator('[data-tour="market-filters"]');
+  const round = type => ({ get_transfer_window_status: { status: 'open', closes_at: null, opens_at: null, transfers_remaining: null, window_type: type } });
+  const built = { initial_build_complete: true };
+  // A free agent of my own making.
+  const player = (id, name, more) => ({ id, name, position: 'FWD', club: 'Napoli', price: 6, is_active: true, tournament_id: 'T1', forza_id: id, ...more });
+  const mine = [['p1', 'Raya', 'GK'], ['p3', 'Saliba', 'DEF'], ['p9', 'Rice', 'MID'], ['p13', 'Isak', 'FWD']]
+    .map(([id, name, position]) => player(id, name, { position, club: 'Arsenal' }));
+
+  test('signing and selling show at once what is left, and a second tap takes it back', async ({ page }) => {
+    const market = await open(page, { owned: FOURTEEN, budget: 9.5 });
+    await expect(market.getByText('14/15')).toBeVisible();
+    await expect(market.getByTitle('FWD: 2/3')).toBeVisible();
+    await button(market, 'SOLANKE', 'BUY').click();
+    await expect(button(market, 'SOLANKE', 'BUYING')).toBeVisible();
+    await expect(market.getByText('15/15')).toBeVisible();
+    await expect(market.getByTitle('FWD: 3/3')).toBeVisible();
+    await expect(market.locator('[data-tour="market-budget"]')).toContainText('€2.0M');
+    await expect(button(market, 'WATKINS', 'BUY')).toBeDisabled();
+    await button(market, 'HAALAND', 'SELL').click();
+    await expect(button(market, 'HAALAND', 'SELLING')).toBeVisible();
+    await expect(market.locator('[data-tour="market-budget"]')).toContainText('€16.5M');
+    await expect(button(market, 'WATKINS', 'BUY')).toBeEnabled();
+    // Room and money, but no place for another forward.
+    await button(market, 'HAALAND', 'SELLING').click();
+    await button(market, 'SAKA', 'SELL').click();
+    await expect(button(market, 'WATKINS', 'BUY')).toBeDisabled();
+    await expect(button(market, 'WHARTON', 'BUY')).toBeEnabled();
+    await button(market, 'SAKA', 'SELLING').click();
+    await button(market, 'SOLANKE', 'BUYING').click();
+    await expect(market.getByText('14/15')).toBeVisible();
+    await expect(market.locator('[data-tour="market-budget"]')).toContainText('€9.5M');
+    expect(transfersSent(market.calls)).toEqual([]);
+  });
+
+  test('after confirming in the market the new player is mine there', async ({ page }) => {
+    const market = await open(page, { owned: FOURTEEN, budget: 9.5 });
+    await button(market, 'SOLANKE', 'BUY').click();
+    await market.getByRole('button', { name: 'Confirm transfers' }).click();
+    await expect(button(market, 'SOLANKE', 'SELL')).toBeVisible();
+    await expect(market.getByText('15/15')).toBeVisible();
+    expect(transfersSent(market.calls)).toEqual([{ sells: [], buys: ['m2'] }]);
+  });
+
+  test('money left is exact: a player at exactly what I have can be signed and confirmed', async ({ page }) => {
+    // 15 - 9.8 - 5.2 is a hair below zero in a computer's decimals.
+    const market = await open(page, { owned: ['p1'], budget: 15, rows: { players: [...mine, player('a', 'Tenths', { price: 9.8 }), player('b', 'Rest', { price: 5.2 })] } });
+    await button(market, 'TENTHS', 'BUY').click();
+    await button(market, 'REST', 'BUY').click();
+    await expect(market.getByTestId('transfer-review-money')).toContainText('€0.0M left');
+    await expect(market.getByTestId('transfer-review-confirm')).toBeEnabled();
+  });
+
+  test('extra signings show the points they cost', async ({ page }) => {
+    const config = (config_key, config_value) => ({ league_id: MOCK_LEAGUE_ID, config_key, config_value });
+    const market = await open(page, {
+      owned: ['p1', 'p3', 'p9', 'p13'], budget: 60, squad: { ...built, round_transfers: { M1: 1 } }, answers: round('matchday'),
+      rows: { league_config: [config('transfers_per_round', 2), config('transfer_penalty', [4, 8])] },
+    });
+    await expect(market.getByText('1 free', { exact: true })).toBeVisible();
+    await expect(market.getByText(/extra buys cost points/i)).toBeVisible();
+    for (const [who, cost] of [['WATKINS', null], ['WHARTON', '-4pt cost'], ['MUNOZ', '-12pt cost']]) {
+      await button(market, who, 'BUY').click();
+      await expect(market.getByText('0 free', { exact: true })).toBeVisible();
+      if (cost) await expect(market.getByText(cost, { exact: true })).toBeVisible();
+      else await expect(market.getByText(/pt cost/)).toHaveCount(0);
+    }
+  });
+
+  for (const [when, says, opts] of [
+    ['the team was never complete', /squad still building/i, { squad: { initial_build_complete: false } }],
+    ['no match has been played', /before kickoff/i, { rows: { fixtures: [] } }],
+    ['the league admin allows it', /enabled by commissioner/i, { rows: { league_config: [{ league_id: MOCK_LEAGUE_ID, config_key: 'free_transfers', config_value: true }] } }],
+    ['it is a draft league', /draft league/i, { draft: true }],
+    ['the round is free for everyone', /free for everyone this round/i, { squad: { ...built, matchday_id: 'T1-r4' }, rows: { club_cap_rules: [{ tournament_id: 'T1', round_suffix: 'r4', unlimited_transfers: true }] } }],
+  ]) {
+    test(`signings cost no points when ${when}`, async ({ page }) => {
+      const used = { ...built, round_transfers: { M1: 9 } };
+      const market = await open(page, { owned: ['p1', 'p3', 'p9', 'p13'], budget: 60, ...opts, squad: { ...used, ...opts.squad }, answers: round('matchday') });
+      await expect(market.getByText('∞ free')).toBeVisible();
+      await expect(market.getByText(says)).toBeVisible();
+      await button(market, 'WATKINS', 'BUY').click();
+      await expect(market.getByText(/pt cost/)).toHaveCount(0);
+    });
+  }
+
+  test('selling my captain asks first', async ({ page }) => {
+    const market = await open(page);
+    await button(market, 'PALMER', 'SELL').click();
+    await expect(page.getByText(/this player is your captain/i)).toBeVisible();
+    await page.getByRole('button', { name: /cancel/i }).click();
+    await expect(button(market, 'PALMER', 'SELL')).toBeVisible();
+    await button(market, 'PALMER', 'SELL').click();
+    await page.getByRole('button', { name: 'Add to basket' }).click();
+    await expect(button(market, 'PALMER', 'SELLING')).toBeVisible();
+  });
+
+  test('in a draft league a taken player names the owner and cannot be signed', async ({ page }) => {
+    const market = await open(page, { draft: true, owned: FOURTEEN, budget: 20, rivals: [['u2', ['m1', 'p8']]], rows: { users: [{ id: 'u2', username: 'Priya' }] } });
+    await expect(row(market, 'WATKINS')).toContainText('TAKEN · Priya');
+    await expect(button(market, 'WATKINS', 'BUY')).toBeDisabled();
+    await expect(button(market, 'SOLANKE', 'BUY')).toBeEnabled();
+    await market.getByRole('button', { name: 'Hide Taken' }).click();
+    await expect(row(market, 'WATKINS')).toHaveCount(0);
+    await expect(row(market, 'SAKA')).toBeVisible(); // mine too, so he stays
+  });
+
+  test('when players may be shared, an owned one can be signed and still names the owner', async ({ page }) => {
+    const market = await open(page, { draft: true, owned: FOURTEEN, budget: 20, rivals: [['u2', ['m1']]], rows: { users: [{ id: 'u2', username: 'Priya' }], league_config: [{ league_id: MOCK_LEAGUE_ID, config_key: 'current_repeats_allowed', config_value: 1 }] } });
+    await expect(row(market, 'WATKINS')).toContainText('OWNED · Priya');
+    await expect(button(market, 'WATKINS', 'BUY')).toBeEnabled();
+  });
+
+  test('a closed market locks every player, but not for a team that was never complete', async ({ page }) => {
+    const market = await open(page, { window: 'upcoming', owned: FOURTEEN, budget: 20, squad: built });
+    await expect(market.getByText('Transfers locked')).toBeVisible();
+    await expect(market.getByTestId('market-row').getByText('LOCKED')).toHaveCount(21);
+    await expect(market.getByRole('button', { name: /^(BUY|SELL)$/ })).toHaveCount(0);
+    await open(page, { window: 'upcoming', owned: FOURTEEN, budget: 20, squad: { initial_build_complete: false } });
+    await expect(button(market, 'WATKINS', 'BUY')).toBeEnabled();
+  });
+
+  test('a club that is full, also with my Joker in it, takes nobody else', async ({ page }) => {
+    // Three from Arsenal, one of them the Joker I picked before I signed him: he counts too.
+    const market = await open(page, { owned: ['p1', 'p3', 'p8'], budget: 60, rows: { daily_jokers: [{ user_id: '00000000-0000-0000-0000-000000000000', player_id: 'p8' }] } });
+    await expect(row(market, 'RICE').getByText('Club full')).toBeVisible();
+    await expect(market.getByText(/Max 3 per club/)).not.toContainText(/joker/i);
+  });
+
+  test('players of knocked-out clubs cannot be signed and can be hidden', async ({ page }) => {
+    const out = club_id => ({ league_id: MOCK_LEAGUE_ID, club_id, eliminated_at: '2026-11-20T00:00:00Z' });
+    const market = await open(page, { owned: FOURTEEN, budget: 20, rows: { cup_active_clubs: [out('Aston Villa'), out('Everton')] } });
+    await expect(row(market, 'WATKINS')).toContainText('ELIMINATED');
+    await expect(button(market, 'WATKINS', 'BUY')).toBeDisabled();
+    await expect(button(market, 'PICKFORD', 'SELL')).toBeEnabled();
+    await market.getByRole('button', { name: 'Hide Eliminated' }).click();
+    await expect(row(market, 'WATKINS')).toHaveCount(0);
+    await expect(row(market, 'PICKFORD')).toBeVisible(); // mine
+    await market.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(row(market, 'WATKINS')).toBeVisible();
+  });
+
+  test('a player is found by name without typing special letters', async ({ page }) => {
+    const market = await open(page, { rows: { players: [...mine, player('a', 'Martin Ødegaard'), player('b', 'Müller'), player('c', 'Kadıoğlu')] } });
+    const search = market.getByPlaceholder('Search player name…');
+    for (const [typed, found] of [['odeg', 'MARTIN ØDEGAARD'], ['MULLER', 'MÜLLER'], ['kadioglu', 'KADIOĞLU'], ['øde', 'MARTIN ØDEGAARD']]) {
+      await search.fill(typed);
+      await expect.poll(() => names(market)).toEqual([found]);
+    }
+  });
+
+  test('clubs, order and points narrow the list, with my own players first', async ({ page }) => {
+    const market = await open(page, { owned: ['p1', 'p10'] });
+    await market.getByRole('button', { name: 'Club ▾' }).click();
+    await market.getByPlaceholder('Search club…').fill('che');
+    await market.getByRole('button', { name: 'Chelsea' }).click();
+    await market.getByPlaceholder('Search club…').fill('');
+    for (const club of ['Manchester City', 'Crystal Palace']) await market.getByRole('button', { name: club }).click();
+    await market.getByRole('button', { name: 'Show 3 Clubs' }).click();
+    await expect.poll(() => names(market)).toEqual(['PALMER', 'HAALAND', 'GVARDIOL', 'WHARTON', 'MUNOZ']);
+    await market.getByRole('radio', { name: 'Cheapest' }).click();
+    await expect.poll(() => names(market)).toEqual(['PALMER', 'MUNOZ', 'WHARTON', 'GVARDIOL', 'HAALAND']);
+    await market.getByRole('spinbutton').fill('9');
+    await expect.poll(() => names(market)).toEqual(['HAALAND']);
+    await market.getByRole('spinbutton').fill('0');
+    await market.getByRole('button', { name: '3 Clubs' }).click();
+    await market.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(market.getByTestId('market-row')).toHaveCount(21);
+  });
+
+  test('the market opens again as I left it', async ({ page }) => {
+    const market = await open(page);
+    await filters(market).getByRole('button', { name: 'MID' }).click();
+    await market.getByRole('radio', { name: 'Cheapest' }).click();
+    await market.getByPlaceholder('Search player name…').fill('a');
+    const before = await names(market);
+    await page.getByTestId('market-panel-done').click();
+    await page.getByTestId('squad-market-btn').click();
+    await expect.poll(() => names(market)).toEqual(before);
+    await expect(market.getByPlaceholder('Search player name…')).toHaveValue('a');
+  });
+
+  test('looking for a replacement starts with everyone in that position, whatever I searched before', async ({ page }) => {
+    const market = await open(page);
+    await market.getByPlaceholder('Search player name…').fill('raya');
+    await page.getByTestId('market-panel-done').click();
+    await page.getByTestId('mobile-pitch-token-p15').click();
+    await page.getByTestId('player-sheet-replace').click();
+    await page.getByTestId('picker-browse-market').click();
+    await expect(row(market, 'SOLANKE')).toBeVisible();
+    await expect(row(market, 'WHARTON')).toHaveCount(0);
+  });
+
+  test('when no player fits my filters, one tap shows everyone again', async ({ page }) => {
+    const market = await open(page);
+    await filters(market).getByRole('button', { name: 'GK' }).click();
+    await market.getByPlaceholder('Search player name…').fill('watkins');
+    await expect(market.getByText('No player fits your search and filters.')).toBeVisible();
+    await market.getByRole('button', { name: 'Show all players' }).click();
+    await expect(market.getByTestId('market-row')).toHaveCount(21);
+  });
+
+  test('a name opens the last rounds and the full numbers', async ({ page }) => {
+    const market = await open(page);
+    await row(market, 'PALMER').getByRole('button', { name: /PALMER/ }).click();
+    await expect(row(market, 'PALMER')).toContainText('CHE vs ARS');
+    await expect(row(market, 'PALMER').getByRole('cell', { name: '8', exact: true })).toBeVisible();
+    await row(market, 'PALMER').getByRole('button', { name: /STATS/ }).click();
+    await expect(page.getByRole('dialog').filter({ hasText: 'Palmer' }).last()).toBeVisible();
+  });
+
+  test('a player says if he is injured or sent off, and who he plays', async ({ page }) => {
+    const market = await open(page, { sentOff: [['m1', 'Aston Villa', '2026-11-20T15:00:00Z']] });
+    await expect(row(market, 'SAKA').getByTitle(/Hamstring/)).toBeVisible();
+    await expect(row(market, 'WATKINS').getByTitle(/Red card/)).toBeVisible();
+    await expect(row(market, 'WHARTON').getByTitle(/tab on My Squad/)).toHaveCount(0);
+    await expect(row(market, 'PALMER')).toContainText(/1.1/);
+  });
+
+  test('when the owners of a draft league cannot be read the market warns me', async ({ page }) => {
+    const market = await open(page, { draft: true, refuse: (method, table, url) => table === 'squads' && url.searchParams.get('select') === 'user_id,players' });
+    await expect(market.getByText(/some players may appear available/i)).toBeVisible();
+  });
+
+  test('a league that has not drafted yet sends me to the draft', async ({ page }) => {
+    await mockMyTeam(page, { draft: true, rows: { draft_allocations: [] } });
+    await page.goto(`/market?leagueId=${MOCK_LEAGUE_ID}`);
+    await expect(page).toHaveURL(new RegExp(`/league/${MOCK_LEAGUE_ID}/draft`));
+  });
+
+  for (const table of ['players', 'squads']) {
+    test(`when ${table} cannot be read the market says so, and never shows an empty team with money`, async ({ page }) => {
+      let broken = false;
+      await mockMyTeam(page, { refuse: (method, name) => broken && name === table });
+      await page.goto(`/league/${MOCK_LEAGUE_ID}?tab=team`);
+      await expect(page.getByTestId('mobile-pitch-token-p1')).toBeVisible();
+      broken = true;
+      await page.getByTestId('squad-market-btn').click();
+      const market = page.getByTestId('market-panel');
+      await expect(market.getByText('Could not load the market')).toBeVisible();
+      await expect(market.getByText(/€100/)).toHaveCount(0);
+      broken = false;
+      await market.getByRole('button', { name: 'Try again' }).click();
+      await expect(button(market, 'RAYA', 'SELL')).toBeVisible();
+    });
+  }
+});
+
 // ── 6. League Screen ──────────────────────────────────────────────────────────
 test.describe('LeagueScreen', () => {
   test.beforeEach(async ({ page }) => {

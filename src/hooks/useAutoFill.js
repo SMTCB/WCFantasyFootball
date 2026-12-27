@@ -7,14 +7,13 @@ import { supabase } from '../lib/supabase';
  *
  * @param {string}   leagueId     - Active league UUID
  * @param {object}   squadData    - Squad object (from MarketScreen)
- * @param {function} fetchSquad   - Callback to refresh squad (unused during fill; kept for API compat)
  * @param {object}   takenMap     - { [playerId]: Array<{ userId, managerName }> } from useTransfer
  * @param {function} addToBasket  - (player) => void  — adds a buy item to the basket
  * @param {object}   cfg          - League config from useLeagueConfig
  * @param {Array}    basket       - Current basket items [{type, player}] — pending sells/buys applied before fill
  * @param {object}   relaxation   - { repeatsAllowed } from useRelaxationState — null = unlimited sharing
  */
-export function useAutoFill(leagueId, squadData, fetchSquad, takenMap = {}, addToBasket, cfg = {}, basket = [], relaxation = {}) {
+export function useAutoFill(leagueId, squadData, takenMap = {}, addToBasket, cfg = {}, basket = [], relaxation = {}) {
   const [autoFilling, setAutoFilling] = useState(false);
   const [autoFillMsg, setAutoFillMsg] = useState(null);
   const clearMsgTimerRef = useRef(null);

@@ -29,7 +29,6 @@ import { ClubhouseProvider } from './context/ClubhouseProvider';
 const DesignKitScreen       = import.meta.env.DEV ? lazy(() => import('./screens/DesignKitScreen')) : null;
 const BetInviteScreen       = lazy(() => import('./screens/BetInviteScreen'));
 const TrophyCabinetScreen   = lazy(() => import('./screens/TrophyCabinetScreen'));
-const HomeScreen            = lazy(() => import('./screens/HomeScreen'));
 const AuthScreen            = lazy(() => import('./screens/AuthScreen'));
 const LeagueScreen          = lazy(() => import('./screens/LeagueScreen'));
 const AdminSeedScreen       = lazy(() => import('./screens/AdminSeedScreen'));

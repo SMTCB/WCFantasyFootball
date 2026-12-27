@@ -38,6 +38,13 @@ export function useTransferBasket(leagueId) {
   return [basket, setBasket];
 }
 
+// The money left after the pending changes, exact to €0.1M: plain sums of decimals end a hair
+// below zero, and then a team that costs exactly the budget counts as too expensive.
+export function moneyAfter(basket, money) {
+  const sum = basket.reduce((m, i) => m + (i.type === 'sell' ? 1 : -1) * Number(i.player.price), Number(money));
+  return Math.round(sum * 10) / 10 || 0; // never -0
+}
+
 // Pairs each pending sell with a buy in the same position, so the pitch can show the
 // incoming player where the outgoing one stood. Unpaired items are returned on their own.
 export function pairBasket(basket) {

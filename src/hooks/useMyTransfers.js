@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { useTransferBasket, pairBasket } from '../lib/transferBasket';
+import { useTransferBasket, pairBasket, moneyAfter } from '../lib/transferBasket';
 
 /**
  * The pending transfers of My team (S31, MD-12): players stand on the pitch as if they had been
@@ -23,7 +23,7 @@ export function useMyTransfers({ leagueId, squad, budgetTotal, reload, confirmTr
   const pairs    = pairBasket(basket);
   const inFor    = Object.fromEntries(pairs.filter(p => p.out && p.in).map(p => [p.out.id, p.in]));
   const isPending = id => basket.some(i => i.player.id === id);
-  const moneyLeft = basket.reduce((m, i) => m + (i.type === 'sell' ? 1 : -1) * Number(i.player.price), squad?.budget.current ?? budgetTotal);
+  const moneyLeft = moneyAfter(basket, squad?.budget.current ?? budgetTotal);
 
   // An incoming player stands where the outgoing one stood.
   const asIncoming = p => (inFor[p.id] ? { ...inFor[p.id], points: 0, isBench: p.isBench, pendingFor: p } : p);

@@ -15,6 +15,7 @@ vi.mock('../../src/lib/supabase', () => ({
   supabase: { from: () => table(), auth: { getSession: async () => ({ data: { session: { access_token: 'key' } } }) } },
 }));
 const { useTransfer } = await import('../../src/hooks/useTransfer');
+const { moneyAfter } = await import('../../src/lib/transferBasket');
 
 const basket = [
   { type: 'buy', player: { id: 'new', name: 'Watkins' } },
@@ -47,4 +48,13 @@ it('looks at the team when the connection drops before the answer', async () => 
   expect((await confirm(drops)).ok).toBe(false);
   stored = ['new'];
   expect((await confirm(drops)).ok).toBe(true);
+});
+it('counts money to the tenth, so any team that costs exactly the budget fits', () => {
+  // Plain sums end a hair below zero for about half of these teams.
+  for (let seed = 1; seed <= 500; seed++) {
+    const prices = Array.from({ length: 14 }, (_, i) => 40 + ((seed * (i + 3) * 7919) % 31));
+    prices.push(1000 - prices.reduce((a, b) => a + b, 0));
+    expect(moneyAfter(prices.map(p => ({ type: 'buy', player: { price: p / 10 } })), 100)).toBe(0);
+  }
+  expect(moneyAfter([{ type: 'sell', player: { price: 5.5 } }], 3.5)).toBe(9);
 });

@@ -7,11 +7,11 @@
 // lists the players the other way round), `window` ('open' | 'upcoming'), `joker` (chip
 // status), `failTransfer(body)` (true makes that transfer fail), `owned` (player ids, when
 // the team is not complete; null: no team yet) and the `budget` that goes with it, `locks` (players taken off this round), `lineup` (what the
-// server answers to a substitution), `next` (the two clubs of a match next round), `sentOff` (red cards: player, club, kick-off), `auctions` (listings) and `refuse(method, table)`
+// server answers to a substitution), `next` (the two clubs of a match next round), `sentOff` (red cards: player, club, kick-off), `auctions` (listings) and `refuse(method, table, url)`
 // (true makes that call fail). Writes are recorded too, as 'PATCH squads', and transfers
 // and changes to the squad stay, as they would in the database.
 
-// For the league screen: `league` (changes to the league row), `mine` (false: I have not joined),
+// `squad`: changes to my squad row. For the league screen: `league` (changes to the league row), `mine` (false: I have not joined),
 // `rivals` (their squads), `rows` (extra tables, or other rows for one) and `answers` (what an RPC
 // returns, or a function of its arguments).
 
@@ -43,7 +43,7 @@ const league = {
 
 // `draft` (S32): a draft (no-duplicate) league whose lottery has run, with the
 // market locked for the wishlist window, so free buys are not allowed.
-function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map(p => p.id), locks = [], auctions = [], budget = 3.5, sentOff = [], next = null, league: changes = {}, mine = true, rivals = [], rows = {} } = {}) {
+function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map(p => p.id), locks = [], auctions = [], budget = 3.5, sentOff = [], next = null, league: changes = {}, mine = true, rivals = [], rows = {}, squad = {} } = {}) {
   const lg = { ...league, ...(draft ? { format: 'noduplicate', league_mode: 'draft' } : {}), ...changes };
   return {
     draft_allocations: draft ? [{ id: 'TEST_DA1', league_id: MOCK_LEAGUE_ID, user_id: DEMO, allocated_players: PLAYERS.map(p => p.id) }] : [],
@@ -56,7 +56,7 @@ function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map
     squads: [{
       id: 'TEST_S1', user_id: DEMO, league_id: MOCK_LEAGUE_ID, matchday_id: 'M1', players: owned,
       starting_xi: xi, captain_id: 'p10', budget_remaining: budget, is_triple_captain: false, lineup_locks: { M1: locks },
-      created_at: '2026-11-20T00:00:00Z',
+      created_at: '2026-11-20T00:00:00Z', ...squad,
     }, ...rivals.map(([user_id, players]) => ({ id: `S-${user_id}`, user_id, league_id: MOCK_LEAGUE_ID, matchday_id: 'M1', players, starting_xi: [], created_at: '2026-11-19T00:00:00Z' }))],
     players: backwards ? [...PLAYERS, ...MARKET].reverse() : [...PLAYERS, ...MARKET],
     player_status: [
@@ -120,7 +120,7 @@ export async function mockMyTeam(page, opts = {}) {
     const name = m?.[2];
     if (isRpc) calls.push({ name, args: req.postDataJSON?.() ?? null });
     if (!isRpc && !['GET', 'HEAD'].includes(req.method())) calls.push({ name: `${req.method()} ${name}`, args: req.postDataJSON?.() ?? null });
-    if (opts.refuse?.(req.method(), name)) {
+    if (opts.refuse?.(req.method(), name, url)) {
       return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: 'Refused by the test' }) });
     }
     if (!isRpc && name === 'squads' && req.method() === 'PATCH') Object.assign(TABLE.squads[0], req.postDataJSON());
