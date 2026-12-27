@@ -20,6 +20,8 @@ Read the log and find the cause. "It sometimes fails" is not a cause.
 
 The issue names the parts, its page the features. Same steps. The next good run closes the issue by itself.
 
+Claude looks at the result every Monday morning by a scheduled task, also when all is well, and updates the packages on the first Monday of the month. Steps on the live server still wait for the owner's yes.
+
 ## Something is wrong on the live site
 
 1. **How bad?** Points, coins or teams wrong, or nobody can get in: at once. The blueprint says for each feature what happens if it breaks.

@@ -41,12 +41,12 @@ footer{margin-top:56px;color:var(--mute);font-size:15px}
 <div class="wide"><table>
 <thead><tr><th></th><th class="n">Before</th><th class="n">After</th></tr></thead>
 <tbody>
-<tr><td>Written promises to people, with a test behind each</td><td class="n">0</td><td class="n">289</td></tr>
-<tr><td>Automated tests</td><td class="n">510</td><td class="n">908</td></tr>
+<tr><td>Written promises to people, with a test behind each</td><td class="n">0</td><td class="n">297</td></tr>
+<tr><td>Automated tests</td><td class="n">510</td><td class="n">919</td></tr>
 <tr><td>Tests that play a real round, with several people signed in</td><td class="n">no</td><td class="n">yes</td></tr>
 <tr><td>Tests on the live site after every release</td><td class="n">no</td><td class="n">yes</td></tr>
-<tr><td>Code files longer than 1,000 lines</td><td class="n">10</td><td class="n">3</td></tr>
-<tr><td>Code files longer than 500 lines</td><td class="n">30</td><td class="n">6</td></tr>
+<tr><td>Code files longer than 1,000 lines</td><td class="n">10</td><td class="n">0</td></tr>
+<tr><td>Code files longer than 500 lines</td><td class="n">30</td><td class="n">1</td></tr>
 </tbody></table></div>
 <p>Many of the 510 older tests could not fail. Pointed at an empty page, 42 of the 46 tests in three files still passed. Those are gone or replaced.</p>
 
@@ -106,6 +106,10 @@ footer{margin-top:56px;color:var(--mute);font-size:15px}
 <tr><td>O Jornal</td><td class="n">526</td><td class="n">46</td></tr>
 <tr><td>Trading: auctions and offers</td><td class="n">519</td><td class="n">113</td></tr>
 <tr><td>Weekly digest</td><td class="n">621</td><td class="n">30</td></tr>
+<tr><td>The program that makes O Jornal</td><td class="n">1,062</td><td class="n">256</td></tr>
+<tr><td>The program that reads matches</td><td class="n">759</td><td class="n">501</td></tr>
+<tr><td>The wishlist draft (server)</td><td class="n">585</td><td class="n">236</td></tr>
+<tr><td>The first draft (server)</td><td class="n">519</td><td class="n">455</td></tr>
 <tr><td>Old home page, shown to nobody</td><td class="n">958</td><td class="n">removed</td></tr>
 </tbody></table></div>
 <p>To be sure nothing changed by accident, old and new were compared directly where that was possible: 2,000 random rounds gave the same points, and 200,000 random teams the same eleven.</p>
@@ -157,7 +161,7 @@ footer{margin-top:56px;color:var(--mute);font-size:15px}
 <h2>What is left</h2>
 <ul>
 <li><b>One setting for the owner:</b> GitHub does not refuse a merge with a red check yet. Steps in <a href="../../BACKLOG.md">BACKLOG.md</a>, under CI-GATE-1.</li>
-<li>Every page people use is in small files. Still in one piece: the page at <code>/admin</code>, which no menu leads to, and four programs on the server, the newspaper first.</li>
+<li>Every page and every server program is in small files. The old page at <code>/admin</code> is gone: no menu led there and most of its buttons did nothing.</li>
 <li>25 files that nothing used are gone since 27 December 2026, the old Live page among them. How to bring them back: <code>docs/archive/RETIRED_CODE.md</code>.</li>
 <li>None of this depends on memory. <code>npm run ready</code> refuses a change whose test, documents or migration list did not move along. It runs by itself before Claude sends a change, and again on the pull request. Each kind of work has a page in the <a href="../playbook/CHANGE.md">playbook</a>.</li>
 </ul>

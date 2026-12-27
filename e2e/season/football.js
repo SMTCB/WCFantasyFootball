@@ -307,7 +307,7 @@ export async function resetLink(email) {
 export const makeFeedTournament = (id, more = {}) =>
   must('tournament', db.from('tournaments').upsert({ forza_id: id, name: id, slug: id.toLowerCase(), sync_enabled: true, status: 'active', ...more }, { onConflict: 'forza_id' }));
 export const feedRow = (table, id, column = 'id') => must(table, db.from(table).select('*').eq(column, id).maybeSingle());
-export const feedRows = (table, tournament) => must(table, db.from(table).select('*').eq('tournament_id', tournament));
+export const feedRows = (table, value, column = 'tournament_id') => must(table, db.from(table).select('*').eq(column, value));
 /** Runs a server function as its timed job does, with the answers the data provider would give. */
 export async function runFeed(name, tournament, answers = {}) {
   const body = typeof tournament === 'object' ? tournament : { forza_id: tournament };

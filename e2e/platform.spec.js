@@ -2596,7 +2596,7 @@ test.describe('League admin — making a bet', () => {
 });
 
 test.describe('Old addresses', () => {
-  for (const old of ['/live', '/scores']) {
+  for (const old of ['/live', '/scores', '/admin']) {
     test(`${old} opens Home, where the live scores are now`, async ({ page }) => {
       await skipOnboarding(page);
       await page.goto(old);

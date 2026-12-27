@@ -94,8 +94,13 @@
       "db": ["get_active_matchday_id"],
       "tables": ["match_events", "player_match_stats"],
       "jobs": ["ingest-match-events-live", "flip-fixtures-live"],
-      "tests": ["platform: ${old} opens Home", "kick-off"],
+      "tests": ["platform: ${old} opens Home", "kick-off", "match"],
       "promises": [
+        {"text": "A match from the data provider gives everybody their own goals, assists, cards, saves and minutes. Penalties and own goals are not counted twice.", "tests": ["match: everybody gets their own goals"]},
+        {"text": "A player only answers for goals let in while they were on the pitch. When the events miss a goal, the final score decides.", "tests": ["match: everybody gets their own goals", "match: when the events miss a goal"]},
+        {"text": "Extra time and a penalty shoot-out count, also when the statistics are missing.", "tests": ["match: extra time and a shoot-out"]},
+        {"text": "Reading a match twice changes nothing, and points follow at once.", "tests": ["match: the points follow at once"]},
+        {"text": "A match that does not arrive changes nothing. Statistics that cannot be saved are reported.", "tests": ["match: a match the provider cannot give"]},
         {"text": "A goal by one of my players shows in my points when I look again.", "tests": ["round: a goal by the captain"]},
         {"text": "Home shows the matches being played, with score and minute, and what my players have so far.", "tests": ["round: Home shows the match being played"]},
         {"text": "The card of a player shows what the points are for, also while the match is on.", "tests": ["round: Home shows the match being played"]},
@@ -974,9 +979,9 @@
       "name": "Platform admin",
       "group": "Behind the scenes",
       "importance": "low",
-      "what": "Your own tools to add tournaments and run programs by hand.",
-      "ifBreaks": "You cannot fix or start things yourself. Users do not notice.",
-      "code": ["screens/AdminSeedScreen", "screens/DesignKitScreen", "screens/devkit/*"],
+      "what": "Rules that keep shared data safe, and the page with all design parts.",
+      "ifBreaks": "Somebody could change matches or points for everybody.",
+      "code": ["screens/DesignKitScreen", "screens/devkit/*"],
       "programs": [],
       "db": ["get_cron_status"],
       "tables": ["sports"],
@@ -985,10 +990,10 @@
         {"text": "Players, matches, results, points, coins and trophies cannot be changed from the app, not even by a league admin.", "tests": ["shared-data: ${table} cannot be changed"]}
       ],
       "rules": [
-        {"text": "The admin page opens for any league admin and shows only their own leagues. What it offers for shared match data does not work from there (ADMIN-PAGE-1).", "where": ["screens/AdminSeedScreen"]}
+        {"text": "There is no page for the owner of the app: tournaments, results and points are handled on the server. The old page at /admin opens Home.", "where": ["App"]}
       ],
       "affects": [
-        {"to": "feeds", "why": "New tournaments are added here."}
+        {"to": "feeds", "why": "It guards the matches and results they bring in."}
       ],
       "docs": [],
       "tests": ["shared-data"]
