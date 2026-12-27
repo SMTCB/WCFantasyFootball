@@ -7039,5 +7039,16 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - "Net, last 30 days" and "Won" only ever counted duels, and now say so (BET-GROUP-NET-1).
 
   The My bets page has its first tests. The new hook was first called `useBets`, a name the league's Bets tab already used: that tab crashed, and the season test with a real league bet caught it before the change left this branch. `betList.test.js` reads every refusal out of the database functions, so a new one without words fails. 18 deliberate breaks, all caught.
+- **The two draft pages in small files, and lists that are really saved (2026-12-27):** `WishlistDraftScreen` went from 767 lines to 123 and `DraftScreen` from 802 to 93. They share the ranked list, the filters and the save bar (`components/draft`), the rules (`lib/draftList`) and one way of saving (`useAutoSave`). The wishlist page had no browser test at all; the new ones, run on the old pages, showed:
+  - with a list or the team not loaded, the wishlist page saved the empty lists it showed over the real one, three seconds after opening;
+  - unticking the last release, or removing the last wanted player, was never saved, so the draft could still release that player. The first-draft page had the same with its last player;
+  - after a failed save, the wishlist page saved the list as it was when the page opened, and said "Saved";
+  - a second change within three seconds was lost when leaving the page;
+  - every change first saved the version before it, and opening the page was enough to save;
+  - the round number was white on white, and accents had to be typed in the first-draft search;
+  - swiping over the first-draft list on a phone dragged a player instead of scrolling;
+  - a first-draft page left open could mark a used list as new again. Running the draft again would then have put every team back to the day of the draft.
+
+  The banner on the league and market pages no longer loads every player of the tournament. 16 deliberate breaks, all caught. The test database's ports are now reserved in GitHub: a run failed because another connection had taken one.
 
 Last Updated: 2026-12-27

@@ -35,6 +35,18 @@ export function fmtDraftTime(iso) {
   });
 }
 
+// When the draft of this round runs, for the managers.
+export function whenDraftRuns({ phase, mode, scheduledAt, hardDeadlineAt }) {
+  switch (phase) {
+    case 'pre_draft':
+      if (mode === 'auto') return scheduledAt ? `Draft runs ${fmtDraftTime(scheduledAt)}` : 'Draft time being set by the commissioner';
+      return `Commissioner runs the draft${hardDeadlineAt ? ` — latest ${fmtDraftTime(hardDeadlineAt)}` : ''}`;
+    case 'free_market': return 'No draft this round — free market. Your list is kept for when the draft returns';
+    case 'running':     return 'Draft running now';
+    default:            return 'Preparing for the next round — the draft time is announced when the round opens';
+  }
+}
+
 // ISO → value for <input type="datetime-local"> in the viewer's timezone.
 export function toLocalInput(iso) {
   if (!iso) return '';

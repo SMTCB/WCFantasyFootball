@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { useWishlistDraft } from '../hooks/useWishlistDraft';
-import { fmtDraftTime } from '../lib/wishlistDraft';
+import { useWishlistRound } from '../hooks/useWishlistDraft';
+import { whenDraftRuns } from '../lib/wishlistDraft';
 
 // Entry point for the recurring Wishlist Draft — only renders in draft-mode
 // leagues (get_wishlist_draft_status available). Copy follows the round's
@@ -9,12 +9,9 @@ import { fmtDraftTime } from '../lib/wishlistDraft';
 // (Rolldown TDZ rule, CLAUDE.md).
 export default function WishlistDraftBanner({ leagueId, icon: IconCmp }) {
   const navigate = useNavigate();
-  const { shouldShow, roundNumber, submissionStatus, draft, loading } = useWishlistDraft(leagueId);
-
-  if (loading || !shouldShow) return null;
-
-  const hasSubmission = submissionStatus === 'pending';
-  const { phase, mode, scheduledAt, hardDeadlineAt } = draft;
+  const round = useWishlistRound(leagueId);
+  if (!round) return null;
+  const { phase, number: roundNumber, sent: hasSubmission } = round;
 
   let icon = hasSubmission ? 'check' : 'clipboard';
   let tone = hasSubmission ? 'var(--positive)' : 'var(--accent)';
@@ -28,9 +25,7 @@ export default function WishlistDraftBanner({ leagueId, icon: IconCmp }) {
     icon = 'cart'; tone = 'var(--mute)'; bg = 'var(--card)';
     msg = `No draft for round ${roundNumber} — free market, first come first served. Your wishlist is kept.`;
   } else if (phase === 'pre_draft') {
-    const when = mode === 'auto'
-      ? (scheduledAt ? `Draft runs ${fmtDraftTime(scheduledAt)}` : 'Draft time being set')
-      : `Commissioner runs the draft${hardDeadlineAt ? ` — latest ${fmtDraftTime(hardDeadlineAt)}` : ''}`;
+    const when = whenDraftRuns(round);
     msg = hasSubmission ? `${when} · wishlist submitted — tap to edit` : `${when} · rank your targets`;
   } else {
     // awaiting_round: previous draft done, list is for the next round
