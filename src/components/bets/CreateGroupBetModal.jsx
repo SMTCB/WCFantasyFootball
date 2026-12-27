@@ -156,7 +156,7 @@ export function CreateGroupBetModal({
             </div>
             <label style={{ display: 'block', marginBottom: 14 }}>
               <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', display: 'block', marginBottom: 6 }}>
-                What happens? (<span style={{ color: question.length > 140 ? 'var(--neg)' : 'var(--mute)' }}>{140 - question.length}</span> chars left, balance <span style={{ color: 'var(--gold-text)' }}>{balance.toLocaleString()}</span> coins)
+                What happens? (<span style={{ color: question.length > 140 ? 'var(--neg)' : 'var(--mute)' }}>{140 - question.length}</span> chars left, balance <span style={{ color: 'var(--gold-text)' }}>{balance?.toLocaleString() ?? '—'}</span> coins)
               </span>
               <textarea
                 maxLength={140} value={question} onChange={e => setQuestion(e.target.value)}

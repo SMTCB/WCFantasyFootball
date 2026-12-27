@@ -1,6 +1,6 @@
 # Migration Log & Session Facts Archive
 
-**Full migration-by-migration history and per-session "key pipeline facts" notes, moved out of CLAUDE.md on 2026-07-19 to keep the always-loaded project instructions lean.** Not auto-loaded — read this file (or grep it) only when a task needs historical context on a specific migration, cron job, or past bug fix. For current open work, check [TRACKER.md](../platform_revision/TRACKER.md) (v2) or [BACKLOG.md](../../BACKLOG.md) (main) instead — those are the live status docs.
+**Full migration-by-migration history and per-session "key pipeline facts" notes, moved out of CLAUDE.md on 2026-07-19 to keep the always-loaded project instructions lean.** Not auto-loaded — read this file (or grep it) only when a task needs historical context on a specific migration, cron job, or past bug fix. For current open work, check [TRACKER.md](../archive/platform_revision/TRACKER.md) (v2) or [BACKLOG.md](../../BACKLOG.md) (main) instead — those are the live status docs.
 
 ---
 

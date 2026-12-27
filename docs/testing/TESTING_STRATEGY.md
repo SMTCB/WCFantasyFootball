@@ -10,7 +10,7 @@
 |---|---|---|
 | Every pull request | All the kinds below, in Chrome, on throwaway databases. Then the live battery on the preview site | 5 to 10 min |
 | Every release | The live battery on the live site | 4 to 9 min |
-| Every Monday, 03:17 UTC | `weekly.yml`: the browser tests in Safari's engine at iPhone size, the season on the live site the same way, and the Chrome tests without second chances, so a test that only sometimes passes shows up. A failure opens an issue in GitHub | up to an hour |
+| Every Monday, 03:17 UTC | `weekly.yml`: the browser tests in Safari's engine at iPhone size, the season on the live site the same way, and the Chrome tests without second chances, so a test that only sometimes passes shows up. Also known holes in packages. A failure opens an issue in GitHub | up to an hour |
 
 After a merge, nothing runs twice: a job is skipped when the merged files are exactly the ones its pull request was tested with.
 
@@ -28,7 +28,7 @@ After a merge, nothing runs twice: a job is skipped when the merged files are ex
 | Migrations | `scripts/rehearse-schema.sh` | A new migration applies on top of the live structure | `bash scripts/rehearse-schema.sh <file>` | Schema Rehearsal |
 | Live battery | `e2e/live/` | A small season on the real site ([LIVE_BATTERY.md](LIVE_BATTERY.md)) | runs by itself | Play a season |
 
-Three more checks are not tests but block mistakes: **Blueprint** (code, tests and blueprint agree, with a comment on the pull request saying what the change touches), **Build** and **Security** (known holes in packages, circular imports, live functions equal to the code).
+Three more checks are not tests but block mistakes: **Blueprint** (code, tests, blueprint, documents and migration list moved along, see [the playbook](../playbook/CHANGE.md#3-before-sending-it); a comment on the pull request says what the change touches), **Build** and **Security** (known holes in packages, circular imports, live functions equal to the code).
 
 GitHub does not stop a merge when a check is red until the owner switches that on (CI-GATE-1 in [BACKLOG.md](../../BACKLOG.md)). Until then the rule is: merge only when everything is green.
 

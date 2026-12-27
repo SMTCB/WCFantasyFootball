@@ -152,6 +152,7 @@ footer{margin-top:56px;color:var(--mute);font-size:15px}
 <li><b>One setting for the owner:</b> GitHub does not refuse a merge with a red check yet. Steps in <a href="../../BACKLOG.md">BACKLOG.md</a>, under CI-GATE-1.</li>
 <li>The largest files still in one piece are the admin page and the newspaper program. They are split when there is work to do on them.</li>
 <li>25 files that nothing used are gone since 27 December 2026, the old Live page among them. How to bring them back: <code>docs/archive/RETIRED_CODE.md</code>.</li>
+<li>None of this depends on memory. <code>npm run ready</code> refuses a change whose test, documents or migration list did not move along. It runs by itself before Claude sends a change, and again on the pull request. Each kind of work has a page in the <a href="../playbook/CHANGE.md">playbook</a>.</li>
 </ul>
 
 <footer>Last Updated: 2026-12-27</footer>

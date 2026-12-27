@@ -8,7 +8,8 @@
 
 | Read | Why |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Rules for working in this repo: single `main` branch, PR workflow, database safeguards, tech stack |
+| [CLAUDE.md](CLAUDE.md) | The rules that always apply, and which page to open for what. Short on purpose. [GEMINI.md](GEMINI.md) is the same for Google Antigravity |
+| [docs/playbook/](docs/playbook/) | **How the platform is run:** [any change](docs/playbook/CHANGE.md), [database and server](docs/playbook/SERVER.md), [updating packages](docs/playbook/PLATFORM_UPDATE.md), [when something breaks](docs/playbook/WHEN_SOMETHING_BREAKS.md) |
 | [BACKLOG.md](BACKLOG.md) | **The single backlog.** Open items only, grouped P0–P3. Also viewable as [BACKLOG.html](BACKLOG.html) (generated, never edited by hand) |
 | [README.md](README.md) | Project overview and quick start |
 | [BLUEPRINT.html](docs/architecture/BLUEPRINT.html) | Every feature: promises, tests, rules, code. A page to explore |
@@ -30,7 +31,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 | `supabase/functions/` | Deno Edge Functions (not auto-deployed; `_shared/` is helper code) |
 | `e2e/`, `tests/` | Playwright end-to-end tests (`e2e/`), database unit tests (`tests/unit/`, `npm run test:unit`) and React component tests (`tests/components/`, Vitest, `npm run test:components`) |
 | `ios/`, `android/` | Capacitor native projects |
-| `scripts/` | Developer utilities (backlog HTML generator, function-drift check, simulators, engagement report: `npm run report:engagement`, code map: `npm run map`, test league: `npm run test:league`) |
+| `scripts/` | Developer utilities (backlog HTML generator, function-drift check, simulators, `npm run ready` before every push, engagement report: `npm run report:engagement`, code map: `npm run map`, test league: `npm run test:league`) |
 | `infra/` | nginx config |
 
 ---
@@ -47,12 +48,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 | [docs/testing/](docs/testing/) | Test index ([README.md](docs/testing/README.md)), test strategy and CI jobs, the live battery ([LIVE_BATTERY.md](docs/testing/LIVE_BATTERY.md)), manual test plans for tennis and F1 |
 | [docs/design/](docs/design/) | Current design work: design audit, redesign proposals, canvases. [proposals/league-squad-one-view.html](docs/design/proposals/league-squad-one-view.html): Option C mocks, the league and Squad as one screen, phone and desktop (approved 2026-11-21). [s30-design-lock/](docs/design/s30-design-lock/): before-and-after screenshots of the pitch and player sheet at 375px and 1280px, proving the S30 design lock. [s31-design-lock/](docs/design/s31-design-lock/): the same for S31, plus the Replace picker, pending changes and the market sheet. [s32-design-lock/](docs/design/s32-design-lock/): S32 desktop pitch and player sheet before and after at 1280px and 1440px, and the new side column |
 | [docs/product/](docs/product/) | Product assessments. [FRONTROW_ASSESSMENT_2026-11-12.html](docs/product/FRONTROW_ASSESSMENT_2026-11-12.html): why people do not come back and how the Clubhouse can fix it (evidence behind the J-xx and C-xx backlog items). [CLUBHOUSE_BRAND_AND_SCREENS_2026-11-13.html](docs/product/CLUBHOUSE_BRAND_AND_SCREENS_2026-11-13.html): design review of the main screens and the decisions taken on 2026-11-13: the logo ("The Seat"), the direction ("The Table", redrawn as six light-mode screens, on phone and desktop) and the words (clubhouse, leagues inside it, bets at clubhouse level); behind BRAND-1 to BRAND-4, C-19 and C-20. [CLUBHOUSE_MATCHDAY_SCREENS_PLAN_2026-11-20.md](docs/product/CLUBHOUSE_MATCHDAY_SCREENS_PLAN_2026-11-20.md): how to build the approved Direction A "Matchday" screens (Home, inside a clubhouse, the football Matchweek tab, Bets): what each reuses, what is new, the database changes and the build order; behind MD-1 to MD-9 and sessions S26 to S29. [LEAGUE_MY_TEAM_PLAN_2026-11-21.md](docs/product/LEAGUE_MY_TEAM_PLAN_2026-11-21.md): Option C, folding Squad and Market into the football league (My team tab, Replace from the pitch, one confirm), with the design lock on the pitch, player icons, crests and player sheet; behind MD-11 to MD-13 and sessions S30 to S32 |
-| [docs/platform_revision/](docs/platform_revision/) | Multi-sport / P2P / Clubhouse platform: architecture, module plans, due diligence, valuation, shipped `design_v2/` handoffs |
 | [docs/archive/](docs/archive/) | Historical only. Not maintained. See below |
-
-### Platform revision: historical records
-
-[TRACKER.md](docs/platform_revision/TRACKER.md) (migration-by-migration verification log) and [CUTOVER_PLAN.md](docs/platform_revision/CUTOVER_PLAN.md) (the v2 cutover runbook) are audit trails, not working documents. Read them only when a task needs that history.
 
 ### Archive
 
@@ -61,6 +57,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 | [BACKLOG_HISTORY_2026-11-12.md](docs/archive/BACKLOG_HISTORY_2026-11-12.md) | The former 6,500-line backlog: every shipped item, session log and audit |
 | [RETIRED_CODE.md](docs/archive/RETIRED_CODE.md) | Code taken out of the app because nothing used it, and how to bring it back: the Live page and 24 files (2026-12-27) |
 | [DOCS_INDEX_2026-10-17.html](docs/archive/DOCS_INDEX_2026-10-17.html) | The retired hand-authored interactive index |
+| `platform_revision/` | The project that made this a platform with several sports, clubhouses and coins (2026, finished): designs, module plans, [TRACKER.md](docs/archive/platform_revision/TRACKER.md) (each migration checked), [CUTOVER_PLAN.md](docs/archive/platform_revision/CUTOVER_PLAN.md), technical due diligence and valuation |
 | `football-design-2026/` | 13 documents from the design of the football game. Replaced by FOOTBALL_RULES.md on 2026-12-27; many rules in them are no longer true |
 | `Pilot_Engagement_Report`, `WC429_MD1_Scoring_Report.pdf` | One-off reports of the World Cup pilot |
 | `brand-forza-dark/` | Original "Forza Dark" design handoffs |
@@ -70,6 +67,8 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 ---
 
 ## Rules for keeping this tidy
+
+`npm run ready` checks 2, 3, 6 and the generated pages.
 
 1. One backlog: new work goes into BACKLOG.md as a row; when it ships, delete the row and log it in the history file.
 2. One map: a new doc gets one line in this file, in the right topic folder.

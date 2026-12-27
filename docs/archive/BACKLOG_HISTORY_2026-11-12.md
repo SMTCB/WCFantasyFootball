@@ -7073,5 +7073,7 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - 13 deliberate breaks, all caught.
 - **A new bet's form opens after one hiccup of the server (2026-12-27):** it read the people of the Clubhouse once, and one failed answer left the page without a form. Now it reads a second time.
 - **The Live page retired and 24 unused files deleted (2026-12-27, DEAD-CODE-1):** about 4,400 lines less. `/live` and `/scores` open Home. How to bring them back: [RETIRED_CODE.md](RETIRED_CODE.md).
+- **A playbook, and a check that nothing is left behind (2026-12-27):** `CLAUDE.md` went from 682 lines to 68: what always applies, and which page to open for what. The rest is in `docs/playbook/`. `npm run ready` refuses an app change without a test, a migration the tests or the log do not know, a document that is not in the map, a broken link and an out-of-date generated page; it runs before each push and in the `Blueprint` check. The weekly run also looks for known holes in packages. `docs/platform_revision/` moved to the archive.
+- **The Bets page no longer crashes when the coins come late (2026-12-27):** the form for a group bet wrote the balance before it was known. This was the real cause of the test "someone alone in a Clubhouse makes a bet" that failed now and then: 111 openings on a slow connection, none failed any more. A crash the app catches itself is now also written in the log of the season and live tests, and fails them.
 
 Last Updated: 2026-12-27

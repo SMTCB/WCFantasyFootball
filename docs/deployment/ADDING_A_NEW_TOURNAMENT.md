@@ -498,7 +498,7 @@ WHERE tournament_id = '<forza_id>' AND kickoff_at >= now();
 
 ### R3 — Back up before deleting anything
 
-Docker may be down (`docker info` fails) — if so, `npx supabase db dump --linked` won't work. Fall back to SELECT-and-save-to-JSON, per [Pilot Safeguards](../../CLAUDE.md#-pilot-safeguards--read-before-every-db-operation):
+Docker may be down (`docker info` fails) — if so, `npx supabase db dump --linked` won't work. Fall back to SELECT-and-save-to-JSON, per [the server playbook](../playbook/SERVER.md):
 
 ```bash
 npx supabase db query --linked "SELECT row_to_json(f) FROM fixtures f WHERE tournament_id = '<forza_id>' AND kickoff_at < now();" > backups/<slug>_past_fixtures_$(date +%Y%m%d_%H%M%S).json
