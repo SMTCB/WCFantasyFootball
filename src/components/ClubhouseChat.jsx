@@ -10,6 +10,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useWallet } from '../hooks/useWallet';
 import { useChallenges } from '../hooks/useChallenges';
 import { useGroupBets } from '../hooks/useGroupBets';
+import { betError } from '../lib/betText';
 import { useClubhouseContext } from '../context/ClubhouseContext';
 
 // The create-a-bet sheet lives in the shared bet kit; load it only when someone taps the dice.
@@ -241,7 +242,7 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
     if (!open) return null;
     const run = async (fn) => {
       setBetBusy(true); setError('');
-      try { await fn(ref.ref_id); } catch (err) { setError(err.message ?? 'That did not work. Try again.'); }
+      try { await fn(ref.ref_id); } catch (err) { setError(betError(err.message)); }
       finally { setBetBusy(false); }
     };
     return {
@@ -462,7 +463,7 @@ export default function ClubhouseChat({ circleId, members, activeCircle, feed = 
                   onClick={async () => {
                     setBetBusy(true); setError('');
                     try { await (b.kind === 'bet' ? joinBet(b.id) : acceptChallenge(b.id)); }
-                    catch (err) { setError(err.message ?? 'That did not work. Try again.'); }
+                    catch (err) { setError(betError(err.message)); }
                     finally { setBetBusy(false); }
                   }}
                   style={{ minHeight: 'var(--tap)', padding: '0 12px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 6, ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer' }}

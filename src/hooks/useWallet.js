@@ -11,11 +11,8 @@ export function useWallet(userId) {
     if (!userId) { setLoading(false); return; }
     if (quiet !== true) setLoading(true);
     const { data, error: err } = await supabase.rpc('get_my_wallet');
-    if (err) {
-      setError(err.message);
-    } else {
-      setWallet(data);
-    }
+    setError(err?.message ?? null);
+    if (!err) setWallet(data);
     setLoading(false);
   }, [userId]);
 

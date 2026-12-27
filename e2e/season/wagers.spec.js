@@ -211,7 +211,7 @@ test('Ben and Cleo disagree, and the owner decides who is paid', async () => {
 
 test('a settled bet can be played again with one tap, and the page keeps the score', async () => {
   const DUEL = 'TEST_Cleo is early';
-  await expect(ben.page.getByText(/^Won\d+ of \d+$/)).toBeVisible();
+  await expect(ben.page.getByText(/^Duels won\d+ of \d+$/)).toBeVisible();
   await act(ben, DUEL, 'Rematch');
   await expect(sheet(ben).getByRole('button', { name: /TEST_Cleo/, pressed: true })).toBeVisible();
   await expect(sheet(ben).getByRole('textbox', { name: /What are you betting on/ })).toHaveValue(DUEL);

@@ -15,9 +15,9 @@ export function useGroupBets(userId, circleId = null) {
     if (quiet !== true) setLoading(true);
     const ids = isList ? (circleKey ? circleKey.split(',') : []) : [circleKey || null];
     const results = await Promise.all(ids.map(id => supabase.rpc('get_clubhouse_bets', { p_circle_id: id })));
-    const failed = results.find(r => r.error);
-    if (failed && results.length === 1) setError(failed.error.message);
-    else setBets(results.flatMap(r => (Array.isArray(r.data) ? r.data : [])));
+    setError(results.find(r => r.error)?.error.message ?? null);
+    // A clubhouse that could not be read keeps what was there.
+    setBets(prev => results.flatMap((r, i) => (r.error ? prev.filter(b => b.circle_id === ids[i]) : r.data ?? [])));
     setLoading(false);
   }, [userId, circleKey, isList]);
 

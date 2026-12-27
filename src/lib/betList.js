@@ -1,0 +1,123 @@
+// Puts every bet in one of the four lists of the Bets screen: waiting on me, live, waiting for a
+// result, settled. An entry's actions say what they do by name (`does`); useBetActions carries it out.
+import { gwLabel, timeUntil, winnerTakes } from './betText';
+
+const day = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const settledAt = x => new Date(x.resolved_at ?? x.updated_at ?? x.created_at).getTime();
+const TAKE = { label: 'Take it', kind: 'gold' };
+const PASS = { label: 'Pass', kind: 'ghost' };
+const DISPUTED = { tone: 'disputed', label: 'Disputed' };
+
+/** `bets` comes from useAllBets, `totals` from useChallengeLiveTotals. */
+export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwnerOf }) {
+  const waiting = [];
+  const live = [];
+  const result = [];
+  const settled = [];
+
+  const other = c => (c.challenger_id === userId ? c.opponent_username : c.challenger_username) ?? 'Someone';
+  const duel = c => {
+    const sentence = c.bet_type === 'freeform' ? c.question : `Who scores more in ${gwLabel(c.matchday_id)}`;
+    return {
+      key: `c-${c.id}`, kind: 'challenge', item: c, circleId: c.circle_id, stake: c.stake_coins,
+      sentence, other: other(c), faces: [other(c), myName],
+      thread: { ref_kind: 'challenge', ref_id: c.id, question: sentence, stake_coins: c.stake_coins },
+    };
+  };
+  const group = b => ({
+    key: `b-${b.id}`, kind: 'bet', item: b, circleId: b.circle_id, stake: b.stake_coins,
+    sentence: b.question, other: null, faces: [clubName(b.circle_id) ?? 'Clubhouse'],
+    thread: { ref_kind: 'bet', ref_id: b.id, question: b.question, stake_coins: b.stake_coins },
+  });
+
+  for (const it of bets.incoming) {
+    const offer = { note: it.message && `“${it.message}”`, from: it.created_at, deadline: it.expires_at };
+    if (it.kind === 'challenge') {
+      waiting.push({ ...duel(it), ...offer, lead: `${other(it)} bet you`, actions: [{ ...TAKE, does: 'accept' }, { ...PASS, does: 'decline' }] });
+    } else if (it.kind === 'open_challenge') {
+      waiting.push({ ...duel(it), ...offer, kind: 'open_challenge', faces: [it.challenger_username ?? '?'],
+        lead: `${it.challenger_username ?? 'Someone'} opened it to anyone`, actions: [{ ...TAKE, does: 'claim' }] });
+    } else {
+      waiting.push({ ...group(it), lead: `${it.participant_count ?? 0} in · whole clubhouse`, from: it.created_at, deadline: it.ends_at,
+        actions: [{ label: 'Join', kind: 'gold', does: 'join' }, { ...PASS, does: 'passGroup' }] });
+    }
+  }
+
+  for (const it of bets.live) {
+    if (it.kind === 'bet') {
+      live.push({ ...group(it), sub: `${it.participant_count ?? 0} in${it.ends_at ? ` · ${timeUntil(it.ends_at)}` : ''}`,
+        actions: [
+          { label: 'Answer', kind: 'ghost', does: 'answer' },
+          ...(it.creator_id === userId ? [
+            { label: 'Share link', kind: 'ghost', does: 'share' },
+            { label: 'Close', kind: 'ghost', does: 'close' },
+            { label: 'Cancel', kind: 'danger', does: 'cancelGroup' },
+          ] : []),
+        ] });
+    } else if (it.status === 'disputed') {
+      result.push({ ...duel(it), sub: `vs ${other(it)}`, tag: DISPUTED });
+    } else if (it.bet_type === 'gw_total') {
+      live.push({ ...duel(it), sub: `vs ${other(it)} · ${gwLabel(it.matchday_id)}`, totals: totals.get(it.id) ?? null });
+    } else if (!it.proposed_by) {
+      live.push({ ...duel(it), sub: `vs ${other(it)}`, actions: [{ label: 'Declare result', kind: 'ghost', does: 'declare' }] });
+    } else if (it.proposed_by === userId) {
+      result.push({ ...duel(it), sub: `waiting for ${other(it)} to confirm` });
+    } else {
+      const said = it.proposed_winner_id == null ? 'a draw, stakes back'
+        : it.proposed_winner_id === userId ? 'you won' : `${it.proposed_winner_username ?? other(it)} won`;
+      waiting.push({ ...duel(it), lead: `${other(it)} says ${said}`, from: it.proposed_at, deadline: it.dispute_deadline,
+        actions: [{ label: 'Confirm', kind: 'gold', does: 'confirm' }, { label: 'Dispute', kind: 'danger', does: 'dispute' }] });
+    }
+  }
+
+  for (const it of bets.sent) {
+    result.push({ ...duel(it), sub: it.opponent_id ? `waiting for ${other(it)} to take it` : 'open to anyone',
+      actions: [{ label: 'Cancel', kind: 'ghost', does: 'cancel' }] });
+  }
+  for (const it of bets.awaitingOutcome) {
+    const mine = it.creator_id === userId;
+    const actions = it.declared_at
+      ? (mine ? [] : [{ label: 'Dispute', kind: 'danger', does: 'disputeGroup' }])
+      : (mine ? [{ label: 'Declare result', kind: 'gold', does: 'declareGroup' }] : []);
+    result.push({ ...group(it), actions,
+      sub: it.declared_at ? 'result declared · open to objections' : mine ? 'betting closed' : 'the creator declares the result' });
+  }
+  for (const it of bets.disputedBets) {
+    const decides = isOwnerOf(it.circle_id) && !it.is_participant; // nobody decides about their own coins
+    (decides ? waiting : result).push({ ...group(it), lead: 'Disputed — you decide', tag: decides ? null : DISPUTED,
+      sub: it.dispute_deadline ? `coins back if nobody decides · ${timeUntil(it.dispute_deadline)}` : 'disputed',
+      actions: decides ? [{ label: 'Decide', kind: 'purple', does: 'decideGroup' }] : [] });
+  }
+  for (const it of bets.ownerArbitration) {
+    waiting.push({ ...duel(it), faces: [it.challenger_username ?? '?', it.opponent_username ?? '?'],
+      lead: `${it.challenger_username} and ${it.opponent_username} disagree — you decide`,
+      actions: [{ label: 'Decide', kind: 'purple', does: 'decide' }] });
+  }
+
+  for (const it of [...bets.history].sort((a, b) => settledAt(b) - settledAt(a))) {
+    const again = { label: 'Rematch', kind: 'ghost', does: 'rematch' };
+    if (it.kind === 'bet') {
+      settled.push({ ...group(it), actions: [again], sub: day(settledAt(it)), tag: { tone: 'returned', label: it.status === 'cancelled' ? 'Returned' : 'Settled' } });
+      continue;
+    }
+    const won = it.winner_id === userId;
+    const lost = it.status === 'resolved' && !!it.winner_id && !won;
+    settled.push({ ...duel(it), actions: it.opponent_id ? [again] : [], sub: `vs ${other(it)} · ${day(settledAt(it))}`,
+      tag: won ? { tone: 'won', label: 'Won' } : lost ? { tone: 'lost', label: 'Lost' } : { tone: 'returned', label: it.status === 'declined' ? 'Passed' : 'Returned' },
+      amount: won ? winnerTakes(it.stake_coins) - it.stake_coins : lost ? -it.stake_coins : null,
+      totals: it.bet_type === 'gw_total' ? totals.get(it.id) ?? null : null });
+  }
+
+  return { waiting, live, result, settled };
+}
+
+/** How my duels went: coins won or lost, and how many of the decided ones I won. */
+export function duelRecord(history, userId) {
+  const decided = history.filter(c => c.kind === 'challenge' && c.status === 'resolved' && c.winner_id);
+  const won = decided.filter(c => c.winner_id === userId);
+  return {
+    played: decided.length,
+    won: won.length,
+    net: decided.reduce((sum, c) => sum + (c.winner_id === userId ? winnerTakes(c.stake_coins) - c.stake_coins : -c.stake_coins), 0),
+  };
+}

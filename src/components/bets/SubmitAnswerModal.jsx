@@ -1,6 +1,7 @@
 // Give or change your answer in a group bet.
 import { useState, useEffect } from 'react';
-import { HEAD, friendlyBetError } from './look';
+import { HEAD } from './look';
+import { betError } from '../../lib/betText';
 import { BetSheet, CheckDot, RadioDot, PickerRow } from './parts';
 
 // ── Submit answer drawer ───────────────────────────────────────────────────────
@@ -40,7 +41,7 @@ export function SubmitAnswerModal({ bet, onClose, onSubmit, fetchAnswers, userId
       await onSubmit(bet.id, { answerText: isMC ? null : answerText.trim(), optionIds: isMC ? optionIds : null });
       onClose();
     } catch (e) {
-      setError(friendlyBetError(e.message));
+      setError(betError(e.message));
       setSubmitting(false);
     }
   }

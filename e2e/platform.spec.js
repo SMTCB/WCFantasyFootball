@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
 import { mockClubhouse, CLUB } from './fixtures/clubhouseMock.js';
+import { mockBets, duel, group } from './fixtures/betsMock.js';
 
 const ROUTES = [
   '/', '/clubhouse', '/squad', '/league', '/live', '/scores', '/market', '/recap', '/bracket', '/bets', '/my-bets',
@@ -918,6 +919,260 @@ async function openRoom(page, on = '') {
   await page.goto(`/clubhouse/${circle.id}?tab=room${on}`);
   await waitForContent(page);
 }
+
+// ── 3c. The Bets screen (fixed answers) ───────────────────────────────────────
+test.describe('Bets — what is waiting, in play and settled', () => {
+  const ME = '00000000-0000-0000-0000-000000000000';
+  const open = async (page, opts, at = '') => {
+    const bets = await mockBets(page, opts);
+    await skipOnboarding(page);
+    await page.goto(`/bets${at}`);
+    await expect(page.getByRole('region', { name: 'New bet' })).toBeVisible({ timeout: 15000 });
+    return bets;
+  };
+  const part = (page, name) => page.getByRole('region', { name, exact: true });
+  const act = (page, where, name) => part(page, where).getByRole('button', { name, exact: true }).click();
+  const say = (page, text) => part(page, 'New bet').getByRole('textbox', { name: 'What the bet is' }).fill(text);
+  const toast = (page, text) => expect(page.getByRole('status').filter({ hasText: text })).toBeVisible();
+
+  test('every bet is in the group it belongs to', async ({ page }) => {
+    await open(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 bets are waiting on you.');
+    const waiting = part(page, 'Waiting on you');
+    await expect(waiting).toContainText(/Priya bet you.*Spurs lose on Saturday.*easy money/s);
+    await expect(waiting).toContainText(/Priya says Priya won.*It rains at the final/s);
+    await expect(waiting).toContainText(/3 in · whole clubhouse.*Who wins the derby/s);
+    await expect(part(page, 'Live now')).toContainText(/Tom is late on Sunday.*vs Tom.*How many goals/s);
+    const result = part(page, 'Waiting for a result');
+    await expect(result).toContainText(/Ramos starts.*Disputed/s);
+    await expect(result).toContainText(/Arsenal win the cup.*waiting for Priya to take it/s);
+    await expect(result).toContainText(/First red card.*betting closed/s);
+    await expect(part(page, 'Settled')).toContainText(/Priya scores more.*Won.*\+45.*Tom cooks.*Lost.*-50.*Who scores more.*Returned/s);
+    await expect(page.getByTestId('main-content')).toContainText(/In play\s*2.*On the table\s*120.*Duels, last 30 days\s*-5.*Duels won\s*1 of 2/s);
+  });
+
+  for (const [where, question, button, call, args, said] of [
+    ['Waiting on you', 'Spurs lose on Saturday', 'Take it', 'accept_p2p_challenge', { p_challenge_id: 'd1' }, 'Bet taken'],
+    ['Waiting on you', 'It rains at the final', 'Confirm', 'confirm_freeform_result', { p_challenge_id: 'd3' }, 'Confirmed'],
+    ['Waiting on you', 'It rains at the final', 'Dispute', 'dispute_freeform_result', { p_challenge_id: 'd3' }, 'Disputed'],
+    ['Waiting on you', 'Who wins the derby', 'Join', 'join_p2p_bet', { p_bet_id: 'g1' }, 'Joined'],
+    ['Waiting for a result', 'Arsenal win the cup', 'Cancel', 'cancel_p2p_challenge', { p_challenge_id: 'd4' }, 'coins returned'],
+    ['Live now', 'How many goals', 'Close', 'close_p2p_bet', { p_bet_id: 'g2' }, 'declare the result'],
+  ]) {
+    test(`"${button}" on "${question}" does just that`, async ({ page }) => {
+      const only = { duels: [], groups: {} };
+      const from = { d1: duel('d1', question, 'u2', ME), d3: duel('d3', question, 'u2', ME, { status: 'accepted', proposed_by: 'u2', proposed_winner_id: 'u2' }), d4: duel('d4', question, ME, 'u2') };
+      const id = Object.values(args)[0];
+      if (from[id]) only.duels = [from[id]];
+      else only.groups = { [CLUB]: [group(id, question, id === 'g1' ? { can_take: true } : { creator_id: ME, is_participant: true })] };
+      const { sent } = await open(page, only);
+      await expect(part(page, where)).toContainText(question);
+      await act(page, where, button);
+      await toast(page, said);
+      expect(sent(call)).toEqual([args]);
+    });
+  }
+
+  for (const [code, words] of [
+    ['INSUFFICIENT_BALANCE', /not enough coins/i],
+    ['DAILY_STAKE_LIMIT_EXCEEDED', /daily stake limit/i],
+    ['CHALLENGE_EXPIRED', /expired/i],
+  ]) {
+    test(`a bet that cannot be taken says why in words (${code})`, async ({ page }) => {
+      await open(page, { duels: [duel('d1', 'Spurs lose', 'u2', ME)], refuse: name => name === 'accept_p2p_challenge' && code });
+      await act(page, 'Waiting on you', 'Take it');
+      await toast(page, words);
+      await expect(page.getByText(code)).toHaveCount(0);
+    });
+  }
+
+  test('a new bet goes to the person I picked, or to everyone, and the text stays when it is refused', async ({ page }) => {
+    let no = 'DAILY_LIMIT_REACHED (limit=5)';
+    const { sent } = await open(page, { refuse: name => name === 'create_p2p_challenge' && no });
+    const form = part(page, 'New bet');
+    await form.getByRole('combobox', { name: 'Who you are betting' }).selectOption({ label: 'Tom' });
+    await act(page, 'New bet', 'Put it to Tom');
+    await expect(form.getByRole('alert')).toHaveText('Say what the bet is');
+    await say(page, 'Tom is late');
+    await form.getByRole('spinbutton', { name: 'Stake in coins' }).fill('5');
+    await act(page, 'New bet', 'Put it to Tom');
+    await expect(form.getByRole('alert')).toContainText('between 10 and 500');
+    await form.getByRole('spinbutton', { name: 'Stake in coins' }).fill('301');
+    await act(page, 'New bet', 'Put it to Tom');
+    await expect(form.getByRole('alert')).toHaveText('Not enough coins');
+    expect(sent('create_p2p_challenge')).toEqual([]);
+
+    await form.getByRole('spinbutton', { name: 'Stake in coins' }).fill('40');
+    await act(page, 'New bet', 'Put it to Tom');
+    await toast(page, /the most bets allowed today/);
+    await expect(form.getByRole('textbox', { name: 'What the bet is' })).toHaveValue('Tom is late');
+    no = false;
+    await act(page, 'New bet', 'Put it to Tom');
+    await toast(page, 'Bet sent.');
+    await expect(form.getByRole('textbox', { name: 'What the bet is' })).toHaveValue('');
+    await say(page, 'Anyone for tennis');
+    await act(page, 'New bet', 'Open it to anyone');
+    await toast(page, 'opened to the whole clubhouse');
+    expect(sent('create_p2p_challenge').slice(-2).map(a => [a.p_circle_id, a.p_opponent_id, a.p_stake_coins, a.p_question])).toEqual([[CLUB, 'u3', 40, 'Tom is late'], [CLUB, null, 40, 'Anyone for tennis']]);
+  });
+
+  test('with more Clubhouses I can look at one, and a new bet goes there', async ({ page }) => {
+    const { sent } = await open(page, { clubs: [['TEST_C2', 'TEST_Other']], groups: { [CLUB]: [group('g1', 'Who wins the derby', { can_take: true })], TEST_C2: [group('g9', 'Snow in May', { can_take: true, circle_id: 'TEST_C2' })] }, duels: [] });
+    const waiting = part(page, 'Waiting on you');
+    await expect(waiting).toContainText(/Who wins the derby|Snow in May/);
+    await expect(waiting).toContainText('Snow in May');
+    await page.getByRole('tab', { name: /^TEST_Other 1$/ }).click();
+    await expect(waiting).toContainText('Snow in May');
+    await expect(waiting).not.toContainText('Who wins the derby');
+    await say(page, 'It snows');
+    await act(page, 'New bet', 'Open it to anyone');
+    await expect.poll(() => sent('create_p2p_challenge').map(a => a.p_circle_id)).toEqual(['TEST_C2']);
+  });
+
+  for (const broken of ['get_my_challenges', 'get_open_challenges', 'get_clubhouse_bets']) {
+    test(`bets that cannot be read are not called "nothing" (${broken})`, async ({ page }) => {
+      let down = true;
+      await open(page, { duels: [], groups: {}, clubs: [['TEST_C2', 'TEST_Other']], refuse: (name, _, args) => down && name === broken && args?.p_circle_id !== 'TEST_C2' });
+      await expect(page.getByText(/could not load (all )?your bets/i)).toBeVisible();
+      await expect(page.getByText(/Nothing (is waiting on you|needs you right now)/)).toHaveCount(0);
+      down = false;
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(page.getByText('Nothing needs you right now.')).toBeVisible();
+      await expect(page.getByText(/could not load/i)).toHaveCount(0);
+    });
+  }
+
+  test('coins that cannot be read are not shown as zero, and the server decides if I have enough', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const { sent } = await open(page, { refuse: name => name === 'get_my_wallet' });
+    await expect(part(page, 'Your coins')).toContainText('—');
+    await expect(part(page, 'Your coins')).not.toContainText('0 free');
+    await say(page, 'Tom is late');
+    await act(page, 'New bet', 'Open it to anyone');
+    await expect.poll(() => sent('create_p2p_challenge').length).toBe(1);
+  });
+
+  test('when the people of a Clubhouse cannot be read I am told, and can try again', async ({ page }) => {
+    let down = false;
+    await open(page, { slow: [], refuse: name => down && name === 'circle_members', clubs: [['TEST_C2', 'TEST_Other']] });
+    down = true;
+    await part(page, 'New bet').getByRole('combobox', { name: 'Clubhouse' }).selectOption({ label: 'TEST_Other' });
+    await expect(part(page, 'New bet')).toContainText('Could not load who is in this Clubhouse');
+    await act(page, 'New bet', 'Who scores more this matchweek?');
+    await toast(page, /could not open the form/i);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    down = false;
+    await act(page, 'New bet', 'Try again');
+    await expect(part(page, 'New bet').getByRole('combobox', { name: 'Who you are betting' })).toContainText('Priya');
+  });
+
+  test('while my Clubhouses load, or when they cannot be read, I am not sent to find one', async ({ page }) => {
+    let down = true;
+    const { release } = await mockBets(page, { duels: [], slow: ['circle_members'], refuse: name => down && name === 'circle_members' });
+    await skipOnboarding(page);
+    await page.goto('/bets');
+    await expect(page.getByRole('heading', { name: 'Bets', level: 1 })).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(600);
+    await expect(page.getByText('Find a clubhouse')).toHaveCount(0);
+    release();
+    await expect(page.getByText('Could not load your Clubhouses')).toBeVisible();
+    await expect(page.getByText('Find a clubhouse')).toHaveCount(0);
+    down = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(part(page, 'New bet')).toBeVisible();
+  });
+
+  test('without a Clubhouse I am asked to find one', async ({ page }) => {
+    await mockBets(page, { duels: [], rows: { circle_members: [] } });
+    await skipOnboarding(page);
+    await page.goto('/bets');
+    await page.getByRole('button', { name: 'Find a clubhouse' }).click();
+    await expect(page).toHaveURL(/\/clubhouse/);
+  });
+
+  test('cancelling a group bet asks first', async ({ page }) => {
+    const { sent } = await open(page, { duels: [], groups: { [CLUB]: [group('g2', 'How many goals', { creator_id: ME, is_participant: true })] } });
+    await act(page, 'Live now', 'Cancel');
+    await page.getByRole('button', { name: 'Keep it' }).click();
+    expect(sent('cancel_p2p_bet')).toEqual([]);
+    await act(page, 'Live now', 'Cancel');
+    await page.getByRole('button', { name: 'Cancel bet' }).click();
+    await toast(page, 'coins returned');
+    expect(sent('cancel_p2p_bet')).toEqual([{ p_bet_id: 'g2' }]);
+  });
+
+  test('settled bets show the newest six, and the rest when I ask', async ({ page }) => {
+    const old = Array.from({ length: 8 }, (_, i) => duel(`h${i}`, `Old bet ${i}`, 'u2', ME, { status: 'resolved', winner_id: ME, resolved_at: `2026-12-1${i}T12:00:00Z` }));
+    await open(page, { duels: old, groups: {} });
+    await expect(part(page, 'Settled').getByRole('button', { name: /^Open the conversation/ })).toHaveText([7, 6, 5, 4, 3, 2].map(i => new RegExp(`Old bet ${i}`)));
+    await act(page, 'Settled', 'Show all 8');
+    await expect(part(page, 'Settled').getByRole('button', { name: /^Open the conversation/ })).toHaveCount(8);
+  });
+
+  test('a duel over a round shows the score of both teams', async ({ page }) => {
+    const round = { bet_type: 'gw_total', question: null, league_id: 'L1', matchday_id: '1593-r7' };
+    await open(page, {
+      groups: {}, duels: [duel('d1', null, 'u2', ME, { ...round, status: 'accepted' }), duel('d2', null, ME, 'u3', { ...round, matchday_id: '1593-r6', status: 'resolved', winner_id: ME, challenger_pts: 61, opponent_pts: 48 })],
+      answers: { get_live_league_table: [{ user_id: ME, matchday_points: 31 }, { user_id: 'u2', matchday_points: 28 }] },
+    });
+    await expect(part(page, 'Live now')).toContainText(/Who scores more in GW7.*You 31.*vs.*28 Priya.*live/s);
+    await expect(part(page, 'Settled')).toContainText(/Who scores more in GW6.*Won.*|You 61.*vs.*48 Tom.*final/s);
+    await expect(part(page, 'Settled')).toContainText(/You 61.*48 Tom.*final/s);
+  });
+
+  test('phone — tapping a bet opens its conversation over the whole screen', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await open(page);
+    await part(page, 'Live now').getByRole('button', { name: /Tom is late on Sunday/ }).click();
+    await expect(page.getByText(/50 from Tom · 50 from you · winner gets 95/)).toBeVisible();
+  });
+
+  test('desktop — the first open bet has its conversation next to the lists, until I pick another', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    const side = page.getByRole('complementary');
+    await expect(side).toContainText('Spurs lose on Saturday');
+    await part(page, 'Live now').getByRole('button', { name: /Tom is late on Sunday/ }).click();
+    await expect(side).toContainText('Tom is late on Sunday');
+    await expect(side.getByRole('button', { name: 'Declare result' })).toBeVisible();
+  });
+});
+
+test.describe('My bets — the group bets I am in, from every Clubhouse', () => {
+  const mine = (id, question, more) => group(id, question, { is_participant: true, circle_name: 'TEST_Club', ...more });
+  const open = async (page, answer, more) => {
+    await mockBets(page, { answers: { get_my_p2p_bets: answer }, ...more });
+    await skipOnboarding(page);
+    await page.goto('/my-bets');
+    await expect(page.getByRole('heading', { name: 'My bets' })).toBeVisible({ timeout: 15000 });
+  };
+
+  test('each is listed by where it stands, and opens in its Clubhouse', async ({ page }) => {
+    await open(page, [
+      mine('m1', 'Who wins the derby'),
+      mine('m2', 'First red card', { status: 'closed', creator_id: '00000000-0000-0000-0000-000000000000' }),
+      mine('m3', 'It snows', { status: 'disputed', circle_id: 'CLUB2', circle_name: 'TEST_Other' }),
+      mine('m4', 'Tom cooks', { status: 'resolved' }),
+    ]);
+    await expect(page.getByRole('button', { name: /Open.*Who wins the derby.*20 coins.*3 joined/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Awaiting.*First red card/ })).toBeVisible();
+    await expect(page.getByText('Tom cooks')).toHaveCount(0); // the past is folded away
+    await page.getByRole('button', { name: 'TEST_Other', exact: true }).last().click();
+    await expect(page.getByText('Who wins the derby')).toHaveCount(0);
+    await page.getByRole('button', { name: /DISPUTED.*It snows/ }).click();
+    await expect(page).toHaveURL(/\/bets\?circle=CLUB2/);
+  });
+
+  test('bets that cannot be read are not called none', async ({ page }) => {
+    let down = true;
+    await open(page, [mine('m1', 'Who wins the derby')], { refuse: name => down && name === 'get_my_p2p_bets' });
+    await expect(page.getByText('Could not load your bets')).toBeVisible();
+    await expect(page.getByText('No bets yet')).toHaveCount(0);
+    down = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('Who wins the derby')).toBeVisible();
+  });
+});
 
 test.describe('The Room — opens with the composer on the bottom edge', () => {
   test.beforeEach(async ({ page }) => {
