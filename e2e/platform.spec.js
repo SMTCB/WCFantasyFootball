@@ -622,9 +622,11 @@ test.describe('My team — substitutions and the list', () => {
     await page.getByRole('button', { name: 'LIST FOR TRADE', exact: true }).first().click();
     await expect.poll(() => sent(calls, 'POST player_availability_flags').map(a => a[0].player_id)).toEqual(['p1']);
     await expect(page.getByRole('button', { name: 'AUCTION' })).toHaveCount(0); // draft leagues only
+    await expect(page.getByText('OPEN FOR TRADE', { exact: true })).toHaveCount(1);
+    await expect(page.getByText(/could not be/i)).toHaveCount(0);
     down = true;
     await page.getByRole('button', { name: 'LIST FOR TRADE', exact: true }).last().click();
-    await expect(page.getByText(/could not be opened for trade/i)).toBeVisible();
+    await expect(page.getByText(/Wissa could not be opened for trade/i)).toBeVisible();
   });
 });
 

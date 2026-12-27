@@ -140,7 +140,9 @@ export async function mockMyTeam(page, opts = {}) {
         body = body.filter(row => !(k in row) || String(row[k]) === v.slice(3));
       }
     }
-    if (!isRpc && req.method() !== 'GET' && req.method() !== 'HEAD') body = [];
+    // The database answers a new row with that row, once it is in.
+    if (!isRpc && req.method() === 'POST') body = [req.postDataJSON()].flat().map((row, i) => ({ id: `NEW${i}`, ...row }));
+    else if (!isRpc && req.method() !== 'GET' && req.method() !== 'HEAD') body = [];
     if (single) body = Array.isArray(body) ? (body[0] ?? null) : body;
     if (single && body === null) {
       return route.fulfill({ status: 406, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST116', message: 'none' }) });
