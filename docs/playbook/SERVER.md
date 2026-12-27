@@ -29,6 +29,8 @@ Good to know:
 4. `npm run update:checksums` and commit. **The Security check is red until the live program and the code are the same.**
 5. Look in the logs that the first real run went well.
 
+One program that calls another has to pass its key itself, in an `Authorization` header: the newest library does not do that for the newer kind of key. A test only shows this when it runs the program through `runFeed` or `runFor` in `e2e/season/football.js`.
+
 Deploy before the merge when the new app needs it and the old app can live with it; otherwise right after.
 
 ## Changing live data by hand
