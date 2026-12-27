@@ -1604,6 +1604,207 @@ test.describe('League — list, joining and tabs', () => {
 });
 
 // ── 7. Live Screen ────────────────────────────────────────────────────────────
+test.describe('League admin — making a bet', () => {
+  const DEMO = '00000000-0000-0000-0000-000000000000';
+  const inHours = h => new Date(Date.now() + h * 36e5).toISOString();
+  const TYPES = ['match_result', 'clean_sheet', 'goals_ou', 'red_card_in_match', 'anytime_goalscorer', 'top_scorer', 'free_bet'].map(slug => ({ id: `T-${slug}`, slug }));
+  const match = (id, home_team, away_team, h) => ({ id, home_team, away_team, kickoff_at: inHours(h), matchday_id: 'M2', tournament_id: 'T1', status: 'scheduled' });
+  const MATCHES = [match('F8', 'Arsenal', 'Chelsea', 48), match('F9', 'Liverpool', 'Everton', 72)];
+  const open = async (page, rows, more) => {
+    await skipOnboarding(page);
+    await page.addInitScript(() => localStorage.setItem('forzakit_tour_commissioner_done', 'true'));
+    const calls = await mockMyTeam(page, { league: { created_by: DEMO }, rows: { bet_templates: TYPES, fixtures: MATCHES, bet_instances: [], matchday_deadlines: [{ deadline_at: inHours(47), matchday_id: 'M2', tournament_id: 'T1' }], ...rows }, ...more });
+    await page.goto(`/league/${MOCK_LEAGUE_ID}?tab=commissioner`);
+    await expect(button(page, /MATCH/).first()).toBeVisible();
+    return calls;
+  };
+  const button = (page, name) => page.getByRole('button', { name }).filter({ visible: true });
+  const seen = (page, text) => page.getByText(text).filter({ visible: true }).first();
+  const pick = async (page, group, type) => {
+    const named = button(page, type);
+    if (!await named.count()) await button(page, new RegExp(`^.{0,3}${group}`, 'i')).first().click();
+    await named.click();
+  };
+  const title = page => page.getByPlaceholder(/^Bet title/).filter({ visible: true });
+  const question = page => page.getByPlaceholder(/^Question shown/).filter({ visible: true });
+  const create = page => button(page, /^CREATE BET/i);
+  const made = calls => calls.filter(c => c.name === 'POST bet_instances').map(c => c.args);
+  const game = (page, home) => button(page, new RegExp(`${home}.*vs`));
+
+  test('a bet on a match goes in with its three answers, the match and the time it closes', async ({ page }) => {
+    const calls = await open(page);
+    await pick(page, 'MATCH', /Match Result/);
+    await expect(create(page)).toBeDisabled();
+    await expect(seen(page, /Select a match/)).toBeVisible();
+    await game(page, 'Arsenal').click();
+    await expect(title(page)).toHaveValue('Arsenal vs Chelsea');
+    await expect(question(page)).toHaveValue('Predict the result of this match. (Arsenal vs Chelsea)');
+    await page.locator('input[type="number"]').filter({ visible: true }).first().fill('8');
+    await create(page).click();
+    await expect(seen(page, /“Arsenal vs Chelsea”|"Arsenal vs Chelsea" created with 3 options/)).toBeVisible();
+    expect(made(calls)).toHaveLength(1);
+    expect(made(calls)[0]).toMatchObject({ league_id: MOCK_LEAGUE_ID, template_id: 'T-match_result', title: 'Arsenal vs Chelsea', reward_value: 8, reward_type: 'points', scope_type: 'match', scope_ref: 'F8' });
+    expect(made(calls)[0].options.map(o => o.label)).toEqual(['Arsenal Win', 'Draw', 'Chelsea Win']);
+    const closes = new Date(made(calls)[0].deadline_at) - Date.now();
+    expect(Math.abs(closes / 36e5 - 47)).toBeLessThan(0.1);
+  });
+
+  test('over or under names the number from the start, also without a match', async ({ page }) => {
+    const calls = await open(page);
+    await pick(page, 'STATS', /^.{0,3}Goals O\/U/);
+    await expect(question(page)).toHaveValue('Over or under 2.5 goals?');
+    await button(page, '3.5').click();
+    await expect(question(page)).toHaveValue('Over or under 3.5 goals?');
+    await create(page).click();
+    await expect.poll(() => made(calls).length).toBe(1);
+    expect(made(calls)[0]).toMatchObject({ prompt: 'Over or under 3.5 goals?', scope_ref: null });
+    expect(made(calls)[0].options.map(o => o.label)).toEqual(['Over 3.5', 'Under 3.5']);
+  });
+
+  test('letting go of the match takes it out of the question too', async ({ page }) => {
+    await open(page);
+    await pick(page, 'MATCH', /Red Card in the Match/);
+    await game(page, 'Arsenal').click();
+    await expect(question(page)).toHaveValue(/Arsenal vs Chelsea/);
+    await game(page, 'Arsenal').click();
+    await expect(question(page)).toHaveValue('Will there be a red card in this match?');
+    await expect(title(page)).toHaveValue('Red Card in the Match');
+  });
+
+  test('what I wrote myself stays when I pick a match', async ({ page }) => {
+    await open(page);
+    await pick(page, 'MATCH', /Match Result/);
+    await title(page).fill('TEST_Derby');
+    await question(page).fill('TEST_Who takes it?');
+    await game(page, 'Arsenal').click();
+    await expect(title(page)).toHaveValue('TEST_Derby');
+    await expect(question(page)).toHaveValue('TEST_Who takes it?');
+  });
+
+  test('scorers come from the two clubs, and those of another match do not stay behind', async ({ page }) => {
+    const calls = await open(page);
+    await pick(page, 'PLAYERS', /Anytime Goalscorer/);
+    await game(page, 'Arsenal').click();
+    await page.getByRole('button', { name: 'ALL', exact: true }).filter({ visible: true }).click();
+    await expect(button(page, /Palmer/)).toBeVisible();
+    await expect(button(page, /Isak/)).toHaveCount(0);
+    for (const name of [/Palmer/, /Saka/]) await button(page, name).click();
+    await expect(seen(page, /2 PLAYERS SELECTED/i)).toBeVisible();
+    await game(page, 'Liverpool').click();
+    await expect(seen(page, /0 PLAYERS SELECTED/i)).toBeVisible();
+    await expect(create(page)).toBeDisabled();
+    await page.getByPlaceholder('Search player or club…').filter({ visible: true }).fill('mykol');
+    await button(page, /Mykolenko/).click();
+    await page.getByPlaceholder('Search player or club…').filter({ visible: true }).fill('');
+    await button(page, /Isak/).click();
+    await create(page).click();
+    await expect.poll(() => made(calls).length).toBe(1);
+    expect(made(calls)[0].options.map(o => [o.key, o.label])).toEqual([['p7', 'Mykolenko'], ['p13', 'Isak']]);
+  });
+
+  test('a bet on the whole round takes its dates from the round, and closes before the first match', async ({ page }) => {
+    let down = 'matchday_deadlines';
+    const calls = await open(page, {}, { refuse: (method, table) => table === down });
+    await pick(page, 'PLAYERS', /Top Scorer/);
+    await expect(seen(page, /players could not be loaded/i)).toBeVisible();
+    down = null;
+    await button(page, 'Try again').first().click();
+    await page.getByRole('button', { name: 'ALL', exact: true }).filter({ visible: true }).click();
+    for (const name of [/Palmer/, /Isak/]) await button(page, name).click();
+    await expect(button(page, /Haaland/)).toHaveCount(0); // his club does not play
+    const closes = page.getByLabel('Picks close').filter({ visible: true });
+    const inTime = await closes.inputValue();
+    await closes.fill(await page.getByLabel('Last match').filter({ visible: true }).inputValue());
+    await expect(seen(page, /Picks must close before the first match/)).toBeVisible();
+    await expect(create(page)).toBeDisabled();
+    await closes.fill(inTime);
+    await create(page).click();
+    await expect.poll(() => made(calls).length).toBe(1);
+    expect(made(calls)[0]).toMatchObject({ template_id: 'T-top_scorer', scope_type: 'matchday', scope_ref: null, prompt: 'Who will score the most goals this matchday?' });
+  });
+
+  test('my own question needs two different answers', async ({ page }) => {
+    const calls = await open(page);
+    await pick(page, 'CUSTOM', /Free Bet/);
+    const option = n => page.getByPlaceholder(`Option ${n}…`).filter({ visible: true });
+    await expect(create(page)).toBeDisabled();
+    await option(1).fill('TEST_Yes');
+    await option(3).fill('test_yes ');
+    await expect(create(page)).toBeDisabled();
+    await option(3).fill('TEST_No');
+    await create(page).click();
+    await expect.poll(() => made(calls).length).toBe(1);
+    expect(made(calls)[0].options.map(o => o.label)).toEqual(['TEST_Yes', 'TEST_No']);
+  });
+
+  test('a reward below one cannot be given', async ({ page }) => {
+    const calls = await open(page);
+    await pick(page, 'CUSTOM', /Free Bet/);
+    for (const n of [1, 2]) await page.getByPlaceholder(`Option ${n}…`).filter({ visible: true }).fill(`TEST_${n}`);
+    const reward = page.locator('input[type="number"]').filter({ visible: true }).first();
+    for (const wrong of ['-5', '0', '']) {
+      await reward.fill(wrong);
+      await expect(create(page)).toBeDisabled();
+    }
+    await reward.fill('3');
+    await create(page).click();
+    await expect.poll(() => made(calls).length).toBe(1);
+    expect(made(calls)[0].reward_value).toBe(3);
+  });
+
+  test('the same bet cannot run twice, but one on another match can', async ({ page }) => {
+    const calls = await open(page, { bet_instances: [{ id: 'B1', league_id: MOCK_LEAGUE_ID, template_id: 'T-match_result', title: 'TEST_First', status: 'open', scope_ref: 'F8', options: [], deadline_at: inHours(40) }, { id: 'B2', league_id: MOCK_LEAGUE_ID, template_id: 'T-red_card_in_match', title: 'TEST_Red', status: 'open', scope_ref: 'F8', options: [], deadline_at: inHours(40) }] });
+    await pick(page, 'MATCH', /Match Result/);
+    await game(page, 'Arsenal').click();
+    await create(page).click();
+    await expect(seen(page, /already exists.*TEST_First/)).toBeVisible();
+    expect(made(calls)).toEqual([]);
+    await game(page, 'Liverpool').click();
+    await create(page).click();
+    await expect.poll(() => made(calls).length).toBe(1);
+    // One that belongs to no match is not the same as the one on Arsenal's match.
+    await pick(page, 'MATCH', /Red Card in the Match/);
+    await create(page).click();
+    await expect.poll(() => made(calls).length).toBe(2);
+  });
+
+  test('matches, players or bet types that cannot be read are said, and can be tried again', async ({ page }) => {
+    let down = 'fixtures';
+    const calls = await open(page, {}, { refuse: (method, table) => table === down });
+    await pick(page, 'MATCH', /Match Result/);
+    await expect(seen(page, /matches could not be loaded/i)).toBeVisible();
+    down = null;
+    await button(page, 'Try again').first().click();
+    await expect(game(page, 'Arsenal')).toBeVisible();
+
+    await button(page, /^Change/).click();
+    down = 'players';
+    await pick(page, 'PLAYERS', /Anytime Goalscorer/);
+    await expect(seen(page, /players could not be loaded/i)).toBeVisible();
+    down = null;
+    await button(page, 'Try again').first().click();
+    await expect(button(page, /Haaland/)).toBeVisible();
+
+    await button(page, /^Change/).click();
+    await pick(page, 'MATCH', /Match Result/);
+    await game(page, 'Arsenal').click();
+    down = 'bet_templates';
+    await create(page).click();
+    await expect(seen(page, /could not be created|Refused by the test/i)).toBeVisible();
+    expect(made(calls)).toEqual([]);
+  });
+
+  test('a bet the server refuses says so, and what I filled in stays', async ({ page }) => {
+    await open(page, {}, { refuse: (method, table) => method === 'POST' && table === 'bet_instances' });
+    await pick(page, 'MATCH', /Match Result/);
+    await game(page, 'Arsenal').click();
+    await create(page).click();
+    await expect(seen(page, /Refused by the test/)).toBeVisible();
+    await expect(title(page)).toHaveValue('Arsenal vs Chelsea');
+    await expect(create(page)).toBeEnabled();
+  });
+});
+
 test.describe('LiveScreen', () => {
   test.beforeEach(async ({ page }) => {
     await skipOnboarding(page);
