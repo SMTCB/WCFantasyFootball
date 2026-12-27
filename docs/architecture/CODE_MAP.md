@@ -15,7 +15,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | Screen | Address | Parts | Tests |
 |---|---|---|---|
 | [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
-| [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 5 | **none** |
+| [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 7 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
 | [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 205 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
 | [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 26 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
@@ -64,7 +64,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 - **Hooks:** `useAuth`
 - **Tables:** none
-- **Database functions:** `accept_bet_invite`, `get_bet_invite_preview`
+- **Database functions:** `accept_bet_invite`, `get_bet_invite_preview`, `join_p2p_bet`
 - **Edge Functions:** none
 
 ### DesignKitScreen
@@ -428,7 +428,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `get_wishlist_draft_status` | League, WishlistDraft |
 | `get_wishlist_next_draft` | League |
 | `join_league_by_code` | League |
-| `join_p2p_bet` | Bets, Clubhouse |
+| `join_p2p_bet` | BetInvite, Bets, Clubhouse |
 | `join_paddock_by_code` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `join_player_box_by_code` | TennisHome, PlayerBox, TennisLeaderboard, TennisAtpFinals |
 | `mark_all_notifications_read` | League |

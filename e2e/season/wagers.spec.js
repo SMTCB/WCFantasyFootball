@@ -4,7 +4,7 @@
 // This file runs last: it spends coins and bets of the day that other tests count.
 import { test, expect, devices } from '@playwright/test';
 import { coins, openBrowserFor, requireSettings, signIn } from '../live/people.js';
-import { aNewBettingDay, disputeTimeIsUp, signedIn, stored } from './football.js';
+import { aNewBettingDay, coinsOf, disputeTimeIsUp, signedIn, stored } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -241,6 +241,7 @@ test('from the People tab, the bet form opens with that person picked', async ()
   await expect(ana.page.getByLabel('Who you are betting').locator('option:checked')).toHaveText('TEST_Cleo');
 });
 
+let link;
 test('someone alone in a Clubhouse makes a bet and shares its link, and it opens for a visitor', async ({ browser }) => {
   const LONELY = 'TEST_Who comes first';
   const { client } = await signedIn('TEST_Ben');
@@ -254,11 +255,48 @@ test('someone alone in a Clubhouse makes a bet and shares its link, and it opens
 
   await ben.page.evaluate(() => { navigator.share = async what => { window.shared = what.url; }; });
   await act(ben, LONELY, 'Share link');
-  const link = await ben.page.evaluate(() => window.shared);
+  link = await ben.page.evaluate(() => window.shared);
   const visitor = await browser.newPage();
   await visitor.goto(link);
   await expect(visitor.getByText(LONELY)).toBeVisible();
   await visitor.close();
+});
+
+const answers = async (page, text) => {
+  await expect(page).toHaveURL(/\/bets$/);
+  await expect(page.getByRole('dialog').getByText('TEST_Who comes first')).toBeVisible();
+  await page.getByRole('dialog').getByRole('textbox').fill(text);
+  await page.getByRole('dialog').getByRole('button', { name: 'Submit Answer' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Answer in.' })).toBeVisible();
+};
+test('somebody new opens the link, makes an account and is in the bet, with nothing in between', async ({ browser }, info) => {
+  const dana = await openBrowserFor(browser, 'TEST_Dana', screen('Pixel 7', info));
+  const { page } = dana;
+  await page.goto(link);
+  await page.getByRole('button', { name: 'Create an account and take the bet' }).click();
+  await page.fill('#auth-signup-username', 'TEST_Dana');
+  await page.fill('#auth-signup-email', 'test_dana@clubhouse.test');
+  await page.fill('#auth-signup-password', process.env.TEST_PEOPLE_PASSWORD);
+  await page.fill('#auth-signup-confirm', process.env.TEST_PEOPLE_PASSWORD);
+  await page.locator('#auth-panel-signup button[type=submit]').click();
+  await answers(page, 'TEST_Me');
+  await expect(page.getByText('Skip intro')).toHaveCount(0);
+  expect(await coinsOf('TEST_Dana')).toMatchObject({ balance: 450 });
+  await page.goto('/clubhouse');
+  await expect(page.getByRole('heading', { name: 'TEST_Just Ben' }).first()).toBeVisible();
+  expect(dana.problems).toEqual([]);
+  await dana.context.close();
+});
+
+test('a friend with an account takes the bet with one tap, and opening the link again does no harm', async () => {
+  const had = (await coinsOf('TEST_Ana')).balance;
+  for (const text of ['TEST_Ana', 'TEST_Still Ana']) {
+    await ana.page.goto(link);
+    await ana.page.getByRole('button', { name: 'Take the bet' }).click();
+    await answers(ana.page, text);
+  }
+  expect((await coinsOf('TEST_Ana')).balance).toBe(had - 50);
+  ana.problems = ana.problems.filter(p => !p.endsWith('/rpc/join_p2p_bet')); // the second time she is in already
 });
 
 test('links to the older bets page still lead somewhere', async () => {
