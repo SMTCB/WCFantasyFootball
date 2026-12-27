@@ -7071,5 +7071,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - A player who retired hurt counted as still in, or even as champion; a tournament without squads could not be closed; the Safety Net used the wrong rounds for a draw with fewer than 128 players.
   - `sync-tennis-players` is gone: it did the same as the loading above, for one tournament only.
   - 13 deliberate breaks, all caught.
+- **A new bet's form opens after one hiccup of the server (2026-12-27):** it read the people of the Clubhouse once, and one failed answer left the page without a form. Now it reads a second time.
 
 Last Updated: 2026-12-27

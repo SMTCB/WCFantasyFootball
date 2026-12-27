@@ -3,7 +3,9 @@ import { supabase } from '../lib/supabase';
 
 /** The people of one Clubhouse. Throws when they cannot be read. */
 export async function readClubhousePeople(circleId) {
-  const { data, error } = await supabase.from('circle_members').select('user_id, role, joined_at, users(username)').eq('circle_id', circleId);
+  const read = () => supabase.from('circle_members').select('user_id, role, joined_at, users(username)').eq('circle_id', circleId);
+  let { data, error } = await read();
+  if (error) ({ data, error } = await read()); // one hiccup of the server must not keep a form shut
   if (error) throw error;
   return (data ?? []).map(m => ({ user_id: m.user_id, role: m.role, joined_at: m.joined_at, username: m.users?.username ?? '?' }));
 }

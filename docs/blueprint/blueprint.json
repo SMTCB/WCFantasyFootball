@@ -657,7 +657,7 @@
       "db": ["*p2p*", "*challenges", "*bet_invite*", "get_clubhouse_bets", "declare_*", "confirm_freeform_result", "dispute_*", "arbitrate_*", "settle_*", "auto_close_expired_bets", "auto_void_*", "finalize_declared_bets", "submit_bet_answer"],
       "tables": ["p2p_*"],
       "jobs": ["auto-close-expired-p2p-bets", "auto-void-*", "expire-p2p-challenges", "finalize-declared-p2p-bets", "resolve-p2p-challenges"],
-      "tests": ["wagers", "betList", "group-bets", "p2p-challenges", "p2p-challenge-lifecycle"],
+      "tests": ["clubhousePeople", "wagers", "betList", "group-bets", "p2p-challenges", "p2p-challenge-lifecycle"],
       "promises": [
         {"text": "I can offer a bet, a friend can take it, and the winner is paid.", "tests": ["season: a bet is offered", "p2p-challenges: confirm: non-proposer confirms"]},
         {"text": "A tie gives both people their coins back.", "tests": ["p2p-challenges: tie: both stakes", "p2p-challenge-lifecycle: 4.1 create"]},
@@ -670,6 +670,7 @@
         {"text": "Whoever gives the result sees who answered what.", "tests": ["wagers: for a typed answer"]},
         {"text": "The Clubhouse owner cannot decide a bet they are in themselves. If nobody decides, everyone gets their coins back.", "tests": ["wagers: Ana closes the bet", "wagers: Ben objects in a duel", "betList: a Clubhouse owner decides", "group-bets: a Clubhouse owner with coins", "p2p-challenges: arbitrate: OWNER_IN_BET"]},
         {"text": "Alone in a Clubhouse, I can make a bet and share its link. It opens for people without an account.", "tests": ["wagers: someone alone"]},
+        {"text": "The form for a new bet opens, also when the server does not answer the first time.", "tests": ["clubhousePeople: are read again"]},
         {"text": "I can play a settled bet again with one tap.", "tests": ["wagers: a settled bet"]},
         {"text": "On the People tab, I can offer a bet to a member with one tap.", "tests": ["wagers: from the People tab"]},
         {"text": "A bet nobody settles gives the coins back in the end.", "tests": ["group-bets: a bet with no result", "group-bets: an objection nobody"]},
