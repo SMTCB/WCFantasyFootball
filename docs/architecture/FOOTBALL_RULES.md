@@ -83,7 +83,7 @@ If a settled total is wrong, the old correction steps are in [the archived runbo
 
 ## Transfers
 
-Everything goes through the `process-transfer` function. The whole basket is saved or nothing is (`execute_transfers_atomic`).
+Everything goes through the `process-transfer` function. The whole basket is saved or nothing is (`execute_transfers_atomic`). It asks the database everything it can at the same time; a new check belongs in one of those groups, not in a question of its own.
 
 | Rule | Classic league | Draft league |
 |---|---|---|

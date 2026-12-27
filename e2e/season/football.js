@@ -111,9 +111,9 @@ export const readAs = async (name, table, leagueId) =>
 
 const testClubhouse = async () => (await must('clubhouse', db.from('leagues').select('circle_id').eq('name', 'TEST_League')))[0].circle_id;
 
-async function makeLeague(name, format, admin, others, h2h = false) {
+async function makeLeague(name, format, admin, others, h2h = false, tournament = TOURNAMENT) {
   const league = await must('league', admin.client.rpc('create_league', {
-    p_name: name, p_format: format, p_user_id: admin.id, p_tournament_id: TOURNAMENT, p_h2h_enabled: h2h, p_circle_id: await testClubhouse(),
+    p_name: name, p_format: format, p_user_id: admin.id, p_tournament_id: tournament, p_h2h_enabled: h2h, p_circle_id: await testClubhouse(),
   }));
   for (const other of others) await must('join', other.client.rpc('join_league_by_code', { p_code: league.join_code }));
   return (await must('league', db.from('leagues').select('id').eq('name', name)))[0];
@@ -315,6 +315,35 @@ export async function runFeed(name, tournament, answers = {}) {
   const answer = JSON.parse(stdout.trim().split('\n').at(-1));
   if (answer.status !== 200) throw new Error(`${name}: ${JSON.stringify(answer)}`);
   return answer;
+}
+
+/** A small competition of its own for the rules of the market: two rounds ahead, five clubs, cheap players, a classic and a draft league. */
+export async function makeMarket(id, owner, other) {
+  await makeFeedTournament(id, { sport_id: (await stored('sport', 'sports', 'slug', 'football')).id });
+  const match = (round, home, away) => ({ id: `${id}-${round}`, forza_match_id: `${id}-${round}`, home_team: `TEST_${home}`, away_team: `TEST_${away}`, home_team_forza_id: `${id}-${home}`, away_team_forza_id: `${id}-${away}`,
+    competition: id, tournament_id: id, matchday_id: `${id}-r${round}`, round_number: round, kickoff_at: inHours(24 * round), status: 'scheduled' });
+  await must('matches', db.from('fixtures').upsert([match(1, 'A', 'B'), match(2, 'C', 'D')]));
+  await must('deadlines', db.from('matchday_deadlines').upsert([1, 2].map(r => ({ matchday_id: `${id}-r${r}`, tournament_id: id, deadline_at: inHours(24 * r - 2) })), { onConflict: 'matchday_id' }));
+  const positions = { GK: 3, DEF: 7, MID: 7, FWD: 5 };
+  const players = Object.entries(positions).flatMap(([position, n]) => Array.from({ length: n }, (_, i) => `${position}${i + 1}`)).map((p, i) => {
+    const club = 'ABCDEFGH'[i % 8];
+    return { id: `${id}-${p}`, name: `TEST_${p}`, position: p.replace(/\d/, ''), club: `TEST_${club}`, forza_team_id: `${id}-${club}`, tournament_id: id, price: 5 };
+  });
+  await must('players', db.from('players').upsert([...players, { ...players[0], id: `${id}-NEW`, name: 'TEST_NEW', price: null }]));
+  const people = await Promise.all([owner, other].map(signedIn));
+  const [classic, draft] = [await makeLeague(id, 'classic', people[0], [people[1]], false, id), await makeLeague(`${id}_Draft`, 'noduplicate', people[0], [people[1]], false, id)];
+  return { classic: classic.id, draft: draft.id };
+}
+/** Changes what the feed, a timed job or the owner of the app would change. */
+export const change = (table, match, fields) => must(table, db.from(table).update(fields).match(match));
+export const add = (table, row, onConflict) => must(table, onConflict ? db.from(table).upsert(row, { onConflict }) : db.from(table).insert(row));
+export const hoursFromNow = inHours;
+
+/** Runs a server function for a person, and lets the database not answer some questions. */
+export async function runFor(name, fn, body, answers = {}) {
+  const { data: { session } } = await (await signedIn(name)).client.auth.getSession();
+  const { stdout } = await promisify(execFile)('node', ['--no-warnings', '--experimental-strip-types', fileURLToPath(new URL('run-function.mjs', import.meta.url)), fn, JSON.stringify(body), JSON.stringify(answers), session.access_token]);
+  return JSON.parse(stdout.trim().split('\n').at(-1));
 }
 
 /** After a draft, the next wishlist round is planned by a timed job. Trades are possible until it runs. */
