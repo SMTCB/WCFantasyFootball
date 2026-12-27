@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { teamCode } from '../../lib/fixtures';
 import NumberFlow from '../motion/NumberFlow';
+import { ordinal } from '../../lib/ordinal';
 
 const BODY = { fontFamily: 'var(--font-body)' };
 const MONO = { fontFamily: 'var(--font-mono)' };
@@ -17,12 +18,6 @@ const ON_DARK      = 'var(--bg)';
 const ON_DARK_MUTE = 'color-mix(in srgb, var(--bg) 68%, transparent)';
 const DARK_TILE    = 'color-mix(in srgb, var(--card) 7%, transparent)';
 const DARK_LINE    = 'color-mix(in srgb, var(--card) 16%, transparent)';
-
-function ordinal(n) {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
-}
 
 function plural(n, one, many = `${one}s`) { return `${n} ${n === 1 ? one : many}`; }
 

@@ -542,16 +542,22 @@
       "importance": "high",
       "what": "The group everything lives in: invites, members, owners and its competitions.",
       "ifBreaks": "New people cannot get in, so nothing else can be used.",
-      "code": ["screens/ClubhouseScreen", "components/clubhouse/*", "components/ClubhouseInviteModal", "components/CompetitionNav", "components/CompetitionRankBadge", "components/NewCompetitionFlow", "components/DangerZone", "components/competition/*", "components/shared/CompetitionArchivePanel", "components/shared/CompetitionSettingsModal", "context/ClubhouseContext", "context/ClubhouseProvider", "context/SportContext", "hooks/useClubhouse", "hooks/useCircleMembersAcross", "hooks/useCompetitionArchive", "hooks/useActiveCompetition", "hooks/useShowArchived"],
+      "code": ["screens/ClubhouseScreen", "components/clubhouse/*", "components/ClubhouseInviteModal", "components/CompetitionNav", "components/CompetitionRankBadge", "components/NewCompetitionFlow", "components/DangerZone", "components/competition/*", "components/shared/CompetitionArchivePanel", "components/shared/CompetitionSettingsModal", "context/ClubhouseContext", "context/ClubhouseProvider", "context/SportContext", "hooks/useClubhouse", "hooks/useBetRecords", "lib/clubhouseText", "lib/ordinal", "hooks/useCircleMembersAcross", "hooks/useCompetitionArchive", "hooks/useActiveCompetition", "hooks/useShowArchived"],
       "programs": [],
       "db": ["*circle*", "*clubhouse*", "*competition*", "get_owner_linkable_leagues", "trg_room_member_joined", "post_member_activity_message"],
       "tables": ["circles", "circle_members", "circle_leagues", "competition_admins"],
       "jobs": [],
-      "tests": ["admin", "ClubhouseLobby", "platform: shows Clubhouse heading", "platform: shows create or join", "platform: shows settings or community"],
+      "tests": ["admin", "ClubhouseLobby", "platform: shows Clubhouse heading", "platform: shows create or join", "platform: shows settings or community", "platform: each league card says", "platform: ${name} opens from its card", "platform: alone in a Clubhouse", "platform: a Clubhouse without leagues", "platform: while a Clubhouse is loading", "platform: when the leagues cannot be read", "platform: when my Clubhouses cannot be read", "platform: People shows the owner", "platform: removing someone asks", "platform: a member who is not the owner", "platform: an address with a tab", "platform: the owner changes the name", "platform: settings switch on and off", "platform: archiving a Clubhouse", "platform: the owner links a league", "platform: the owner names a league admin", "platform: settings are those of", "platform: an address of a Clubhouse I am not in", "platform: an invite link lets me in", "platform: a notice about ${what}", "platform: O Jornal goes back"],
       "promises": [
         {"text": "I can create a Clubhouse.", "tests": ["ClubhouseLobby: creates a Clubhouse"]},
         {"text": "A friend can join with an invite code.", "tests": ["ClubhouseLobby: upper-cases the invite code"]},
-        {"text": "An invite link opens the right Clubhouse after sign-in.", "tests": ["newcomer: a newcomer opens"]},
+        {"text": "An invite link opens the right Clubhouse after sign-in.", "tests": ["newcomer: a newcomer opens", "platform: an invite link lets me in"]},
+        {"text": "Each league shows where I stand, and opens from its card.", "tests": ["platform: each league card says", "platform: ${name} opens from its card"]},
+        {"text": "When a Clubhouse is loading or cannot be read it says so. It never looks empty by mistake.", "tests": ["platform: while a Clubhouse is loading", "platform: when the leagues cannot be read", "platform: when my Clubhouses cannot be read"]},
+        {"text": "Removing a member asks me first.", "tests": ["platform: removing someone asks"]},
+        {"text": "A change to the settings says if it is saved or refused.", "tests": ["platform: the owner changes the name", "platform: settings switch on and off", "platform: the owner links a league"]},
+        {"text": "The address of a Clubhouse I am not in takes me to one of mine, and says why.", "tests": ["platform: an address of a Clubhouse I am not in"]},
+        {"text": "A notice in the bell says what happened and takes me there.", "tests": ["platform: a notice about ${what}"]},
         {"text": "The owner can make someone admin of a competition, and take it back.", "tests": ["admin: circle owner can grant", "admin: circle owner can revoke"]},
         {"text": "Someone who is not the owner cannot.", "tests": ["admin: rejects a circle member who is not"]},
         {"text": "A removed member loses access.", "tests": ["access: someone removed"]}
@@ -559,7 +565,8 @@
       "rules": [
         {"text": "Every league, Paddock and Player's Box belongs to one Clubhouse.", "where": ["create_league", "create_paddock", "create_player_box"]},
         {"text": "Joining needs the invite code.", "where": ["join_circle_by_code"]},
-        {"text": "Only an owner can remove members. An owner cannot be removed.", "where": ["kick_circle_member"]}
+        {"text": "Only an owner can remove members. An owner cannot be removed.", "where": ["kick_circle_member"]},
+        {"text": "Someone removed from a Clubhouse stays in the leagues they play in.", "where": ["kick_circle_member"]}
       ],
       "affects": [
         {"to": "room", "why": "The Room belongs to the Clubhouse."},

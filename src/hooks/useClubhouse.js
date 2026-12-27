@@ -14,39 +14,44 @@ export function useClubhouse() {
   const [members, setMembers] = useState([]);
   const [metaStandings, setMetaStandings] = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const me = user?.id ?? null;
+  const [readFor, setReadFor] = useState(undefined); // whose Clubhouses myCircles holds; signing in reads them anew
+  const loading = readFor !== me;
+  const [circleStatus, setCircleStatus] = useState('loading'); // the active Clubhouse's leagues and people: loading, ready, failed
   const [error, setError] = useState(null);
   const [showNewCompFlow, setShowNewCompFlow] = useState(false);
 
   const openNewCompetitionFlow = useCallback(() => setShowNewCompFlow(true), []);
   const closeNewCompetitionFlow = useCallback(() => setShowNewCompFlow(false), []);
 
+  const activeIdRef = useRef(activeCircleId);
   const setActiveCircleId = useCallback((id) => {
+    activeIdRef.current = id;
     if (id) localStorage.setItem('activeCircleId', id);
     else localStorage.removeItem('activeCircleId');
     setActiveCircleIdState(id);
   }, []);
 
+  // Reads again quietly: what is on screen stays there until the answer is in.
   const fetchMyCircles = useCallback(async () => {
-    if (!user?.id) {
+    if (!me) {
       setMyCircles([]);
-      setLoading(false);
+      setReadFor(null);
       return;
     }
-    setLoading(true);
-    setError(null);
     try {
       const { data, error: err } = await supabase
         .from('circle_members')
         .select('role, circles(id, name, invite_code, is_public, p2p_betting_enabled, created_by, created_at, archived, archived_at)')
-        .eq('user_id', user.id);
+        .eq('user_id', me);
       if (err) throw err;
       const circles = (data ?? [])
         .map(row => ({ ...row.circles, role: row.role }))
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       setMyCircles(circles);
+      setError(null);
       if (circles.length > 0) {
-        const stillExists = circles.some(c => c.id === activeCircleId);
+        const stillExists = circles.some(c => c.id === activeIdRef.current);
         if (!stillExists) setActiveCircleId(circles[0].id);
       }
       // Don't clear activeCircleId when circles returns empty — the row may not
@@ -54,9 +59,9 @@ export function useClubhouse() {
     } catch (e) {
       setError(e.message);
     } finally {
-      setLoading(false);
+      setReadFor(me);
     }
-  }, [activeCircleId, setActiveCircleId, user?.id]);
+  }, [me, setActiveCircleId]);
 
   useEffect(() => { fetchMyCircles(); }, [fetchMyCircles]);
 
@@ -77,6 +82,7 @@ export function useClubhouse() {
       setMembers([]);
       setMetaStandings([]);
       setNotifications([]);
+      setCircleStatus('loading');
     }
     if (!circleId) return;
     const [compRes, feedRes, membersRes, notifRes, metaRes] = await Promise.all([
@@ -126,6 +132,8 @@ export function useClubhouse() {
     }
     if (!notifRes.error) setNotifications(notifRes.data ?? []);
     if (!metaRes.error) setMetaStandings(metaRes.data ?? []);
+    if (!compRes.error && !membersRes.error) setCircleStatus('ready');
+    else if (quiet !== true) setCircleStatus('failed');
   }, []);
 
   useEffect(() => { fetchCircleData(activeCircleId); }, [activeCircleId, fetchCircleData]);
@@ -153,8 +161,9 @@ export function useClubhouse() {
     };
     setMyCircles(prev => [optimistic, ...prev]);
     setActiveCircleId(data.circle_id);
+    fetchMyCircles(); // the real row, with its settings
     return data;
-  }, [setActiveCircleId]);
+  }, [fetchMyCircles, setActiveCircleId]);
 
   const joinCircleByCode = useCallback(async (code) => {
     const trimmed = code.trim().toUpperCase();
@@ -212,7 +221,7 @@ export function useClubhouse() {
     });
     if (err) throw err;
     if (data?.error) throw new Error(data.error);
-    await fetchCircleData(circleId);
+    await fetchCircleData(circleId, true);
     return data;
   }, [fetchCircleData]);
 
@@ -223,7 +232,7 @@ export function useClubhouse() {
     });
     if (err) throw err;
     if (data?.error) throw new Error(data.error);
-    await fetchCircleData(circleId);
+    await fetchCircleData(circleId, true);
     return data;
   }, [fetchCircleData]);
 
@@ -311,6 +320,7 @@ export function useClubhouse() {
     notifications,
     unreadCount,
     loading,
+    circleStatus,
     error,
     createCircle,
     joinCircleByCode,

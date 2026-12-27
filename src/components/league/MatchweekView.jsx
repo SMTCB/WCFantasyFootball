@@ -4,6 +4,7 @@ import { useLeagueMatchweek } from '../../hooks/useLeagueMatchweek';
 import { useRoomPulse } from '../../hooks/useRoomPulse';
 import { useIsMobile, useIsDesktop } from '../../hooks/useViewport';
 import { teamCode } from '../../lib/fixtures';
+import { ordinal } from '../../lib/ordinal';
 
 // The league's matchweek pieces, split across two tabs since S30 (MD-11):
 //   part="team":  your race, the latest Room line, your squad (passed in as children,
@@ -13,12 +14,6 @@ import { teamCode } from '../../lib/fixtures';
 
 const DISPLAY = "'Archivo Black', 'Archivo', sans-serif";
 const NUM = { fontVariantNumeric: 'tabular-nums' };
-
-function ordinal(n) {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
 
 function ago(iso) {
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
