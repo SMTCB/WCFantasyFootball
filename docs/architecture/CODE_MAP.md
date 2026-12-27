@@ -23,7 +23,6 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 37 | platform |
 | [RecapScreen](#recapscreen) | `/recap` | 16 | platform, platform-digest |
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
-| [AdminSeedScreen](#adminseedscreen) | `/admin` | 6 | **none** |
 | [SettingsScreen](#settingsscreen) | `/settings` | 10 | platform, settings-screen |
 | [WalletScreen](#walletscreen) | `/wallet` | 7 | platform, wallet-screen |
 | [BetsScreen](#betsscreen) | `/bets` | 46 | platform |
@@ -129,15 +128,6 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 - **Hooks:** none
 - **Tables:** `fixtures`
 - **Database functions:** none
-- **Edge Functions:** none
-
-### AdminSeedScreen
-
-[src/screens/AdminSeedScreen.jsx](../../src/screens/AdminSeedScreen.jsx)
-
-- **Hooks:** `useAuth`
-- **Tables:** `client_errors`, `draft_allocations`, `edge_function_errors`, `fixtures`, `league_members`, `leagues`, `match_events`, `matchday_deadlines`, `player_match_stats`, `players`, `scoring_rules`, `tournaments`
-- **Database functions:** `get_cron_status`, `get_wishlist_draft_status`
 - **Edge Functions:** none
 
 ### SettingsScreen
@@ -323,7 +313,6 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `bet_templates` | League |
 | `circle_leagues` | League |
 | `circle_members` | League, Bets, HomeDashboard |
-| `client_errors` | AdminSeed |
 | `club_cap_rules` | League |
 | `club_logos` | DesignKit, League, WishlistDraft |
 | `clubhouse_channels` | League, Bets, Clubhouse, HomeDashboard |
@@ -331,16 +320,15 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `clubhouse_reactions` | Clubhouse |
 | `cup_active_clubs` | League |
 | `daily_jokers` | League |
-| `draft_allocations` | League, Draft, DraftRecovery, AdminSeed |
+| `draft_allocations` | League, Draft, DraftRecovery |
 | `draft_submissions` | League, Draft |
-| `edge_function_errors` | AdminSeed |
 | `f1_bets_race` | PaddockLobby, F1Home, F1Report |
 | `f1_bets_year` | F1SeasonBets, F1Report |
 | `f1_races` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `f1_scores` | F1Home, F1Report |
 | `f1_year_results` | F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `fantasy_points` | League, Recap, HomeDashboard |
-| `fixtures` | League, WishlistDraft, Recap, Bracket, AdminSeed, Clubhouse, HomeDashboard |
+| `fixtures` | League, WishlistDraft, Recap, Bracket, Clubhouse, HomeDashboard |
 | `frontpage_comments` | Clubhouse |
 | `frontpage_editions` | Clubhouse |
 | `frontpage_reactions` | Clubhouse |
@@ -348,26 +336,24 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `h2h_records` | League |
 | `h2h_schedule` | League |
 | `league_config` | League, Draft, DraftRecovery |
-| `league_members` | League, Recap, AdminSeed, Clubhouse, HomeDashboard |
+| `league_members` | League, Recap, Clubhouse, HomeDashboard |
 | `league_notifications` | League |
-| `leagues` | League, Draft, DraftRecovery, WishlistDraft, AdminSeed, Bets, Clubhouse |
-| `match_events` | AdminSeed |
-| `matchday_deadlines` | League, Recap, AdminSeed, Bets, Clubhouse, HomeDashboard |
+| `leagues` | League, Draft, DraftRecovery, WishlistDraft, Bets, Clubhouse |
+| `matchday_deadlines` | League, Recap, Bets, Clubhouse, HomeDashboard |
 | `p2p_bet_participants` | Bets, Clubhouse |
 | `p2p_bet_targets` | Bets |
 | `player_availability_flags` | League |
-| `player_match_stats` | League, WishlistDraft, Recap, AdminSeed, HomeDashboard |
+| `player_match_stats` | League, WishlistDraft, Recap, HomeDashboard |
 | `player_status` | League, WishlistDraft |
-| `players` | League, WishlistDraft, Recap, AdminSeed, HomeDashboard |
+| `players` | League, WishlistDraft, Recap, HomeDashboard |
 | `product_events` | League, Settings |
-| `scoring_rules` | AdminSeed |
 | `squads` | League, WishlistDraft, Recap, Clubhouse, HomeDashboard |
 | `tennis_atp_finals_matches` | TennisAtpFinals |
 | `tennis_atp_finals_picks` | TennisAtpFinals |
 | `tennis_tournament_players` | TennisAdmin |
 | `tennis_tournament_scores` | TennisTournament |
 | `tennis_tournaments` | TennisAtpFinals |
-| `tournaments` | League, AdminSeed |
+| `tournaments` | League |
 | `trade_listings` | League |
 | `trade_proposals` | League |
 | `transfer_windows` | League |
@@ -418,7 +404,6 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `get_clubhouse_bets` | Bets, Clubhouse, HomeDashboard |
 | `get_clubhouse_competitions` | Bets, HomeDashboard |
 | `get_coin_economy_stats` | Wallet |
-| `get_cron_status` | AdminSeed |
 | `get_cup_available_players` | Draft, DraftRecovery |
 | `get_h2h_standings` | League |
 | `get_league_market_events` | League |
@@ -440,7 +425,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `get_tennis_tournament_list` | TennisHome, PlayerBox, TennisAdmin |
 | `get_transfer_window_status` | League |
 | `get_unread_notification_count` | League |
-| `get_wishlist_draft_status` | League, WishlistDraft, AdminSeed |
+| `get_wishlist_draft_status` | League, WishlistDraft |
 | `get_wishlist_next_draft` | League |
 | `join_league_by_code` | League |
 | `join_p2p_bet` | Bets, Clubhouse |

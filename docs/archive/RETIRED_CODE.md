@@ -50,6 +50,15 @@ Code that was taken out of the app because nothing used it. Git keeps every file
 | `src/lib/projections.js` | 109 |
 | `src/screens/LiveScreen.jsx` | 1327 |
 
+## 2026-12-27: the page at `/admin`
+
+`src/screens/AdminSeedScreen.jsx` (1,326 lines). No menu went there. Any league admin could open it, but the buttons for matches, results, scoring rules and deadlines changed nothing: the database refuses that from the app, on purpose. `/admin` now opens Home. The admin tabs of a league, Formula 1 and tennis are other pages and stay.
+
+**To bring it back:**
+
+1. `git checkout bf09a8f -- src/screens/AdminSeedScreen.jsx`
+2. In `src/App.jsx`, add `const AdminSeedScreen = lazy(() => import('./screens/AdminSeedScreen'));` and let the route `/admin` show `<ErrorBoundary screen="Admin"><AdminSeedScreen /></ErrorBoundary>` again.
+
 ---
 
 Last Updated: **2026-12-27**

@@ -979,9 +979,9 @@
       "name": "Platform admin",
       "group": "Behind the scenes",
       "importance": "low",
-      "what": "Your own tools to add tournaments and run programs by hand.",
-      "ifBreaks": "You cannot fix or start things yourself. Users do not notice.",
-      "code": ["screens/AdminSeedScreen", "screens/DesignKitScreen", "screens/devkit/*"],
+      "what": "Rules that keep shared data safe, and the page with all design parts.",
+      "ifBreaks": "Somebody could change matches or points for everybody.",
+      "code": ["screens/DesignKitScreen", "screens/devkit/*"],
       "programs": [],
       "db": ["get_cron_status"],
       "tables": ["sports"],
@@ -990,10 +990,10 @@
         {"text": "Players, matches, results, points, coins and trophies cannot be changed from the app, not even by a league admin.", "tests": ["shared-data: ${table} cannot be changed"]}
       ],
       "rules": [
-        {"text": "The admin page opens for any league admin and shows only their own leagues. What it offers for shared match data does not work from there (ADMIN-PAGE-1).", "where": ["screens/AdminSeedScreen"]}
+        {"text": "There is no page for the owner of the app: tournaments, results and points are handled on the server. The old page at /admin opens Home.", "where": ["App"]}
       ],
       "affects": [
-        {"to": "feeds", "why": "New tournaments are added here."}
+        {"to": "feeds", "why": "It guards the matches and results they bring in."}
       ],
       "docs": [],
       "tests": ["shared-data"]

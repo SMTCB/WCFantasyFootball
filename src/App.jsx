@@ -31,7 +31,6 @@ const BetInviteScreen       = lazy(() => import('./screens/BetInviteScreen'));
 const TrophyCabinetScreen   = lazy(() => import('./screens/TrophyCabinetScreen'));
 const AuthScreen            = lazy(() => import('./screens/AuthScreen'));
 const LeagueScreen          = lazy(() => import('./screens/LeagueScreen'));
-const AdminSeedScreen       = lazy(() => import('./screens/AdminSeedScreen'));
 const RecapScreen           = lazy(() => import('./screens/RecapScreen'));
 const BracketScreen         = lazy(() => import('./screens/BracketScreen'));
 const DraftScreen           = lazy(() => import('./screens/DraftScreen'));
@@ -192,7 +191,7 @@ function AppRoutes() {
                   <Route path="/recap"            element={<ErrorBoundary screen="Recap"><RecapScreen /></ErrorBoundary>} />
                   <Route path="/predictions"      element={<ErrorBoundary screen="Bracket"><BracketScreen /></ErrorBoundary>} />
                   <Route path="/bracket"          element={<Navigate to="/predictions" replace />} />
-                  <Route path="/admin"            element={<ErrorBoundary screen="Admin"><AdminSeedScreen /></ErrorBoundary>} />
+                  <Route path="/admin"            element={<Navigate to="/home" replace />} />
                   <Route path="/settings"                   element={<ErrorBoundary screen="Settings"><SettingsScreen /></ErrorBoundary>} />
                   <Route path="/wallet"                     element={<ErrorBoundary screen="Wallet"><WalletScreen /></ErrorBoundary>} />
                   <Route path="/bets"                      element={<ErrorBoundary screen="Bets"><BetsScreen /></ErrorBoundary>} />
