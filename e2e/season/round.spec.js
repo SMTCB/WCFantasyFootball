@@ -285,26 +285,36 @@ test('a goal by the captain shows up on both screens when they look again', asyn
   await expectTable(ana, [['TEST_Ben', 13, 13], ['You', 2, 2]]);
 });
 
-test('the Live screen shows the match, who scored for me and why, and keeps up by itself', async () => {
+test('Home shows the match being played and my players, keeps up by itself, and the player card says what the points are for', async () => {
+  const home = ben.page;
   await setMatch('EF', { home_score: 0, away_score: 1 });
-  await ben.page.clock.install();
-  await ben.page.goto('/live');
-  // The page holds a phone and a computer version; only one of them is on screen.
-  const shows = text => expect(ben.page.getByTestId('main-content').getByText(text, { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await shows('0–1');
-  await shows("45'");
-  await shows('+13');
-  // The other tests put him in more leagues; the screen opens on one of them.
-  await ben.page.getByRole('button', { name: /TEST_League/ }).filter({ visible: true }).click();
-  await ben.page.getByText(/^POINTS · /).filter({ visible: true }).click();
-  await shows('1G');
+  await home.clock.install();
+  await home.goto('/home');
+  const scores = home.getByRole('region', { name: 'Live scores' });
+  await expect(scores).toContainText('0–1');
+  await expect(scores).toContainText('45′');
+  // The other tests put him in more leagues; Home opens on one of them.
+  const league = home.getByRole('tab', { name: /TEST_League/ });
+  if (await league.count()) await league.first().click();
+  const captain = home.getByText('Seed EPL Player 19', { exact: true }).locator('xpath=../following-sibling::*[1]');
+  await expect(captain).toContainText('10');
 
   await setMatch('EF', { away_score: 2, minute: 60 });
   await report('EF', n => ({ 10: { minutes_played: 45, saves: 2 }, 82: { minutes_played: 45, yellow_cards: 1 }, 19: { minutes_played: 45, goals: 2 }, 11: { minutes_played: 45 }, 91: { minutes_played: 45 } })[n]);
-  await ben.page.clock.runFor(61_000); // it looks again every minute
-  await shows('0–2');
-  await shows('+20'); // 4 x 2 for the goal, -1 for the card
-  await shows('2G');
+  await home.clock.runFor(61_000); // it looks again every minute
+  await expect(scores).toContainText('0–2');
+  await expect(scores).toContainText('60′');
+  await expect(captain).toContainText('18');
+
+  await open(ben, 'My team');
+  await expect(pointsThisWeek(ben)).toHaveText('20'); // 4 x 2 for the goal, -1 for the card
+  await onThePitch(ben, 19).click();
+  await home.getByRole('button', { name: 'View full stats dashboard' }).click();
+  // On a phone the reasons are a tab of the card.
+  await home.getByText(/breakdown/i).filter({ visible: true }).first().click();
+  const why = label => home.getByText(label, { exact: true }).filter({ visible: true }).locator('xpath=following-sibling::*[1]');
+  await expect(why('GOALS').last()).toContainText('8');
+  await expect(why('APPEARANCE')).toContainText('1');
 });
 
 test('while matches are on, Ben cannot rewrite his line-up or his transfers around the app', async () => {

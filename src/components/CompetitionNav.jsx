@@ -315,7 +315,7 @@ export function CompetitionNav({
   const activeComp = allComps.find(c => active && c.id === active.id && c.sport === active.sport);
 
   // ── Row 2: sport screen tabs ────────────────────────────────────────────
-  const isFoot   = ['/live', '/squad', '/league', '/market', '/recap'].some(
+  const isFoot   = ['/squad', '/league', '/market', '/recap'].some(
     p => pathname === p || pathname.startsWith(p + '/')
   );
   const isF1     = pathname.startsWith('/f1');

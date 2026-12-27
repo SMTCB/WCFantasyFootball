@@ -19,9 +19,6 @@ export const POS_TONE = {
   FWD: 'var(--pos-fwd)',
 };
 
-// Y-axis percentages for the formation pitch display (LiveScreen)
-export const POS_PITCH_Y = { FWD: 14, MID: 38, DEF: 64, GK: 88 };
-
 // Per-position config for market/transfer badge rows (label, badge colour, bg tint)
 export const POS_CONFIG = {
   GK:  { label: 'GK',  color: 'var(--gold-text)',   bg: 'rgba(240,180,0,0.14)'  },
