@@ -4,6 +4,7 @@ import { openScreen } from './screen.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
 import { openReport } from './fixtures/reportMock.js';
+import { openStats } from './fixtures/statsMock.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
 import { mockClubhouse, CLUB } from './fixtures/clubhouseMock.js';
 import { mockBets, duel, group } from './fixtures/betsMock.js';
@@ -733,6 +734,90 @@ test.describe('Round report — who scored what', () => {
   test('a round without points yet says so', async ({ page }) => {
     await openReport(page, { rows: { fantasy_points: [], bet_submissions: [] } });
     await expect(page.getByText(/scores pending|no points yet/i)).toBeVisible();
+  });
+});
+
+test.describe('League statistics', () => {
+  test.beforeEach(({ page }) => skipOnboarding(page));
+  const part = (page, title) => page.locator('section').filter({ has: page.getByText(title, { exact: false }) }).last();
+  const names = el => el.evaluate(e => (e.innerText.match(/Demo Manager|Priya/gi) ?? []).map(n => n.toLowerCase()).filter((n, i, all) => n !== all[i - 1]).join(' '));
+
+  test('the totals count everybody, also in a big league', async ({ page }) => {
+    await openStats(page);
+    for (const [what, value] of [['Total', '208'], ['Avg|Average', '17'], ['Leader', '62']]) {
+      await expect(page.locator('div').filter({ hasText: new RegExp(`^(${what})${value}$`, 'i') }).last()).toBeVisible();
+    }
+  });
+
+  test('the season so far: the lines, the points by position, bets and transfer costs', async ({ page }) => {
+    await openStats(page);
+    const lines = part(page, /score progression/i);
+    await expect(lines).toContainText(/Priya\s*56/i);
+    await expect(lines).toContainText(/Demo Manager\s*52/i);
+    const totals = part(page, /points by position/i);
+    await expect(totals).toContainText('62');
+    await expect(totals).toContainText('Guest 8'); // the eleventh
+    await expect(totals.locator('[title^="Bets and trades: 10 "]').first()).toBeAttached();
+    await expect(totals.locator('[title^="FWD: 3"]').first()).toBeAttached(); // 6 and 24, of which a little is the round being played
+    await expect(totals).toContainText(/includes −4 for extra/i);
+  });
+
+  test('the best round of each manager, the best first', async ({ page }) => {
+    await openStats(page);
+    const best = part(page, /best single/i);
+    await expect(best).toContainText('33');
+    await expect(best).toContainText('26');
+    expect(await names(best)).toBe('priya demo manager');
+  });
+
+  test('how often the captain was the best choice, and why', async ({ page }) => {
+    await openStats(page);
+    const captains = part(page, /captaincy/i);
+    await expect(captains.getByText('1/2')).toHaveCount(2);
+    const mine = captains.getByRole('button', { name: '1' }).filter({ visible: true });
+    const first = (await names(captains)).startsWith('demo') ? mine.first() : mine.last();
+    await first.click();
+    await expect(captains).toContainText(/Striker scored 3 pts.*6 pts/);
+  });
+
+  test('points left on the bench, in total and by round', async ({ page }) => {
+    await openStats(page);
+    const bench = part(page, /missed pts|left on the bench/i);
+    await expect(bench).toContainText(/Priya\s*9/);
+    await expect(bench).toContainText(/Demo Manager\s*13/);
+    expect(await names(bench)).toBe('priya demo manager');
+    await bench.getByRole('button', { name: /^(Round )?1$/ }).click();
+    await expect(bench).toContainText(/Demo Manager\s*10/);
+  });
+
+  test('value for money, with the price of this tournament', async ({ page }) => {
+    await openStats(page);
+    await expect(part(page, /pts per £M|points per £M/i)).toBeVisible();
+    await expect(page.getByText('1.94')).toBeVisible(); // 62 points from 32 million
+    const players = part(page, /value picks|worst player|best value/i);
+    await expect(players).toContainText(/Mid Two[\s\S]*2\.17[\s\S]*Striker[\s\S]*17\s*10\.0\s*1\.70/);
+    await page.getByRole('button', { name: /worst/i }).click();
+    await expect(page.locator('section').filter({ hasText: /worst/i }).last()).toContainText(/Keeper One[\s\S]*0\.60[\s\S]*Striker/);
+  });
+
+  for (const [what, table] of [['the managers', 'league_members'], ['the points', 'fantasy_points'], ['the players', 'player_match_stats']]) {
+    test(`when ${what} cannot be read I am told, not shown empty statistics`, async ({ page }) => {
+      let down = false;
+      await openStats(page, { refuse: (method, name, url) => down && name === table && (name !== 'league_members' || url.searchParams.has('order')) });
+      await expect(page.getByText('1.94')).toBeVisible();
+      down = true;
+      await page.reload();
+      await expect(page.getByText(/could not load/i).first()).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText(/available after|no match data/i)).toHaveCount(0);
+      down = false;
+      await page.getByRole('button', { name: 'Try again' }).first().click();
+      await expect(page.getByText('1.94')).toBeVisible();
+    });
+  }
+
+  test('before the first round it says when there is something to see', async ({ page }) => {
+    await openStats(page, { played: false });
+    await expect(page.getByText(/first (completed|scored) (matchday|round)|first round/i).first()).toBeVisible();
   });
 });
 

@@ -7058,5 +7058,12 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   Player names no longer shrink to nothing on a phone when somebody has many marks. 13 deliberate breaks, all caught. New: `useLoaded`, for anything that loads something for one key and must not show a late answer.
 - **Test runs no longer fail on a 502 (2026-12-27):** now and then a write in a local or GitHub run was answered with a 502. The database's API closes a connection after 30 to 60 idle seconds (measured), while the gateway kept using it for 60. `scripts/e2e-local.mjs` now sets the gateway to 20.
 - **A deleted message came back in the Room (2026-12-27):** found by the live battery. Somebody who deleted a message right after sending it saw it again until the next reload: the live connection tells about a new message a moment later, and that put it back. The Room now remembers what was deleted.
+- **The league statistics in small files (2026-12-27):** `StatsView` went from 796 lines to 53 and `useLeagueStats` from 522 to 37; the rules are in `lib/leagueStats`, the panels in `components/league/stats`. There was no test of what the page shows. Found and fixed:
+  - the total and the bars counted only the first ten managers, while two live leagues have more;
+  - a player who is in two tournaments could get the price of the other one, which changed "value for money" (242 players have two prices);
+  - when something could not be loaded, the page looked as if no round had been played;
+  - two matches in one round were rounded one by one, not together as in the points; a round below zero was left out of the line.
+
+  12 deliberate breaks, all caught.
 
 Last Updated: 2026-12-27
