@@ -396,6 +396,11 @@ jobs:
           node-version: 24
           cache: npm
 
+      # Linux gives ports from 32768 up to outgoing connections, so one of the database's own could
+      # be taken at the moment it starts ("address already in use").
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Install dependencies
         run: npm ci
 
