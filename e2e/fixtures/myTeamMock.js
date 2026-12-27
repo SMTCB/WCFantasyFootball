@@ -135,6 +135,7 @@ export async function mockMyTeam(page, opts = {}) {
           body = body.filter(row => !(k in row) || list.includes(String(row[k])));
           continue;
         }
+        if (v === 'is.null') body = body.filter(row => !(k in row) || row[k] == null);
         if (!v.startsWith('eq.')) continue;
         body = body.filter(row => !(k in row) || String(row[k]) === v.slice(3));
       }

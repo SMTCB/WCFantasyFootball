@@ -7011,6 +7011,15 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - "Browse market" from a player on the pitch kept an old search, so it could show nobody.
   - "No players found for this position" also when it was the search or a filter. It now says that, with a button that shows everyone.
   - A grey BUY button always said "Add to basket"; it now gives the reason.
+- **The bet form of the league admin in small files, and eight bugs (2026-12-27):** `BetCreatorPanel` went from 979 lines to 140. What can be bet on and what is still missing is in `lib/leagueBets`, matches and players come from `useBetChoices`, and the parts are under `components/league/admin`. The unused second way to create a bet in `useCommissioner` is gone. 11 browser tests and 9 small ones came first. Fixed on the way:
+  - "Goals over or under" asked "Over or under {line} goals?" until the number was changed.
+  - Letting go of a match left its name in the title and the question.
+  - Players picked for one match stayed in the bet after choosing another match.
+  - A reward of 0 or less was accepted, or silently became 5. The same answer could be written twice.
+  - Matches or players that could not be read looked like "none available".
+  - When the kinds of bet could not be read, the bet was saved without its kind.
+  - A bet without a match was refused as "already exists" when the same kind ran on a match.
+  - Your own question started without a closing time.
 - **The Clubhouse in small files, and eleven bugs (2026-12-27):** `ClubhouseScreen` went from 1,031 lines to 230. The header, the Leagues tab, People and the settings each have a file under `components/clubhouse`; the texts are in `clubhouseText`, the bet records in `useBetRecords`, and "1st, 2nd, 3rd" is written once in `lib/ordinal` instead of five times. 26 tests came first. Fixed on the way:
   - Opening the address of a Clubhouse you are not in, such as an old link after being removed, loaded everything again without end: 144 rounds in five seconds. It now takes you to one of yours and says why. The live logs of the last seven days show nobody hit it.
   - One tap on "KICK" removed a member, without a question, and a refusal was silent. It now asks, and says when it did not work.

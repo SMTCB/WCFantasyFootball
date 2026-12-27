@@ -417,12 +417,12 @@
       "importance": "medium",
       "what": "Questions the league admin asks. A right answer pays points or budget, not coins.",
       "ifBreaks": "Points are given to the wrong people, which moves the table.",
-      "code": ["components/league/BetCreatorPanel", "components/BetsSection", "components/BetWidget", "components/league/BettingLeaderboardView", "hooks/useBets", "hooks/useBetSubmit", "hooks/useBettingLeaderboard", "lib/betRewards", "lib/roundBets"],
+      "code": ["components/league/BetCreatorPanel", "components/league/admin/BetForm", "components/league/admin/BetPlayerPicker", "hooks/useBetChoices", "lib/leagueBets", "components/BetsSection", "components/BetWidget", "components/league/BettingLeaderboardView", "hooks/useBets", "hooks/useBetSubmit", "hooks/useBettingLeaderboard", "lib/betRewards", "lib/roundBets"],
       "programs": ["resolve-bets"],
       "db": ["submit_bet", "resolve_bet", "void_bet", "bet_pick_counts", "notify_league_on_bet_creation"],
       "tables": ["bet_instances", "bet_submissions", "bet_templates"],
       "jobs": ["auto-close-bets", "resolve-finished-bets"],
-      "tests": ["bet", "bet-rewards", "bet-lifecycle", "void-bet", "picks: while a league bet", "picks: when the bet has closed", "picks-close: answers to an open bet", "picks-close: the league can read all answers"],
+      "tests": ["bet", "bet-rewards", "bet-lifecycle", "void-bet", "picks: while a league bet", "picks: when the bet has closed", "picks-close: answers to an open bet", "picks-close: the league can read all answers", "platform: a bet on a match goes in with its three answers, the match and the time it closes", "platform: over or under names the number from the start, also without a match", "platform: letting go of the match takes it out of the question too", "platform: what I wrote myself stays when I pick a match", "platform: scorers come from the two clubs, and those of another match do not stay behind", "platform: a bet on the whole round takes its dates from the round, and closes before the first match", "platform: my own question needs two different answers", "platform: a reward below one cannot be given", "platform: the same bet cannot run twice, but one on another match can", "platform: matches, players or bet types that cannot be read are said, and can be tried again", "platform: a bet the server refuses says so, and what I filled in stays", "leagueBets"],
       "promises": [
         {"text": "Only the league admin can create a bet.", "tests": ["bet-lifecycle: 1.1 non-commissioner"]},
         {"text": "A right answer gets the points promised.", "tests": ["bet-lifecycle: 1.2 commissioner creates", "bet: updates league_members.total_points"]},
@@ -433,13 +433,18 @@
         {"text": "Match-result bets are settled by themselves when the match ends.", "tests": ["picks: a bet on a match settles by itself"]},
         {"text": "Cancelling a bet leaves everyone's points right.", "tests": ["void-bet: takes the points of a settled bet back at once", "void-bet: a cancelled bet cannot be settled any more"]},
         {"text": "A bet on a match closes before that match starts.", "tests": ["round: a bet on a match cannot"]},
-        {"text": "A bet on a whole round closes before its first match.", "tests": ["round: a bet on the whole round closes before its first match"]}
+        {"text": "A bet on a whole round closes before its first match.", "tests": ["round: a bet on the whole round closes before its first match", "platform: a bet on the whole round takes"]},
+        {"text": "The title and the question write themselves from the kind of bet and the match. What the admin types stays.", "tests": ["platform: over or under names the number", "platform: letting go of the match", "platform: what I wrote myself"]},
+        {"text": "Only players of the clubs that play can be answers, and those of another match do not stay behind.", "tests": ["platform: scorers come from the two clubs"]},
+        {"text": "The same bet cannot run twice in a league, but the same bet on another match can.", "tests": ["platform: the same bet cannot run twice"]},
+        {"text": "When matches, players or kinds of bet cannot be read, the admin is told and can try again. Nothing half is saved.", "tests": ["platform: matches, players or bet types that cannot be read"]}
       ],
       "rules": [
         {"text": "A bet pays either league points or transfer budget. Budget never counts as points.", "where": ["aggregate_league_member_points", "resolve_bet"]},
         {"text": "One answer per person. The last one before the deadline counts.", "where": ["submit_bet"]},
         {"text": "A cancelled bet pays nothing: what it already paid is taken back, and it cannot be settled again.", "where": ["void_bet", "resolve_bet"]},
-        {"text": "Only match-result bets settle by themselves. The league admin settles the others; after 7 days without a result they end with no winner.", "where": ["resolve-bets"]}
+        {"text": "Only match-result bets settle by themselves. The league admin settles the others; after 7 days without a result they end with no winner.", "where": ["resolve-bets"]},
+        {"text": "A bet has at least two different answers and a reward above 0. In the running round, only matches that start in an hour or more can be picked.", "where": ["lib/leagueBets"]}
       ],
       "affects": [
         {"to": "league", "why": "Points won here go into the table."},
