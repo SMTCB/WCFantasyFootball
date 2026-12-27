@@ -84,7 +84,9 @@ export async function signIn(person) {
 
 // Free coins, as shown on the Bets screen (a pill on the phone, a card on the desktop).
 export async function coins(person) {
-  const text = await person.page.getByLabel('Your coins').innerText();
+  const shown = person.page.getByLabel('Your coins');
+  await expect(shown).toHaveText(/\d/); // a dash until they are read
+  const text = await shown.innerText();
   return Number(text.match(/\d[\d.,]*/)[0].replace(/\D/g, ''));
 }
 
