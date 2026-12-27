@@ -7,6 +7,7 @@ export function useChallenges(userId, circleId = null, { openCircleIds = null } 
   const [openChallenges, setOpenChallenges] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [openError, setOpenError] = useState(null);
 
   const fetchChallenges = useCallback(async (quiet) => {
     if (!userId) { setLoading(false); return; }
@@ -14,8 +15,8 @@ export function useChallenges(userId, circleId = null, { openCircleIds = null } 
     const { data, error: err } = await supabase.rpc('get_my_challenges', {
       p_circle_id: circleId ?? null,
     });
-    if (err) setError(err.message);
-    else setChallenges(Array.isArray(data) ? data : []);
+    setError(err?.message ?? null);
+    if (!err) setChallenges(Array.isArray(data) ? data : []);
     setLoading(false);
   }, [userId, circleId]);
 
@@ -23,11 +24,14 @@ export function useChallenges(userId, circleId = null, { openCircleIds = null } 
   const openKey = (openCircleIds ?? (circleId ? [circleId] : [])).join(',');
   const fetchOpenChallenges = useCallback(async () => {
     if (!userId || !openKey) { setOpenChallenges([]); return; }
-    const results = await Promise.all(openKey.split(',').map(id => supabase.rpc('get_open_challenges', { p_circle_id: id })));
-    const failed = results.find(r => r.error);
-    if (failed && results.length === 1) setError(failed.error.message);
-    else setOpenChallenges(results.flatMap(r => (Array.isArray(r.data) ? r.data : [])));
+    const ids = openKey.split(',');
+    const results = await Promise.all(ids.map(id => supabase.rpc('get_open_challenges', { p_circle_id: id })));
+    setOpenError(results.find(r => r.error)?.error.message ?? null);
+    // A clubhouse that could not be read keeps what was there.
+    setOpenChallenges(prev => results.flatMap((r, i) => (r.error ? prev.filter(c => c.circle_id === ids[i]) : r.data ?? [])));
   }, [userId, openKey]);
+
+  const refetch = useCallback(() => Promise.all([fetchChallenges(), fetchOpenChallenges()]), [fetchChallenges, fetchOpenChallenges]);
 
   useEffect(() => { fetchChallenges(); }, [fetchChallenges]);
   useEffect(() => { fetchOpenChallenges(); }, [fetchOpenChallenges]);
@@ -127,8 +131,8 @@ export function useChallenges(userId, circleId = null, { openCircleIds = null } 
     disputed,
     history,
     loading,
-    error,
-    refetch: fetchChallenges,
+    error: error ?? openError,
+    refetch,
     createChallenge,
     acceptChallenge,
     declineChallenge,

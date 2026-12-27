@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { Icon } from '../UiIcons';
 import { toLocalInput } from '../../lib/wishlistDraft';
-import { HEAD, friendlyBetError, BET_TEMPLATES } from './look';
+import { HEAD, BET_TEMPLATES } from './look';
+import { betError } from '../../lib/betText';
 import { BetSheet, CheckDot, MemberAvatar, RadioDot, PickerRow, Chip } from './parts';
 
 export function CreateGroupBetModal({
@@ -37,8 +38,8 @@ export function CreateGroupBetModal({
   );
 
   const isMC = answerMode === 'multiple_choice';
-  const balance = wallet?.balance ?? 0;
-  const overBudget = stakeCoins > balance;
+  const balance = wallet?.balance; // unknown while it cannot be read; the server checks too
+  const overBudget = balance != null && stakeCoins > balance;
 
   function updateOption(i, val) {
     setOptions(opts => opts.map((o, idx) => idx === i ? val : o));
@@ -69,7 +70,7 @@ export function CreateGroupBetModal({
       setError('Pick between 1 and 50 members'); return;
     }
     if (stakeCoins < 10 || stakeCoins > 500) { setError('Stake must be between 10 and 500 coins'); return; }
-    if (overBudget) { setError('Insufficient balance'); return; }
+    if (overBudget) { setError('Not enough coins'); return; }
     if (!startsAt) { setError('Pick a start time'); return; }
     const startsIso = new Date(startsAt).toISOString();
     const endsIso = noEnd || !endsAt ? null : new Date(endsAt).toISOString();
@@ -92,7 +93,7 @@ export function CreateGroupBetModal({
       try { localStorage.setItem(`bet_target_pref:${circleId}:${currentUserId}`, targetMode); } catch { /* non-fatal */ }
       onClose();
     } catch (e) {
-      setError(friendlyBetError(e.message));
+      setError(betError(e.message));
     }
     setSubmitting(false);
   }
@@ -285,7 +286,7 @@ export function CreateGroupBetModal({
             {/* Stake */}
             <div style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>
-                Stake per person (balance: <span style={{ color: 'var(--gold-text)' }}>{balance.toLocaleString()} coins</span>)
+                Stake per person (balance: <span style={{ color: 'var(--gold-text)' }}>{balance?.toLocaleString() ?? '—'} coins</span>)
               </div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 {[50, 100, 250, 500].map(v => (

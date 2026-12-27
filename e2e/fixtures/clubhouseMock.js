@@ -2,7 +2,7 @@
 // kind. Every Supabase REST call is answered from here. Options: `owner` (false: I am a member),
 // `alone` (only me), `leagues` (what is played here), `clubs` (more Clubhouses of mine),
 // `rows` (extra tables), `answers` (what an RPC returns, or a function of its arguments),
-// `refuse(name)` (true makes that call fail) and `slow` (names whose answer waits for `release`).
+// `refuse(name)` (true makes that call fail, a text is what the server says) and `slow` (names whose answer waits for `release`).
 export const ME = '00000000-0000-0000-0000-000000000000';
 export const CLUB = 'TEST_C1';
 
@@ -58,7 +58,8 @@ export async function mockClubhouse(page, { owner = true, alone = false, leagues
     const [, isRpc, name] = url.pathname.match(/\/rest\/v1\/(rpc\/)?([^/?]+)/);
     if (isRpc || !['GET', 'HEAD'].includes(req.method())) calls.push({ name: isRpc ? name : `${req.method()} ${name}`, args: req.postDataJSON?.() ?? null });
     if (slow.includes(name)) await released;
-    if (refuse(name, req.method())) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: 'Refused by the test' }) });
+    const no = refuse(name, req.method(), req.postDataJSON?.() ?? null);
+    if (no) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: no === true ? 'Refused by the test' : no }) });
     const answer = RPC[name];
     let body = isRpc ? ((typeof answer === 'function' ? answer(req.postDataJSON()) : answer) ?? null) : (TABLE[name] ?? []);
     if (!isRpc) {

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Icon } from '../UiIcons';
 import { HEAD } from './look';
+import { betError } from '../../lib/betText';
 import { BetSheet, RadioDot, PickerRow } from './parts';
 
 // ── Declare Result drawer (S09) ────────────────────────────────────────────────
@@ -18,7 +19,7 @@ export function DeclareResultModal({ challenge, userId, onClose, onSubmit }) {
       : null;
     setSubmitting(true); setError(null);
     try { await onSubmit(winnerId); onClose(); }
-    catch (e) { setError(e.message); setSubmitting(false); }
+    catch (e) { setError(betError(e.message)); setSubmitting(false); }
   }
 
   return (
@@ -82,7 +83,7 @@ export function ArbitrationModal({ challenge, onClose, onSubmit }) {
   async function handle(winnerId) {
     setSubmitting(true); setError(null);
     try { await onSubmit(winnerId); onClose(); }
-    catch (e) { setError(e.message); setSubmitting(false); }
+    catch (e) { setError(betError(e.message)); setSubmitting(false); }
   }
 
   return (

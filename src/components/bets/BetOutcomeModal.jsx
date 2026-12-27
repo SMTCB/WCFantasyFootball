@@ -2,7 +2,8 @@
 import { LoadingRows } from '../Skeleton';
 import { useState, useEffect } from 'react';
 import { Icon } from '../UiIcons';
-import { HEAD, friendlyBetError } from './look';
+import { HEAD } from './look';
+import { betError } from '../../lib/betText';
 import { BetSheet, CheckDot, MemberAvatar, RadioDot, PickerRow } from './parts';
 
 // ── Declare / Arbitrate outcome drawer (shared body, two entry points) ────────
@@ -57,7 +58,7 @@ export function BetOutcomeModal({ bet, mode, onClose, onSubmit, fetchParticipant
       });
       onClose();
     } catch (e) {
-      setError(friendlyBetError(e.message));
+      setError(betError(e.message));
       setSubmitting(false);
     }
   }

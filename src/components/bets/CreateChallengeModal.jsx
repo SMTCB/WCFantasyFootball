@@ -2,7 +2,8 @@
 import { LoadingRows } from '../Skeleton';
 import { useState } from 'react';
 import { Icon } from '../UiIcons';
-import { HEAD, gwLabel } from './look';
+import { HEAD } from './look';
+import { betError, gwLabel } from '../../lib/betText';
 import { BetSheet, MemberAvatar, RadioDot, PickerRow, Chip } from './parts';
 import { useGameweekOptions } from './useGameweekOptions';
 
@@ -32,10 +33,10 @@ export function CreateChallengeModal({
   const { current, next, loading: gwLoading } = useGameweekOptions(isFreeform ? null : leagueId);
   const matchdayId = gw === 'current' ? current?.matchday_id : gw === 'next' ? next?.matchday_id : null;
 
-  const balance    = wallet?.balance ?? 0;
+  const balance    = wallet?.balance; // unknown while it cannot be read; the server checks too
   const prizePool  = Math.floor(stakeCoins * 2 * 0.95);
   const netWin     = Math.max(0, prizePool - stakeCoins);
-  const overBudget = stakeCoins > balance;
+  const overBudget = balance != null && stakeCoins > balance;
 
   async function handleSubmit() {
     if (!opponentId && !isOpenChallenge) { setError('Pick an opponent'); return; }
@@ -47,7 +48,7 @@ export function CreateChallengeModal({
       if (!matchdayId) { setError('Pick a gameweek'); return; }
     }
     if (stakeCoins < 10) { setError('Minimum stake is 10 coins'); return; }
-    if (overBudget)  { setError('Insufficient balance'); return; }
+    if (overBudget)  { setError('Not enough coins'); return; }
     setSubmitting(true); setError(null);
     try {
       await onCreate({
@@ -58,21 +59,7 @@ export function CreateChallengeModal({
       });
       onClose();
     } catch (e) {
-      const friendly = {
-        DAILY_STAKE_CAP_EXCEEDED:   'Daily stake limit reached (1,000 coins / 24h)',
-        DAILY_LIMIT_REACHED:        'Daily bet limit reached for this league',
-        DUPLICATE_CHALLENGE:        'A bet already exists between you two for this GW',
-        NOT_CIRCLE_MEMBER:          'You are not a member of this Clubhouse',
-        OPPONENT_NOT_CIRCLE_MEMBER: 'That member has left this Clubhouse',
-        LEAGUE_NOT_IN_CIRCLE:       'That competition is not linked to this Clubhouse',
-        NOT_LEAGUE_MEMBER:          'You are not a member of that league',
-        OPPONENT_NOT_MEMBER:        'That member is not in that league',
-        INSUFFICIENT_BALANCE:       'Insufficient coins',
-        BET_TYPE_NOT_SUPPORTED:     'That bet type is not available yet',
-        QUESTION_REQUIRED:          'Describe what you’re betting on',
-        QUESTION_TOO_LONG:          'Question is too long (140 chars max)',
-      }[e.message] ?? e.message;
-      setError(friendly);
+      setError(betError(e.message));
     }
     setSubmitting(false);
   }
@@ -246,7 +233,7 @@ export function CreateChallengeModal({
             {/* Stake */}
             <div style={{ marginBottom: 12 }}>
               <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 6 }}>
-                Stake (balance: <span style={{ color: 'var(--gold-text)' }}>{balance.toLocaleString()} coins</span>)
+                Stake (balance: <span style={{ color: 'var(--gold-text)' }}>{balance?.toLocaleString() ?? '—'} coins</span>)
               </div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 {[50, 100, 250, 500].map(v => (

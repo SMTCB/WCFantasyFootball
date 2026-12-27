@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { betLists, duelRecord } from '../../src/lib/betList';
+import { betError } from '../../src/lib/betText';
+
+const NONE = { incoming: [], live: [], sent: [], awaitingOutcome: [], disputedBets: [], ownerArbitration: [], history: [] };
+const duel = more => ({ kind: 'challenge', id: 'd', bet_type: 'freeform', question: 'Q', stake_coins: 50, circle_id: 'C', challenger_id: 'me', challenger_username: 'Me', opponent_id: 'you', opponent_username: 'You', ...more });
+const group = more => ({ kind: 'bet', id: 'g', question: 'Q', stake_coins: 20, circle_id: 'C', creator_id: 'you', ...more });
+const lists = (bets, more) => betLists({ ...NONE, ...bets }, { userId: 'me', totals: new Map(), clubName: () => 'Club', isOwnerOf: () => true, ...more });
+const does = entry => entry.actions.map(a => a.does);
+
+describe('where a bet is listed, and what I can do with it', () => {
+  it('a result the other person gave waits for me, my own waits for them', () => {
+    const { waiting, result } = lists({ live: [duel({ id: 'a', proposed_by: 'you', proposed_winner_id: 'you', proposed_winner_username: 'You' }), duel({ id: 'b', proposed_by: 'me' })] });
+    expect(waiting.map(e => [e.lead, does(e)])).toEqual([['You says You won', ['confirm', 'dispute']]]);
+    expect(result.map(e => e.sub)).toEqual(['waiting for You to confirm']);
+  });
+
+  it('only the person who made a group bet can close, cancel or share it', () => {
+    const { live } = lists({ live: [group(), group({ creator_id: 'me' })] });
+    expect(live.map(does)).toEqual([['answer'], ['answer', 'share', 'close', 'cancelGroup']]);
+  });
+
+  it('a Clubhouse owner decides a dispute, but not about their own coins', () => {
+    const bets = { disputedBets: [group({ is_participant: false }), group({ is_participant: true })] };
+    const { waiting, result } = lists(bets);
+    expect([waiting.map(does), result.map(does)]).toEqual([[['decideGroup']], [[]]]);
+    expect(lists(bets, { isOwnerOf: () => false }).waiting).toEqual([]);
+  });
+
+  it('settled bets come newest first, with what I won or lost', () => {
+    const on = resolved_at => ({ status: 'resolved', resolved_at });
+    const history = [duel({ ...on('2026-12-01'), winner_id: 'me' }), duel({ ...on('2026-12-03'), winner_id: 'you' }), duel({ ...on('2026-12-02'), winner_id: null }), duel({ status: 'declined', updated_at: '2026-11-30' })];
+    expect(lists({ history }).settled.map(e => [e.tag.label, e.amount])).toEqual([['Lost', -50], ['Returned', null], ['Won', 45], ['Passed', null]]);
+    expect(duelRecord([...history, group({ status: 'resolved' })], 'me')).toEqual({ played: 2, won: 1, net: -5 });
+  });
+});
+
+describe('why a bet was refused', () => {
+  it('a number after the code does not matter, and something unknown is not shown as it is', () => {
+    expect(betError('DAILY_LIMIT_REACHED (limit=5)')).toBe("You've made the most bets allowed today");
+    for (const strange of ['XX_SOMETHING_NEW', 'duplicate key value violates', undefined]) expect(betError(strange)).toBe('That did not work. Please try again.');
+  });
+
+  it('every refusal of the bet functions has words', () => {
+    // These mean that the app itself sent something wrong, or belong to the server's own jobs.
+    const NOT_FOR_PEOPLE = ['ADMIN_ONLY', 'MATCHDAY_NOT_SETTLED', 'INVALID_STATUS', 'BET_TYPE_NOT_SUPPORTED', 'NOT_FREEFORM', 'INVALID_ANSWER_MODE', 'INVALID_TARGET_MODE', 'OPTIONS_NOT_ALLOWED', 'TARGETS_NOT_ALLOWED', 'NOT_CHALLENGER', 'NOT_OPPONENT', 'WALLET_NOT_FOUND', 'LEAGUE_NOT_FOUND'];
+    const sql = readFileSync('supabase/schema.sql', 'utf8');
+    const functions = sql.split(/CREATE OR REPLACE FUNCTION /).slice(1).filter(f => /^"?public"?\."?(\w*p2p_(bet|challenge)|\w+_freeform_result|\w+_bet_(outcome|answer)|debit_coins_to_escrow)"?\(/.test(f));
+    const codes = new Set(functions.flatMap(f => [...f.matchAll(/RAISE EXCEPTION '([A-Z_]+)/g)].map(m => m[1])));
+    expect(codes.size).toBeGreaterThan(30);
+    expect([...codes].filter(c => !NOT_FOR_PEOPLE.includes(c) && /did not work/.test(betError(c)))).toEqual([]);
+  });
+});

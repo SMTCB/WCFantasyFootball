@@ -7030,5 +7030,14 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - The settings address, opened by someone who is not the owner, and an address with an unknown tab showed an empty page.
   - Bets won showed "0/0" for everyone when it could not be read. It now shows nothing.
 - **The documentation says what the app does (2026-12-27):** the documents about scoring, line-ups, transfers, chips and auctions described a design from early 2026 (a goalkeeper's goal 5 points instead of 8, no substitutions, 3 free transfers in draft leagues). The 13 are in `docs/archive/football-design-2026/`; `docs/architecture/FOOTBALL_RULES.md` replaces them, written from the running code. New: `docs/architecture/QUALITY_GUIDE.html`. Rewritten: README, the set-up, conventions, testing, data and monitoring documents. Found on the way: FORMATION-1.
+- **The Bets page in small files, and ten bugs (2026-12-27):** `BetsScreen` went from 865 lines to 183. Which bet belongs in which list and what can be done with it is in `lib/betList`, every text in `lib/betText`, loading in `useBetsScreen`, taking, confirming and sharing in `useBetActions`, and the parts of the page under `components/bets`. A copy of the old page run through the new tests showed what was wrong:
+  - a refused bet showed the server's code (`INSUFFICIENT_BALANCE`, `DAILY_LIMIT_REACHED (limit=5)`), here, in the forms and in the Room;
+  - bets that could not be loaded read as "Nothing needs you right now", also when only one Clubhouse failed;
+  - coins that could not be loaded read as 0 and blocked every bet;
+  - people who could not be loaded read as "nobody here yet", and the group bet form opened empty;
+  - someone with Clubhouses was told to find one while they loaded, and when they could not be loaded;
+  - "Net, last 30 days" and "Won" only ever counted duels, and now say so (BET-GROUP-NET-1).
+
+  The My bets page has its first tests. The new hook was first called `useBets`, a name the league's Bets tab already used: that tab crashed, and the season test with a real league bet caught it before the change left this branch. `betList.test.js` reads every refusal out of the database functions, so a new one without words fails. 18 deliberate breaks, all caught.
 
 Last Updated: 2026-12-27

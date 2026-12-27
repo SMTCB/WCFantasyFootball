@@ -24,7 +24,11 @@ export async function openBrowserFor(browser, name, contextOptions) {
   }
   const page = await context.newPage();
   const person = { name, page, context, problems: [], api: null };
-  page.on('pageerror', e => person.problems.push(`${name}: the page crashed: ${e.message}`));
+  page.on('pageerror', e => {
+    // How the iPhone's browser reports a request that was cut off by leaving the screen: not a fault, see below.
+    if (/ due to access control checks\.$/.test(e.message)) return;
+    person.problems.push(`${name}: the page crashed: ${e.message}`);
+  });
   page.on('request', r => {
     const key = r.headers().apikey;
     if (key && !person.api) person.api = { url: new URL(r.url()).origin, key };
@@ -84,7 +88,9 @@ export async function signIn(person) {
 
 // Free coins, as shown on the Bets screen (a pill on the phone, a card on the desktop).
 export async function coins(person) {
-  const text = await person.page.getByLabel('Your coins').innerText();
+  const shown = person.page.getByLabel('Your coins');
+  await expect(shown).toHaveText(/\d/); // a dash until they are read
+  const text = await shown.innerText();
   return Number(text.match(/\d[\d.,]*/)[0].replace(/\D/g, ''));
 }
 

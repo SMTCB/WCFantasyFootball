@@ -7,6 +7,7 @@ import { HubSectionLabel, MobSection } from '../components/league/HubShared';
 import { DISPLAY } from '../components/league/HubConstants';
 import TabStrip from '../components/shared/TabStrip';
 import { Icon } from '../components/UiIcons';
+import ErrorState from '../components/ui/ErrorState';
 
 const STATUS_META = {
   open:      { label: 'Open',      tone: 'var(--accent)' },
@@ -94,7 +95,7 @@ function Section({ label, sub, tone, bets, onOpen, defaultOpen = false }) {
 export default function MyBetsScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { loading, error, circles, myOpenJoined, closedAwaitingDeclare, closedAwaitingResolution, disputed, history } = useMyBets(user?.id);
+  const { loading, error, refetch, circles, myOpenJoined, closedAwaitingDeclare, closedAwaitingResolution, disputed, history } = useMyBets(user?.id);
   const [circleFilter, setCircleFilter] = useState('all');
 
   const filterBy = (list) => circleFilter === 'all' ? list : list.filter(b => b.circle_id === circleFilter);
@@ -155,7 +156,7 @@ export default function MyBetsScreen() {
           <div style={{ padding: '24px' }}><LoadingRows rows={4} /></div>
         )}
         {error && (
-          <div style={{ padding: '24px', fontSize: 'var(--fs-label)', color: 'var(--danger)' }}>Failed to load: {error}</div>
+          <ErrorState title="Could not load your bets" onRetry={refetch} />
         )}
         {!loading && !error && sections.every(s => !s.bets.length) && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 28px', gap: 12 }}>
