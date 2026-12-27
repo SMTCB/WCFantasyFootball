@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { openScreen } from './screen.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
+import { openReport } from './fixtures/reportMock.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
 import { mockClubhouse, CLUB } from './fixtures/clubhouseMock.js';
 import { mockBets, duel, group } from './fixtures/betsMock.js';
@@ -632,6 +633,108 @@ test.describe('My team — substitutions and the list', () => {
 });
 
 // ── 3a. The lists of a draft league: before the season, and between rounds ────
+
+test.describe('Round report — who scored what', () => {
+  test.beforeEach(({ page }) => skipOnboarding(page));
+  const manager = (page, name) => page.getByRole('button').filter({ hasText: name, visible: true });
+  const player = (page, name) => page.locator('[role=button], [data-player]').filter({ hasText: name, visible: true }).last();
+  const order = page => page.getByRole('button').filter({ hasText: /Demo Manager|Priya|Tom/, visible: true }).evaluateAll(rows => rows.map(r => r.textContent.match(/Demo Manager|Priya|Tom/)[0]).join(' '));
+  const round = (page, n) => page.getByRole('button', { name: new RegExp(`^(Round )?${n}$`) }).click();
+  const settledIn = page => expect(manager(page, 'Priya')).toContainText('45');
+
+  test('opens on the last round, best first, with points won on bets', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await expect.poll(() => order(page)).toBe('Tom Priya Demo Manager');
+    await expect(manager(page, 'Tom')).toContainText('48');
+    await expect(manager(page, 'Tom')).toContainText('incl. +10 bet');
+    await expect(manager(page, 'Demo Manager')).toContainText('41');
+    await expect(manager(page, 'Demo Manager')).toContainText('412'); // the whole season
+    await expect(page.getByText('Manchester City', { exact: true })).toBeVisible();
+  });
+
+  test('another round shows that round', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await round(page, 4);
+    await expect.poll(() => order(page)).toBe('Demo Manager Priya Tom');
+    await expect(manager(page, 'Demo Manager')).toContainText('60');
+    await expect(page.getByText('Fulham', { exact: true })).toBeVisible();
+    await expect(page.getByText('Manchester City', { exact: true })).toHaveCount(0);
+  });
+
+  test('a team shows who counted: captain, substitute, transfer costs and bench', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await manager(page, 'Demo Manager').click();
+    await expect(player(page, 'Palmer')).toContainText('16'); // 8, twice
+    await expect(player(page, 'Andreas')).toContainText(/auto-sub/i);
+    await expect(player(page, 'Isak')).toContainText('-1');
+    await expect(page.getByText(/^Transfer (penalty|costs)$/i)).toBeVisible();
+    await expect(page.getByText('−4', { exact: true })).toBeVisible();
+    await expect(page.getByText('Van Dijk')).toBeVisible();
+    await expect(page.getByText('Wissa')).toBeVisible();
+  });
+
+  test('a player shows what the points are for', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await manager(page, 'Demo Manager').click();
+    await player(page, 'Palmer').click();
+    for (const [what, pts] of [['Goals', '+5'], ['Shots on target', '+1'], ['Captain ×2', '16']]) {
+      await expect(page.locator('div').filter({ hasText: new RegExp(`^${what}\\${pts[0] === '+' ? pts : `x?${pts}`}$`, 'i') }).last()).toBeVisible();
+    }
+  });
+
+  test('a team that arrives late does not show under another round', async ({ page }) => {
+    await openReport(page);
+    let release;
+    const held = new Promise(done => { release = done; });
+    await page.route('**/rest/v1/player_match_stats*F51*', async route => { await held; await route.fallback(); });
+    await settledIn(page);
+    await manager(page, 'Demo Manager').click();
+    await round(page, 4);
+    await expect(manager(page, 'Demo Manager')).toContainText('60');
+    const late = page.waitForResponse(r => /player_match_stats.*F51/.test(r.url()));
+    release();
+    await late;
+    await manager(page, 'Demo Manager').click();
+    await expect(player(page, 'Saka')).toContainText('12');
+  });
+
+  for (const [what, table, when] of [['the rounds', 'matchday_deadlines', null], ['the points', 'fantasy_points', null], ['the teams', 'squads', null], ['a team', 'player_match_stats', 'Demo Manager']]) {
+    test(`when ${what} cannot be read I am told, and can try again`, async ({ page }) => {
+      let down = true;
+      await openReport(page, { refuse: (method, name) => down && name === table });
+      if (when) await manager(page, when).click();
+      await expect(page.getByText(/could not load/i).first()).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText(/Scores pending|No completed/i)).toHaveCount(0);
+      down = false;
+      await page.getByRole('button', { name: 'Try again' }).first().click();
+      if (when) await expect(player(page, 'Palmer')).toContainText('16');
+      else await settledIn(page);
+    });
+  }
+
+  test('while a round is played it shows the team that counts, with the armband of a captain who is not in it', async ({ page }) => {
+    await openReport(page, { live: true, squad: { players: ['m1'], starting_xi: ['m1'] } }); // already changed for the next round
+    await expect(manager(page, 'Demo Manager')).toContainText('~14');
+    await manager(page, 'Demo Manager').click();
+    await expect(player(page, 'Saka')).toContainText('10'); // 5.4 is 5, twice
+    await expect(player(page, 'Mykolenko')).toContainText('4');
+    await expect(page.getByText('Watkins')).toHaveCount(0);
+  });
+
+  test('before the first round it says when the report comes', async ({ page }) => {
+    await openReport(page, { rows: { matchday_deadlines: [] } });
+    await expect(page.getByText(/first (matchday|round)/i)).toBeVisible();
+  });
+
+  test('a round without points yet says so', async ({ page }) => {
+    await openReport(page, { rows: { fantasy_points: [], bet_submissions: [] } });
+    await expect(page.getByText(/scores pending|no points yet/i)).toBeVisible();
+  });
+});
 
 test.describe('Draft lists — what I want is what is saved', () => {
   const wait = async (page, seconds) => { await page.clock.runFor(seconds * 1000); await page.waitForTimeout(150); };

@@ -136,6 +136,8 @@ export async function mockMyTeam(page, opts = {}) {
           body = body.filter(row => !(k in row) || list.includes(String(row[k])));
           continue;
         }
+        const [, op, limit] = v.match(/^([gl]te?)\.(.+)$/) ?? [];
+        if (op && !opts.anyDate) body = body.filter(row => !(k in row) || (op[0] === 'g' ? row[k] > limit : row[k] < limit) || (op[2] === 'e' && String(row[k]) === limit));
         if (v === 'is.null') body = body.filter(row => !(k in row) || row[k] == null);
         if (!v.startsWith('eq.')) continue;
         body = body.filter(row => !(k in row) || String(row[k]) === v.slice(3));

@@ -7050,5 +7050,11 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - a first-draft page left open could mark a used list as new again. Running the draft again would then have put every team back to the day of the draft.
 
   The banner on the league and market pages no longer loads every player of the tournament. 16 deliberate breaks, all caught. The test database's ports are now reserved in GitHub: a run failed because another connection had taken one.
+- **The round recap in small files (2026-12-27):** `RecapView` went from 848 lines to 68; the pieces are in `components/league/report`, the rules in `lib/roundReport`. It had one test. New ones, run on the old page, showed:
+  - opening a team and changing round quickly showed the players of the first round under the second;
+  - when the rounds, points, teams or players could not be loaded, it said "No completed matchday" or "Scores pending", or showed an empty list;
+  - a round being played was shown as if it were final, with the players the manager had already picked for the next round.
+
+  Player names no longer shrink to nothing on a phone when somebody has many marks. 13 deliberate breaks, all caught. New: `useLoaded`, for anything that loads something for one key and must not show a late answer.
 
 Last Updated: 2026-12-27
