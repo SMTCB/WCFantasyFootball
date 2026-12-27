@@ -8,7 +8,7 @@
 // status), `failTransfer(body)` (true makes that transfer fail), `owned` (player ids, when
 // the team is not complete; null: no team yet) and the `budget` that goes with it, `locks` (players taken off this round), `lineup` (what the
 // server answers to a substitution), `next` (the two clubs of a match next round), `sentOff` (red cards: player, club, kick-off), `auctions` (listings) and `refuse(method, table, url)`
-// (true makes that call fail). Writes are recorded too, as 'PATCH squads', and transfers
+// (true makes that call fail, a text is what the server says). Writes are recorded too, as 'PATCH squads', and transfers
 // and changes to the squad stay, as they would in the database.
 
 // `squad`: changes to my squad row. For the league screen: `league` (changes to the league row), `mine` (false: I have not joined),
@@ -120,8 +120,9 @@ export async function mockMyTeam(page, opts = {}) {
     const name = m?.[2];
     if (isRpc) calls.push({ name, args: req.postDataJSON?.() ?? null });
     if (!isRpc && !['GET', 'HEAD'].includes(req.method())) calls.push({ name: `${req.method()} ${name}`, args: req.postDataJSON?.() ?? null });
-    if (opts.refuse?.(req.method(), name, url)) {
-      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: 'Refused by the test' }) });
+    const no = opts.refuse?.(req.method(), name, url);
+    if (no) {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: typeof no === 'string' ? no : 'Refused by the test' }) });
     }
     if (!isRpc && name === 'squads' && req.method() === 'PATCH') Object.assign(TABLE.squads[0], req.postDataJSON());
     const single = (req.headers()['accept'] || '').includes('pgrst.object');
@@ -135,6 +136,8 @@ export async function mockMyTeam(page, opts = {}) {
           body = body.filter(row => !(k in row) || list.includes(String(row[k])));
           continue;
         }
+        const [, op, limit] = v.match(/^([gl]te?)\.(.+)$/) ?? [];
+        if (op && !opts.anyDate) body = body.filter(row => !(k in row) || (op[0] === 'g' ? row[k] > limit : row[k] < limit) || (op[2] === 'e' && String(row[k]) === limit));
         if (v === 'is.null') body = body.filter(row => !(k in row) || row[k] == null);
         if (!v.startsWith('eq.')) continue;
         body = body.filter(row => !(k in row) || String(row[k]) === v.slice(3));

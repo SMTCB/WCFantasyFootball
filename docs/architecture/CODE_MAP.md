@@ -17,10 +17,10 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
 | [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 5 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
-| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 172 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform |
-| [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 12 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
+| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 183 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform |
+| [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 26 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 11 | **none** |
-| [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 25 | **none** |
+| [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 37 | platform |
 | [LiveScreen](#livescreen) | `/live` | 16 | autofill-draft-classic, platform |
 | [RecapScreen](#recapscreen) | `/recap` | 5 | platform |
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
@@ -82,7 +82,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/LeagueScreen.jsx](../../src/screens/LeagueScreen.jsx)
 
-- **Hooks:** `useAuctions`, `useAuth`, `useAutoFill`, `useAvailabilityFlag`, `useBetChoices`, `useBetSubmit`, `useBets`, `useBettingLeaderboard`, `useChips`, `useClubLogos`, `useCommissioner`, `useConfirmDialog`, `useEliminatedClubs`, `useLeague`, `useLeagueConfig`, `useLeagueMatchweek`, `useLeagueOwnership`, `useLeagueStats`, `useLineup`, `useLiveUpdates`, `useMarket`, `useMarketFilters`, `useMyLeagues`, `useMySquad`, `useMyTransfers`, `useNotifications`, `useOnboarding`, `usePlayerCards`, `usePlayerFullStats`, `usePlayerScoreDetail`, `usePlayerStats`, `usePullToRefresh`, `useRelaxationState`, `useRoomPulse`, `useShowArchived`, `useToast`, `useTradeBuilder`, `useTradeProposals`, `useTransfer`, `useTransferWindow`, `useViewport`, `useWishlistDraft`
+- **Hooks:** `useAuctions`, `useAuth`, `useAutoFill`, `useAutoSave`, `useAvailabilityFlag`, `useBetChoices`, `useBetSubmit`, `useBets`, `useBettingLeaderboard`, `useChips`, `useClubLogos`, `useCommissioner`, `useConfirmDialog`, `useEliminatedClubs`, `useLeague`, `useLeagueConfig`, `useLeagueMatchweek`, `useLeagueOwnership`, `useLeagueStats`, `useLineup`, `useLiveUpdates`, `useLoaded`, `useMarket`, `useMarketFilters`, `useMyLeagues`, `useMySquad`, `useMyTransfers`, `useNotifications`, `useOnboarding`, `usePlayerCards`, `usePlayerFullStats`, `usePlayerScoreDetail`, `usePlayerStats`, `usePullToRefresh`, `useRelaxationState`, `useRoomPulse`, `useRoundReport`, `useShowArchived`, `useToast`, `useTradeBuilder`, `useTradeProposals`, `useTransfer`, `useTransferWindow`, `useViewport`, `useWishlistDraft`
 - **Tables:** `auction_listings`, `bet_instances`, `bet_submissions`, `bet_templates`, `circle_leagues`, `circle_members`, `club_cap_rules`, `club_logos`, `clubhouse_channels`, `clubhouse_messages`, `cup_active_clubs`, `daily_jokers`, `draft_allocations`, `draft_submissions`, `fantasy_points`, `fixtures`, `gazette_entries`, `h2h_records`, `h2h_schedule`, `league_config`, `league_members`, `league_notifications`, `leagues`, `matchday_deadlines`, `player_availability_flags`, `player_match_stats`, `player_status`, `players`, `product_events`, `squads`, `tournaments`, `trade_listings`, `trade_proposals`, `transfer_windows`, `users`, `wishlist_draft_submissions`
 - **Database functions:** `accept_trade_proposal`, `activate_chip`, `bet_pick_counts`, `calculate_relaxation_state`, `cancel_trade_proposal`, `clear_joker`, `confirm_auction_win`, `create_league`, `generate_h2h_schedule`, `get_club_cap`, `get_h2h_standings`, `get_league_market_events`, `get_league_stats`, `get_live_league_table`, `get_my_chips`, `get_p2p_config`, `get_transfer_window_status`, `get_unread_notification_count`, `get_wishlist_draft_status`, `get_wishlist_next_draft`, `join_league_by_code`, `mark_all_notifications_read`, `mark_notification_read`, `place_bid`, `reject_trade_proposal`, `reopen_wishlist_draft`, `resolve_bet`, `sell_now`, `set_captain`, `set_joker`, `set_lineup`, `set_wishlist_draft_mode`, `set_wishlist_next_draft`, `submit_bet`, `submit_trade_proposal`, `submit_wishlist_draft`, `update_p2p_config`, `void_bet`, `who_sent_draft_lists`
 - **Edge Functions:** `generate-frontpage-edition`, `process-transfer`, `run-wishlist-draft`
@@ -91,7 +91,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/DraftScreen.jsx](../../src/screens/DraftScreen.jsx)
 
-- **Hooks:** `useAuth`, `useLeagueConfig`, `useLiveUpdates`, `useRelaxationState`
+- **Hooks:** `useAuth`, `useAutoSave`, `useDraftList`, `useLeagueConfig`, `useLiveUpdates`, `usePoolFilter`, `useRelaxationState`
 - **Tables:** `draft_allocations`, `draft_submissions`, `league_config`, `leagues`
 - **Database functions:** `calculate_relaxation_state`, `get_cup_available_players`
 - **Edge Functions:** none
@@ -109,10 +109,10 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/WishlistDraftScreen.jsx](../../src/screens/WishlistDraftScreen.jsx)
 
-- **Hooks:** `useAuth`, `useClubLogos`, `useLeagueConfig`, `useLeagueOwnership`, `usePlayerFullStats`, `usePlayerScoreDetail`, `usePlayerStats`, `useWishlistDraft`
+- **Hooks:** `useAuth`, `useAutoSave`, `useClubLogos`, `useLeagueConfig`, `useLeagueOwnership`, `usePlayerFullStats`, `usePlayerScoreDetail`, `usePlayerStats`, `usePoolFilter`, `useWishlistDraft`
 - **Tables:** `club_logos`, `fixtures`, `leagues`, `player_match_stats`, `player_status`, `players`, `squads`, `users`, `wishlist_draft_submissions`
-- **Database functions:** `get_wishlist_draft_status`, `set_wishlist_draft_mode`, `submit_wishlist_draft`
-- **Edge Functions:** `run-wishlist-draft`
+- **Database functions:** `get_wishlist_draft_status`, `submit_wishlist_draft`
+- **Edge Functions:** none
 
 ### LiveScreen
 
@@ -469,7 +469,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `set_joker` | League |
 | `set_lineup` | League |
 | `set_tennis_qf_captain` | TennisHome, TennisTournament |
-| `set_wishlist_draft_mode` | League, WishlistDraft |
+| `set_wishlist_draft_mode` | League |
 | `set_wishlist_next_draft` | League |
 | `submit_atp_finals_group_picks` | TennisAtpFinals |
 | `submit_atp_finals_knockout_picks` | TennisAtpFinals |
@@ -490,7 +490,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 |---|---|
 | `generate-frontpage-edition` | League, Clubhouse |
 | `process-transfer` | League |
-| `run-wishlist-draft` | League, WishlistDraft |
+| `run-wishlist-draft` | League |
 | `score-f1-race` | F1Admin |
 
 Last Updated: 2026-12-27

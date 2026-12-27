@@ -45,7 +45,7 @@ test('a draft list is saved while Ben builds it', async () => {
   const saved = page.waitForResponse(r => /\/draft_submissions/.test(r.url()) && r.request().postDataJSON()?.player_ids?.length === 2);
   await addToList(page, WISHES.Ben.slice(0, 2));
   expect((await saved).ok()).toBe(true);
-  await expect(page.getByText(/^Draft saved/)).toBeVisible();
+  await expect(page.getByText(/^Saved/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Submit List (2)' })).toBeVisible();
 });
@@ -58,11 +58,11 @@ test('Ben is told when his list could not be saved, and it is saved once that wo
   await addToList(page, WISHES.Ben.slice(2, 3));
   await page.clock.runFor(4_000);
   await expect(page.getByText(/^Not saved yet/)).toBeVisible();
-  await expect(page.getByText(/^Draft saved/)).toHaveCount(0);
+  await expect(page.getByText(/^Saved/)).toHaveCount(0);
   await page.unroute('**/rest/v1/draft_submissions*', refuse);
   expect(ben.problems.splice(0)).toEqual([expect.stringContaining('403 from /rest/v1/draft_submissions')]); // the one made up here
   await page.clock.runFor(31_000); // it tries again by itself
-  await expect(page.getByText(/^Draft saved/)).toBeVisible();
+  await expect(page.getByText(/^Saved/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Submit List (3)' })).toBeVisible();
 });

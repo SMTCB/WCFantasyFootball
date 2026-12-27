@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { openScreen } from './screen.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
+import { openReport } from './fixtures/reportMock.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
 import { mockClubhouse, CLUB } from './fixtures/clubhouseMock.js';
 import { mockBets, duel, group } from './fixtures/betsMock.js';
@@ -628,6 +629,359 @@ test.describe('My team — substitutions and the list', () => {
     down = true;
     await page.getByRole('button', { name: 'LIST FOR TRADE', exact: true }).last().click();
     await expect(page.getByText(/Wissa could not be opened for trade/i)).toBeVisible();
+  });
+});
+
+// ── 3a. The lists of a draft league: before the season, and between rounds ────
+
+test.describe('Round report — who scored what', () => {
+  test.beforeEach(({ page }) => skipOnboarding(page));
+  const manager = (page, name) => page.getByRole('button').filter({ hasText: name, visible: true });
+  const player = (page, name) => page.locator('[role=button], [data-player]').filter({ hasText: name, visible: true }).last();
+  const order = page => page.getByRole('button').filter({ hasText: /Demo Manager|Priya|Tom/, visible: true }).evaluateAll(rows => rows.map(r => r.textContent.match(/Demo Manager|Priya|Tom/)[0]).join(' '));
+  const round = (page, n) => page.getByRole('button', { name: new RegExp(`^(Round )?${n}$`) }).click();
+  const settledIn = page => expect(manager(page, 'Priya')).toContainText('45');
+
+  test('opens on the last round, best first, with points won on bets', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await expect.poll(() => order(page)).toBe('Tom Priya Demo Manager');
+    await expect(manager(page, 'Tom')).toContainText('48');
+    await expect(manager(page, 'Tom')).toContainText('incl. +10 bet');
+    await expect(manager(page, 'Demo Manager')).toContainText('41');
+    await expect(manager(page, 'Demo Manager')).toContainText('412'); // the whole season
+    await expect(page.getByText('Manchester City', { exact: true })).toBeVisible();
+  });
+
+  test('another round shows that round', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await round(page, 4);
+    await expect.poll(() => order(page)).toBe('Demo Manager Priya Tom');
+    await expect(manager(page, 'Demo Manager')).toContainText('60');
+    await expect(page.getByText('Fulham', { exact: true })).toBeVisible();
+    await expect(page.getByText('Manchester City', { exact: true })).toHaveCount(0);
+  });
+
+  test('a team shows who counted: captain, substitute, transfer costs and bench', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await manager(page, 'Demo Manager').click();
+    await expect(player(page, 'Palmer')).toContainText('16'); // 8, twice
+    await expect(player(page, 'Andreas')).toContainText(/auto-sub/i);
+    await expect(player(page, 'Isak')).toContainText('-1');
+    await expect(page.getByText(/^Transfer (penalty|costs)$/i)).toBeVisible();
+    await expect(page.getByText('−4', { exact: true })).toBeVisible();
+    await expect(page.getByText('Van Dijk')).toBeVisible();
+    await expect(page.getByText('Wissa')).toBeVisible();
+  });
+
+  test('a player shows what the points are for', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await manager(page, 'Demo Manager').click();
+    await player(page, 'Palmer').click();
+    for (const [what, pts] of [['Goals', '+5'], ['Shots on target', '+1'], ['Captain ×2', '16']]) {
+      await expect(page.locator('div').filter({ hasText: new RegExp(`^${what}\\${pts[0] === '+' ? pts : `x?${pts}`}$`, 'i') }).last()).toBeVisible();
+    }
+  });
+
+  test('a team that arrives late does not show under another round', async ({ page }) => {
+    await openReport(page);
+    let release;
+    const held = new Promise(done => { release = done; });
+    await page.route('**/rest/v1/player_match_stats*F51*', async route => { await held; await route.fallback(); });
+    await settledIn(page);
+    await manager(page, 'Demo Manager').click();
+    await round(page, 4);
+    await expect(manager(page, 'Demo Manager')).toContainText('60');
+    const late = page.waitForResponse(r => /player_match_stats.*F51/.test(r.url()));
+    release();
+    await late;
+    await manager(page, 'Demo Manager').click();
+    await expect(player(page, 'Saka')).toContainText('12');
+  });
+
+  for (const [what, table, when] of [['the rounds', 'matchday_deadlines', null], ['the points', 'fantasy_points', null], ['the teams', 'squads', null], ['a team', 'player_match_stats', 'Demo Manager']]) {
+    test(`when ${what} cannot be read I am told, and can try again`, async ({ page }) => {
+      let down = true;
+      await openReport(page, { refuse: (method, name) => down && name === table });
+      if (when) await manager(page, when).click();
+      await expect(page.getByText(/could not load/i).first()).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText(/Scores pending|No completed/i)).toHaveCount(0);
+      down = false;
+      await page.getByRole('button', { name: 'Try again' }).first().click();
+      if (when) await expect(player(page, 'Palmer')).toContainText('16');
+      else await settledIn(page);
+    });
+  }
+
+  test('while a round is played it shows the team that counts, with the armband of a captain who is not in it', async ({ page }) => {
+    await openReport(page, { live: true, squad: { players: ['m1'], starting_xi: ['m1'] } }); // already changed for the next round
+    await expect(manager(page, 'Demo Manager')).toContainText('~14');
+    await manager(page, 'Demo Manager').click();
+    await expect(player(page, 'Saka')).toContainText('10'); // 5.4 is 5, twice
+    await expect(player(page, 'Mykolenko')).toContainText('4');
+    await expect(page.getByText('Watkins')).toHaveCount(0);
+  });
+
+  test('before the first round it says when the report comes', async ({ page }) => {
+    await openReport(page, { rows: { matchday_deadlines: [] } });
+    await expect(page.getByText(/first (matchday|round)/i)).toBeVisible();
+  });
+
+  test('a round without points yet says so', async ({ page }) => {
+    await openReport(page, { rows: { fantasy_points: [], bet_submissions: [] } });
+    await expect(page.getByText(/scores pending|no points yet/i)).toBeVisible();
+  });
+});
+
+test.describe('Draft lists — what I want is what is saved', () => {
+  const wait = async (page, seconds) => { await page.clock.runFor(seconds * 1000); await page.waitForTimeout(150); };
+
+  const openWishlist = async (page, { status, sub, answers, ...more } = {}) => {
+    const calls = await mockMyTeam(page, {
+      draft: true, rivals: [['u2', ['m1']]], ...more,
+      rows: { users: [{ id: 'u2', username: 'Priya' }], wishlist_draft_submissions: sub ? [{ league_id: MOCK_LEAGUE_ID, round_number: 4, status: 'pending', target_ids: [], drop_ids: [], ...sub }] : [], ...more.rows },
+      answers: {
+        get_wishlist_draft_status: { available: true, round_number: 4, phase: 'pre_draft', mode: 'auto', scheduled_at: '2027-01-15T18:00:00Z', max_targets: 4, max_drops: 2, ...status },
+        submit_wishlist_draft: { ok: true }, ...answers,
+      },
+    });
+    await skipOnboarding(page);
+    await page.clock.install();
+    await page.goto(`/league/${MOCK_LEAGUE_ID}/wishlist`);
+    return { saved: () => calls.filter(c => c.name === 'submit_wishlist_draft').map(c => [c.args.p_target_ids, c.args.p_drop_ids]) };
+  };
+  const ready = page => expect(page.getByText(/Your Targets/)).toBeVisible({ timeout: 15000 });
+  const add = (page, name) => page.getByLabel(`Add ${name} to wishlist`, { exact: true }).click();
+  const release = (page, name) => page.locator('label', { hasText: name }).getByRole('checkbox').click();
+  const remove = (page, at = 0) => page.locator('button', { hasText: '✕' }).nth(at).click();
+  const SAVED = { target_ids: ['m4', 'm1'], drop_ids: ['p15'] };
+
+  test('wishlist — opens as I left it, without what is no longer true, and saves nothing by itself', async ({ page }) => {
+    const { saved } = await openWishlist(page, { sub: { target_ids: ['m4', 'p8', 'm1'], drop_ids: ['p15', 'm2'] } });
+    await ready(page);
+    await expect(page.getByText('Your Targets — 2/4')).toBeVisible();
+    await expect(page.getByText('Willing to Release — 1/2')).toBeVisible();
+    await expect(page.getByTestId('main-content')).toContainText(/1MIDOdegaard.*2FWDWatkins.*Owned by Priya/s);
+    await wait(page, 40);
+    expect(saved()).toEqual([]);
+  });
+
+  test('wishlist — what I change is saved by itself, once, in my order', async ({ page }) => {
+    const { saved } = await openWishlist(page, { sub: SAVED });
+    await ready(page);
+    await add(page, 'Wharton');
+    await page.locator('button', { hasText: '▲' }).nth(2).click();
+    await release(page, 'Andreas');
+    await wait(page, 4);
+    expect(saved()).toEqual([[['m4', 'm5', 'm1'], ['p15', 'p12']]]);
+    await expect(page.getByText(/^Saved \d/)).toBeVisible();
+    await expect(page.getByRole('checkbox', { disabled: true }).first()).toBeAttached(); // two is the most
+  });
+
+  test('wishlist — taking off the last player and the last release is saved too', async ({ page }) => {
+    const { saved } = await openWishlist(page, { sub: { target_ids: ['m4'], drop_ids: ['p15'] } });
+    await ready(page);
+    await remove(page);
+    await release(page, 'Wissa');
+    await wait(page, 4);
+    expect(saved().at(-1)).toEqual([[], []]);
+  });
+
+  test('wishlist — leaving right after a change still saves that change', async ({ page }) => {
+    const { saved } = await openWishlist(page, { sub: SAVED });
+    await ready(page);
+    await add(page, 'Wharton');
+    await page.waitForTimeout(300);
+    await add(page, 'Munoz');
+    await page.evaluate(() => { history.pushState({}, '', '/home'); dispatchEvent(new PopStateEvent('popstate')); });
+    await expect.poll(() => saved().at(-1), { timeout: 1500 }).toEqual([['m4', 'm1', 'm5', 'm6'], ['p15']]); // at once, not after the usual wait
+  });
+
+  test('wishlist — a save that fails is tried again with what is on the screen', async ({ page }) => {
+    let down = true;
+    const { saved } = await openWishlist(page, { sub: SAVED, refuse: (method, name) => down && name === 'submit_wishlist_draft' });
+    await ready(page);
+    await add(page, 'Wharton');
+    await wait(page, 4);
+    await expect(page.getByText(/not saved|save failed/i)).toBeVisible();
+    down = false;
+    const before = saved().length;
+    await wait(page, 31);
+    expect(saved().slice(before)).toEqual([[['m4', 'm1', 'm5'], ['p15']]]);
+  });
+
+  for (const [what, refuse] of [
+    ['the player list', (method, name) => name === 'players'],
+    ['my team', (method, name) => name === 'squads'],
+    ['my saved list', (method, name) => name === 'wishlist_draft_submissions'],
+    ['the draft of this round', (method, name) => name === 'get_wishlist_draft_status'],
+  ]) {
+    test(`wishlist — when ${what} cannot be read I am told, and my list is left alone`, async ({ page }) => {
+      let down = true;
+      const { saved } = await openWishlist(page, { sub: SAVED, refuse: (...a) => down && refuse(...a) });
+      await expect(page.getByText('Could not load your wishlist')).toBeVisible({ timeout: 15000 });
+      await wait(page, 40);
+      expect(saved()).toEqual([]);
+      down = false;
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(page.getByText('Your Targets — 2/4')).toBeVisible();
+    });
+  }
+
+  test('wishlist — sending it shows the list and when the draft runs, and I can still change it', async ({ page }) => {
+    const { saved } = await openWishlist(page, { sub: SAVED });
+    await ready(page);
+    await page.getByRole('button', { name: 'Submit (2 targets, 1 releases)' }).click();
+    await expect(page.getByText('Wishlist Submitted')).toBeVisible();
+    await expect(page.getByText(/2 targets ranked, 1 player released for round 4\. Draft runs .*15/)).toBeVisible();
+    expect(saved()).toEqual([[SAVED.target_ids, SAVED.drop_ids]]);
+    await page.getByRole('button', { name: 'Edit list' }).click();
+    await ready(page);
+  });
+
+  test('wishlist — when the draft starts while I am changing my list, I am told and the list closes', async ({ page }) => {
+    let phase = 'pre_draft';
+    await openWishlist(page, { sub: SAVED, answers: {
+      get_wishlist_draft_status: () => ({ available: true, round_number: 4, phase, mode: 'manual', max_targets: 4, max_drops: 2 }),
+      submit_wishlist_draft: { ok: false, code: 'DRAFT_RUNNING', error: 'The draft is running right now — wishlists are locked for a minute' },
+    } });
+    await ready(page);
+    phase = 'running';
+    await add(page, 'Wharton');
+    await wait(page, 4);
+    await expect(page.getByText('Draft running — list locked')).toBeVisible();
+  });
+
+  for (const [phase, words] of [['free_market', /free market\. Your list is kept/], ['awaiting_round', /Preparing for the next round/]]) {
+    test(`wishlist — says what happens this round (${phase})`, async ({ page }) => {
+      await openWishlist(page, { status: { phase, carried_over_from: 3 } });
+      await ready(page);
+      await expect(page.getByText(words)).toBeVisible();
+      await expect(page.getByText(/Carried over from round 3/)).toBeVisible();
+    });
+  }
+
+  test('wishlist — the round in the header can be read', async ({ page }) => {
+    await openWishlist(page);
+    await ready(page);
+    const colour = await page.getByText('Round 4', { exact: true }).evaluate(e => getComputedStyle(e).color.match(/\d+/g).slice(0, 3).map(Number));
+    expect(Math.max(...colour)).toBeLessThan(120); // dark on the white header
+  });
+
+  test('wishlist — I find players by name, position and club, and never my own', async ({ page }) => {
+    await openWishlist(page);
+    await ready(page);
+    const pool = page.getByTitle('Add to wishlist');
+    await expect(pool).toHaveCount(6);
+    await page.getByRole('button', { name: 'FWD', exact: true }).click();
+    await expect(pool).toHaveCount(3);
+    await page.getByRole('button', { name: 'Club ▾' }).click();
+    await page.getByRole('checkbox', { name: 'Aston Villa' }).click();
+    await page.getByRole('button', { name: 'Show 1 Club' }).click();
+    await expect(pool).toHaveCount(1);
+    await page.getByPlaceholder('Search players...').fill('solanke');
+    await expect(page.getByText('No players found')).toBeVisible();
+  });
+
+  const openDraft = async (page, { sub, ...more } = {}) => {
+    const pool = [['m1', 'Watkins', 'FWD', 'Aston Villa'], ['m2', 'Gyökeres', 'FWD', 'Arsenal'], ['m4', 'Odegaard', 'MID', 'Arsenal'], ['m5', 'Wharton', 'MID', 'Crystal Palace'], ['m6', 'Munoz', 'DEF', 'Crystal Palace'],
+      ...[1, 2, 3, 4].map(n => [`g${n}`, `Keeper ${n}`, 'GK', 'Fulham'])].map(([id, name, position, club]) => ({ id, name, position, club, price: 5 }));
+    const calls = await mockMyTeam(page, { league: { league_mode: 'draft', format: 'noduplicate', ...more.league }, owned: null, ...more,
+      rows: { draft_submissions: sub ? [{ league_id: MOCK_LEAGUE_ID, phase: 'group', status: 'pending', player_ids: sub }] : [], ...more.rows }, answers: { get_cup_available_players: pool, ...more.answers } });
+    await skipOnboarding(page);
+    await page.clock.install();
+    await page.goto(`/league/${MOCK_LEAGUE_ID}/draft`);
+    const rows = () => calls.filter(c => c.name === 'POST draft_submissions').map(c => [c.args].flat()[0]);
+    return { rows, saved: () => rows().map(r => r.player_ids) };
+  };
+  const listed = (page, n) => expect(page.getByText(new RegExp(`Your List — ${n}/`))).toBeVisible({ timeout: 15000 });
+  const pick = async (page, name) => { await page.getByRole('button', { name: new RegExp(name) }).first().click(); await page.getByRole('button', { name: 'Add to List' }).click(); };
+
+  test('first draft — my list opens as I left it, and what I change is saved', async ({ page }) => {
+    const { saved } = await openDraft(page, { sub: ['m4', 'm1'] });
+    await listed(page, 2);
+    await wait(page, 40);
+    expect(saved()).toEqual([]);
+    await pick(page, 'Wharton');
+    await page.locator('button', { hasText: '▲' }).nth(1).click();
+    await wait(page, 4);
+    expect(saved()).toEqual([['m1', 'm4', 'm5']]);
+  });
+
+  test('first draft — taking off the last player is saved too', async ({ page }) => {
+    const { saved } = await openDraft(page, { sub: ['m4'] });
+    await listed(page, 1);
+    await remove(page);
+    await wait(page, 4);
+    expect(saved()).toEqual([[]]);
+  });
+
+  for (const [what, table] of [['the player list', 'get_cup_available_players'], ['my saved list', 'draft_submissions'], ['whether the draft has run', 'draft_allocations']]) {
+    test(`first draft — when ${what} cannot be read I am told, and my list is left alone`, async ({ page }) => {
+      let down = true;
+      const { saved } = await openDraft(page, { sub: ['m4', 'm1'], refuse: (method, name) => down && name === table });
+      await expect(page.getByText('Could not load your draft list')).toBeVisible({ timeout: 15000 });
+      await wait(page, 40);
+      expect(saved()).toEqual([]);
+      down = false;
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await listed(page, 2);
+    });
+  }
+
+  test('first draft — the league admin only sees my list as sent when I press Submit', async ({ page }) => {
+    const { rows } = await openDraft(page, { sub: ['m4'] });
+    await listed(page, 1);
+    await pick(page, 'Wharton');
+    await wait(page, 4);
+    expect(rows().map(r => !!r.submitted_at)).toEqual([false]);
+    await page.getByRole('button', { name: /^Submit List/ }).click();
+    await expect(page.getByText('Draft Submitted')).toBeVisible();
+    expect(rows().map(r => !!r.submitted_at)).toEqual([false, true]);
+  });
+
+  test('first draft — a page left open does not reopen a list that the draft has used', async ({ page }) => {
+    const { rows } = await openDraft(page, { sub: ['m4'] });
+    await listed(page, 1);
+    await pick(page, 'Wharton');
+    await wait(page, 4);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).not.toHaveProperty('status');
+  });
+
+  test('first draft — a name is found without its accents', async ({ page }) => {
+    await openDraft(page);
+    await listed(page, 0);
+    await page.getByPlaceholder('Search players...').fill('gyokeres');
+    await expect(page.getByText('Gyökeres')).toBeVisible();
+  });
+
+  test('first draft — Auto-Fill keeps what I chose first and takes no more keepers than fit', async ({ page }) => {
+    const { saved } = await openDraft(page, { sub: ['m4'] });
+    await listed(page, 1);
+    await page.getByRole('button', { name: /Auto-Fill/ }).click();
+    await page.getByRole('button', { name: /^Submit List/ }).click();
+    await expect(page.getByText('Draft Submitted')).toBeVisible();
+    const list = saved().at(-1);
+    expect(list[0]).toBe('m4');
+    expect(new Set(list).size).toBe(list.length);
+    expect(list.filter(id => id.startsWith('g')).length).toBeLessThanOrEqual(4);
+    expect(list).toEqual(expect.arrayContaining(['m1', 'm2', 'm5', 'm6']));
+  });
+
+  test('first draft — a swipe over my list scrolls, only the handle drags', async ({ page }) => {
+    await openDraft(page, { sub: ['m4', 'm1'] });
+    await listed(page, 2);
+    const row = page.locator('div', { has: page.locator('button', { hasText: '✕' }) }).last();
+    expect(await row.evaluate(e => getComputedStyle(e).touchAction)).not.toBe('none');
+  });
+
+  test('first draft — after the draft has run I land in the league', async ({ page }) => {
+    await openDraft(page, { draft: true });
+    await expect(page).toHaveURL(new RegExp(`/league/${MOCK_LEAGUE_ID}$`), { timeout: 15000 });
   });
 });
 
