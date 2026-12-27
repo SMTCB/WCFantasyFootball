@@ -1,6 +1,6 @@
 // What `npm run ready` refuses: a change whose test, document or migration did not move along.
 import { describe, expect, it } from 'vitest';
-import { appWithoutTest, brokenLinks, migrationsLeftOut, notInTheMap } from '../../scripts/lib/readiness.mjs';
+import { appWithoutTest, brokenLinks, migrationsLeftOut, notInTheMap, sendsToGitHub } from '../../scripts/lib/readiness.mjs';
 
 describe('ready', () => {
   it('refuses an app change without a test, unless a commit says why', () => {
@@ -32,5 +32,10 @@ describe('ready', () => {
     const text = '[1](../b%20c.md#part) [2](https://x.y) [3](#here) `[4](no.md)`';
     expect(brokenLinks('docs/api/a.md', text, there)).toEqual([]);
     expect(brokenLinks('docs/api/a.md', '[1](b.md)', there)).toHaveLength(1);
+  });
+
+  it('looks at a push to GitHub, and leaves other commands alone', () => {
+    for (const yes of ['git push -u origin main', 'cd a && git -C /b push', 'git -c x.y=z push origin HEAD']) expect(sendsToGitHub(yes), yes).toBe(true);
+    for (const no of ['git stash push -u', 'git status', 'git commit -m "push it"', 'npm run push']) expect(sendsToGitHub(no), no).toBe(false);
   });
 });

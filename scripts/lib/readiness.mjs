@@ -44,3 +44,8 @@ export function appWithoutTest(changed, messages) {
   if (/^No test needed: \S.{9,}/m.test(messages)) return [];
   return ['The app changed and no test did. Add or change a test, or write a line "No test needed: <why>" in a commit message.'];
 }
+
+/** Is there a `git push` in this command? `git stash push` only sets work aside. */
+export function sendsToGitHub(command) {
+  return /\bgit(\s+-\S+(\s+(?!push\b)[^\s-]\S*)?)*\s+push\b/.test(command);
+}

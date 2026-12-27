@@ -10,7 +10,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { appWithoutTest, brokenLinks, migrationsLeftOut, notInTheMap } from './lib/readiness.mjs';
+import { appWithoutTest, brokenLinks, migrationsLeftOut, notInTheMap, sendsToGitHub } from './lib/readiness.mjs';
 
 const args = process.argv.slice(2);
 const has = (flag) => args.includes(flag);
@@ -18,7 +18,7 @@ const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1e8 
 
 if (has('--hook')) {
   const command = JSON.parse(readFileSync(0, 'utf8') || '{}').tool_input?.command ?? '';
-  if (!/\bgit\b[^\n;&|]*\spush\b/.test(command) || /--delete\b/.test(command)) process.exit(0);
+  if (!sendsToGitHub(command) || /--delete\b/.test(command)) process.exit(0);
 }
 const only = has('--check') || has('--hook');
 const problems = [];

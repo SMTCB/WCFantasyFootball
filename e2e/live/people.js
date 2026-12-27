@@ -24,11 +24,18 @@ export async function openBrowserFor(browser, name, contextOptions) {
   }
   const page = await context.newPage();
   const person = { name, page, context, problems: [], api: null };
+  // Said at once as well: a test that then waits for the page fails with "timeout", which explains nothing.
+  const crashed = why => {
+    person.problems.push(`${name}: the page crashed: ${why}`);
+    console.log(`${name}: the page crashed: ${why}`);
+  };
   page.on('pageerror', e => {
     // How the iPhone's browser reports a request that was cut off by leaving the screen: not a fault, see below.
     if (/ due to access control checks\.$/.test(e.message)) return;
-    person.problems.push(`${name}: the page crashed: ${e.message}`);
+    crashed(e.message);
   });
+  // The app catches its own crashes and shows "Something went wrong": the browser never reports those.
+  page.on('console', m => { if (m.type() === 'error' && m.text().startsWith('[ErrorBoundary]')) crashed(m.text().slice(0, 400)); });
   page.on('request', r => {
     const key = r.headers().apikey;
     if (key && !person.api) person.api = { url: new URL(r.url()).origin, key };
