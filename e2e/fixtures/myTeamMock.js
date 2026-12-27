@@ -143,6 +143,7 @@ export async function mockMyTeam(page, opts = {}) {
         body = body.filter(row => !(k in row) || String(row[k]) === v.slice(3));
       }
     }
+    if (Array.isArray(body) && url.searchParams.has('limit')) body = body.slice(0, Number(url.searchParams.get('limit')));
     // The database answers a new row with that row, once it is in.
     if (!isRpc && req.method() === 'POST') body = [req.postDataJSON()].flat().map((row, i) => ({ id: `NEW${i}`, ...row }));
     else if (!isRpc && req.method() !== 'GET' && req.method() !== 'HEAD') body = [];

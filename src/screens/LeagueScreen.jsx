@@ -10,7 +10,6 @@ import { useAuctions } from '../hooks/useAuctions';
 import { useTradeProposals } from '../hooks/useTradeProposals';
 import { useTradeBuilder } from '../hooks/useTradeBuilder';
 import { useCommissioner } from '../hooks/useCommissioner';
-import { useLeagueStats } from '../hooks/useLeagueStats';
 import { useBettingLeaderboard } from '../hooks/useBettingLeaderboard';
 import { leagueTab, noticeTab } from '../lib/leagueTabs';
 import { LoadingRows } from '../components/Skeleton';
@@ -149,7 +148,7 @@ function League({ leagueId, user, showToast }) {
       {ready && tab === 'market_report' && <MarketReportView leagueId={leagueId} members={members} currentUser={user} />}
       {ready && tab === 'bets' && <BetsTabHub leagueId={leagueId} squadId={mySquad?.id ?? null} currentGW={round} />}
       {ready && tab === 'betting' && <BettingTab leagueId={leagueId} user={user} />}
-      {ready && tab === 'stats' && <StatsTab leagueId={leagueId} members={members} user={user} />}
+      {ready && tab === 'stats' && <StatsView leagueId={leagueId} currentUser={user} />}
       {ready && tab === 'admin' && <AdminTab league={league} windowType={transferWindow.windowType} replayTour={tours.replayCommissionerTour} memberCount={members.length} onChanged={reload} />}
       {ready && tab === 'trading' && (
         <TradingView
@@ -202,11 +201,6 @@ function OpenTrades({ incoming, sent }) {
 }
 
 // These load what they show only when their tab is open.
-function StatsTab({ leagueId, members, user }) {
-  const { loading, ...stats } = useLeagueStats(leagueId);
-  return <StatsView {...stats} statsLoading={loading} members={members} currentUser={user} />;
-}
-
 function BettingTab({ leagueId, user }) {
   const { leaderboard, myBetsByType, loading } = useBettingLeaderboard(leagueId, user?.id);
   return <BettingLeaderboardView leaderboard={leaderboard} myBetsByType={myBetsByType} currentUser={user} betLoading={loading} />;
