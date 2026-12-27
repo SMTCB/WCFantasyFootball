@@ -390,7 +390,7 @@ There is a league default (`league_config.wishlist_draft_mode`, scope `default`)
    - carries unfinished wishlists over (`carried_over_from`).
 2. **`sync_wishlist_draft_kickoffs`** keeps kickoff and deadline in sync if fixtures move.
 3. **`run-wishlist-draft` cron (`*/15`)** claims due windows: auto at `scheduled_at`, manual run requests, and everything still pending at `hard_deadline_at`. It records `run_trigger` = `manual` | `auto` | `deadline`.
-4. **`_shared/wishlistDraft.ts`** snapshots squads, runs `runSnakeDraft` (with the formation-floor reserve) and calls `commit_wishlist_draft`. That call is atomic: it locks the league's squads and verifies each `expected_players`.
+4. **`_shared/wishlistDraft.ts`** has the plan made by `_shared/wishlistPlan.ts` (snapshots squads, runs `runSnakeDraft` with the formation-floor reserve) and calls `commit_wishlist_draft`. That call is atomic: it locks the league's squads and verifies each `expected_players`.
    - `STALE`: re-snapshot and re-run, up to 3 attempts, then release the claim back to `scheduled` for the next tick.
    - `NOT_RUNNING`: the claim was lost, so give up.
 5. **On success:**
