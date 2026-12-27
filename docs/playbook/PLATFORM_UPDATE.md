@@ -12,6 +12,7 @@ About once a month, and at once when a check reports a known hole in a package. 
 |---|---|
 | Vite | It broke pages three times through the order of imports (the TDZ rule in [CLAUDE.md](../../CLAUDE.md)). Always `npm run build` and open the built app |
 | Playwright | The browsers belong to the version. The weekly run is pinned to a system it supports |
+| `supabase-js-live` | Only for tests. The live programs always load the newest Supabase library, so bring this one to the newest version every month |
 | Supabase CLI | The version is pinned in `ci.yml` and `weekly.yml`: change both |
 | Node | The version is in every workflow: change all |
 | Capacitor | iOS and Android together, then `npm run native:sync`. See [MOBILE_DEVELOPMENT.md](../reference/MOBILE_DEVELOPMENT.md) |

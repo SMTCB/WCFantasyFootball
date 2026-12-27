@@ -91,7 +91,8 @@ test('with eight left the captain window opens; giving up counts as losing, and 
 });
 
 test('the champion ends it, and the points are right', async () => {
-  await job({ results: played(5) });
+  const { ok, results } = await job({ results: played(5) });
+  expect({ ok, ...results.find(r => r.tournament === NAME) }).toMatchObject({ ok: true, scored: 1 });
   expect((await masters.players())['TEST_Seed 1']).toMatchObject({ rounds_won: 5, eliminated: false, round_reached: 'champion' });
   expect(await masters.status()).toMatchObject({ status: 'completed' });
   // Seed 1 won 5 rounds (2 each), 5 and 6 two (3 each), 11 and 12 one (4 each), 17 and 18 none.

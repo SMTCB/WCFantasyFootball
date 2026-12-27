@@ -112,7 +112,10 @@ async function run(supabase, t) {
   done.changed = [...changes.values()].flat().length;
 
   if (champion) {
-    const { data, error } = await supabase.functions.invoke('score-tennis-tournament', { body: { tournament_id: t.id } });
+    // The library does not pass a key of the newer kind on to another function by itself.
+    const { data, error } = await supabase.functions.invoke('score-tennis-tournament', {
+      body: { tournament_id: t.id }, headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+    });
     if (error) throw new Error(`Scoring failed: ${error.message}`);
     done.scored = data?.scored ?? 0;
   } else if (eightLeft && t.status === 'in_progress') {

@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>92</strong><span>open</span></div>
+      <div class="total-pill"><strong>91</strong><span>open</span></div>
       <div class="total-pill"><strong>2</strong><span>closed</span></div>
     </div>
   </div>
@@ -171,7 +171,7 @@
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
-<span class="chip" data-filter-priority="p2">P2 — MEDIUM (46)</span>
+<span class="chip" data-filter-priority="p2">P2 — MEDIUM (45)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (34)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
@@ -185,13 +185,13 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">92</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">91</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">2</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
-<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">46</span></div>
+<div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">45</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">34</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
@@ -448,7 +448,7 @@
     </section>
 
     <section class="item-group" id="group-p2" data-group="p2">
-      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">46</span></h2>
+      <h2 class="group-title" style="--tab-color:#b8720e">P2 — MEDIUM <span class="group-count">45</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="md-9b link a freeform bet to a real match so its thread shows the live score optional, left from s29 (md-9). squad-total bets already show live totals. a freeform bet (&quot;spurs drop points on saturday&quot;) has no match attached, so it shows no score. needs your decision first: whether the composer asks for a match. if yes, a new nullable `fixture_id` column on `p2p_challenges` (a migration, needs your yes), a match picker in the composer, and the score in the thread. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -1017,23 +1017,6 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>No screen to enter the matches of the ATP Finals</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-26. <code>admin_seed_atp_finals_matches</code> can only be called by hand, and the result form on the tennis admin page asks for the winner's internal id. Needed before the ATP Finals of November 2027.</p></dd></div>
-        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
-        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
-        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
-      </dl></template>
-      </article>
-
-      <article class="card" data-status="open" data-priority="p2" data-kind="none" data-search="ten-score-1 after a tennis final the points are not counted by themselves found 2026-12-27 in the first live run. `sync-tennis-results` corrects the results, but its call to `score-tennis-tournament` is refused (401), so the us open 2026 stays &quot;in progress&quot; (nobody had a team). probably the access key is not passed on the way the live server expects: pass it explicitly, as `ingest-match-events` does. `eliminate-cup-club` calls `calculate-relaxation` in the same way: fix both. first a test with the newer kind of key, which the test server does not use. open backlog — prioritised p2 — medium" style="--tab-color:#b8720e" tabindex="0">
-        <div class="card-top"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-        <h3 class="card-title">After a tennis final the points are not counted by themselves</h3>
-        <p class="card-summary">Found 2026-12-27 in the first live run. <code>sync-tennis-results</code> corrects the results, but its call to <code>score-tennis-tournament</code> is refused (401), so the US Open 2026 stays "in progress" (nobody had a team). Probably the access key is not passed on the way the live server expects: pass it explicitly, as <code>ingest-match-events</code> does. <code>eliminate-cup-club</code> calls <code>calculate-relaxation</code> in the same way: fix both. First a test with the newer kind of key, which the test server does not use.</p>
-        <div class="card-foot"><span class="foot-id">TEN-SCORE-1</span><span class="foot-effort">~1 h, live before 17 January 2027</span></div>
-        <template>
-      <div class="drawer-badges"><span class="badge-mini pr-p2">P2 — MEDIUM</span><span class="type-tag t-bug">BUG</span></div>
-      <h2 class="drawer-title">After a tennis final the points are not counted by themselves</h2>
-      <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>After a tennis final the points are not counted by themselves</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-27 in the first live run. <code>sync-tennis-results</code> corrects the results, but its call to <code>score-tennis-tournament</code> is refused (401), so the US Open 2026 stays "in progress" (nobody had a team). Probably the access key is not passed on the way the live server expects: pass it explicitly, as <code>ingest-match-events</code> does. <code>eliminate-cup-club</code> calls <code>calculate-relaxation</code> in the same way: fix both. First a test with the newer kind of key, which the test server does not use.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P2 — MEDIUM</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
