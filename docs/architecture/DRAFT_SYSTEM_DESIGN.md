@@ -422,7 +422,7 @@ Carry-over keeps targets that are now owned by someone else (decision "option a"
 
   It imports the leaf module `src/lib/wishlistDraft.js`, not `useWishlistDraft`, to respect the Rolldown TDZ rule.
 - **Banners:** `WishlistDraftBanner` and `TransferWindowBanner` show "Draft runs <time>" or "Commissioner runs the draft — latest <time>".
-- **Gazette:** `GazetteDraftReport` lists skipped targets and the trigger.
+- **Gazette:** `DraftReports` lists skipped targets and the trigger.
 
 ---
 
