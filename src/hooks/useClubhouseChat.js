@@ -7,6 +7,7 @@ export function useClubhouseChat(channelId) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const userMetaCache = useRef({});
+  const deleted = useRef(new Set()); // a history or live notice from before the deletion must not bring one back
 
   const resolveUsername = useCallback(async (userId) => {
     if (userMetaCache.current[userId]) return userMetaCache.current[userId];
@@ -36,7 +37,7 @@ export function useClubhouseChat(channelId) {
         (users ?? []).forEach(u => { userMetaCache.current[u.id] = u.username ?? '?'; });
       }
 
-      setMessages(newestLast.map(m => ({
+      setMessages(newestLast.filter(m => !deleted.current.has(m.id)).map(m => ({
         id: m.id,
         userId: m.user_id,
         username: userMetaCache.current[m.user_id] ?? '?',
@@ -56,7 +57,7 @@ export function useClubhouseChat(channelId) {
   // The same message can come from the history, from sending it and over the live connection.
   const addMessage = useCallback(async (msg) => {
     const username = await resolveUsername(msg.user_id);
-    setMessages(prev => (prev.some(m => m.id === msg.id) ? prev : [...prev, {
+    setMessages(prev => (deleted.current.has(msg.id) || prev.some(m => m.id === msg.id) ? prev : [...prev, {
       id: msg.id,
       userId: msg.user_id,
       username,
@@ -101,6 +102,7 @@ export function useClubhouseChat(channelId) {
   const deleteMessage = useCallback(async (messageId) => {
     const { error } = await supabase.from('clubhouse_messages').delete().eq('id', messageId);
     if (error) throw error;
+    deleted.current.add(messageId);
     setMessages(prev => prev.filter(m => m.id !== messageId));
   }, []);
 

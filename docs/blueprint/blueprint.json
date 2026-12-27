@@ -608,7 +608,7 @@
       "db": ["*chat*", "get_unread_mentions", "mark_mention_read", "notify_on_direct_message", "trg_room_reaction_notice", "post_bet_activity_message", "trg_room_bet_taken"],
       "tables": ["clubhouse_channels", "clubhouse_messages", "clubhouse_reactions", "chat_messages", "direct_messages", "league_chat_read_status"],
       "jobs": [],
-      "tests": ["clubhouseChat", "betThread", "room", "platform: ${name} — composer", "platform: a notice opens the Room"],
+      "tests": ["clubhouseChat", "roomMessages", "betThread", "room", "platform: ${name} — composer", "platform: a notice opens the Room"],
       "promises": [
         {"text": "A message reaches others without reloading.", "tests": ["season: a message in the Room"]},
         {"text": "A notice about a message opens the Room on that message.", "tests": ["platform: a notice opens the Room"]},
@@ -616,7 +616,7 @@
         {"text": "What I send shows on my own screen at once, also without the live connection.", "tests": ["room: what I send shows", "betThread: shows the newest messages"]},
         {"text": "A message I send while the Room is still loading is not lost.", "tests": ["room: a message typed while"]},
         {"text": "In a busy Room, and under a busy bet, the newest messages are there.", "tests": ["room: in a busy Room", "betThread: shows the newest messages"]},
-        {"text": "I can delete my own message, and only mine.", "tests": ["room: only the writer can delete"]},
+        {"text": "I can delete my own message, and only mine. It does not come back.", "tests": ["room: only the writer can delete", "roomMessages: a message I deleted"]},
         {"text": "Reactions are saved and shown to others.", "tests": ["room: a reaction is kept"]}
       ],
       "rules": [

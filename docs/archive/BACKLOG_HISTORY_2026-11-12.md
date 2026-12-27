@@ -7057,5 +7057,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 
   Player names no longer shrink to nothing on a phone when somebody has many marks. 13 deliberate breaks, all caught. New: `useLoaded`, for anything that loads something for one key and must not show a late answer.
 - **Test runs no longer fail on a 502 (2026-12-27):** now and then a write in a local or GitHub run was answered with a 502. The database's API closes a connection after 30 to 60 idle seconds (measured), while the gateway kept using it for 60. `scripts/e2e-local.mjs` now sets the gateway to 20.
+- **A deleted message came back in the Room (2026-12-27):** found by the live battery. Somebody who deleted a message right after sending it saw it again until the next reload: the live connection tells about a new message a moment later, and that put it back. The Room now remembers what was deleted.
 
 Last Updated: 2026-12-27
