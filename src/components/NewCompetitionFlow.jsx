@@ -384,7 +384,7 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}
       >
-        <div role="presentation"
+        <div role="dialog" aria-modal="true" aria-label="New competition"
           onClick={e => e.stopPropagation()}
           style={{
             width: 460, maxWidth: '92vw', maxHeight: '85vh', overflowY: 'auto',

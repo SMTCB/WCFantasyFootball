@@ -5,8 +5,8 @@ import { mgrHue } from './HubConstants';
 import { LoadingRows } from '../Skeleton';
 import ClubCrest from '../ClubCrest';
 import ManagerTeamSheet from './ManagerTeamSheet';
+import { ordinal } from '../../lib/ordinal';
 
-const ordinal = n => { const v = n % 100; const ends = ['th', 'st', 'nd', 'rd']; return n + (ends[(v - 20) % 10] || ends[v] || 'th'); };
 const initials = name => { const w = name.trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : name.slice(0, 2)).toUpperCase(); };
 
 /** `manager`: { user_id, name, rank, total_points }. */

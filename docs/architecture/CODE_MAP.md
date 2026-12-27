@@ -17,7 +17,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
 | [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 5 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
-| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 167 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform |
+| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 168 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform |
 | [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 12 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 11 | **none** |
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 25 | **none** |
@@ -30,7 +30,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [BetsScreen](#betsscreen) | `/bets` | 32 | platform |
 | [MyBetsScreen](#mybetsscreen) | `/my-bets` | 12 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 22 | f1-screens, platform |
-| [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 24 | f1-screens |
+| [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 24 | f1-screens, platform |
 | [F1SeasonBetsScreen](#f1seasonbetsscreen) | `/f1/:paddockId/season` | 11 | f1-screens |
 | [F1StandingsScreen](#f1standingsscreen) | `/f1/:paddockId/standings` | 10 | f1-screens |
 | [F1ReportScreen](#f1reportscreen) | `/f1/:paddockId/report` | 11 | f1-screens |
@@ -41,8 +41,8 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 10 | platform, tennis-screens |
 | [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 8 | platform, tennis-screens |
 | [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 10 | tennis-screens |
-| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 49 | platform |
-| [HomeDashboardScreen](#homedashboardscreen) | `/home` | 31 | platform |
+| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 62 | platform |
+| [HomeDashboardScreen](#homedashboardscreen) | `/home` | 32 | platform |
 | [TrophyCabinetScreen](#trophycabinetscreen) | `/trophy` | 8 | platform, trophy-cabinet-screen |
 
 "Parts" is how many other files the screen pulls in.
@@ -298,7 +298,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/ClubhouseScreen.jsx](../../src/screens/ClubhouseScreen.jsx)
 
-- **Hooks:** `useAuth`, `useChallenges`, `useClubhouseChat`, `useClubhouseFrontpage`, `useConfirmDialog`, `useGroupBets`, `useHereNow`, `useLiveUpdates`, `useMyLeaguePositions`, `useRoomPulse`, `useRoomReactions`, `useWallet`, `useYourMove`
+- **Hooks:** `useAuth`, `useBetRecords`, `useChallenges`, `useClubhouseChat`, `useClubhouseFrontpage`, `useConfirmDialog`, `useGroupBets`, `useHereNow`, `useLiveUpdates`, `useMyLeaguePositions`, `useRoomPulse`, `useRoomReactions`, `useViewport`, `useWallet`, `useYourMove`
 - **Tables:** `clubhouse_channels`, `clubhouse_messages`, `clubhouse_reactions`, `fixtures`, `frontpage_comments`, `frontpage_editions`, `frontpage_reactions`, `league_members`, `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `squads`, `users`
 - **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_my_challenges`, `get_my_wallet`, `get_open_challenges`, `get_paddock_leaderboard`, `get_player_box_leaderboard`, `join_p2p_bet`, `submit_bet_answer`
 - **Edge Functions:** `generate-frontpage-edition`
@@ -493,4 +493,4 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `run-wishlist-draft` | League, WishlistDraft |
 | `score-f1-race` | F1Admin |
 
-Last Updated: 2026-12-26
+Last Updated: 2026-12-27

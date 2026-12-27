@@ -4,6 +4,7 @@ import { openScreen } from './screen.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
+import { mockClubhouse, CLUB } from './fixtures/clubhouseMock.js';
 
 const ROUTES = [
   '/', '/clubhouse', '/squad', '/league', '/live', '/scores', '/market', '/recap', '/bracket', '/bets', '/my-bets',
@@ -624,6 +625,273 @@ test.describe('My team — substitutions and the list', () => {
     down = true;
     await page.getByRole('button', { name: 'LIST FOR TRADE', exact: true }).last().click();
     await expect(page.getByText(/could not be opened for trade/i)).toBeVisible();
+  });
+});
+
+// ── 3b. A Clubhouse with leagues, people and settings (fixed answers) ─────────
+test.describe('Clubhouse — leagues, people and settings', () => {
+  const open = async (page, opts, at = '') => {
+    const club = await mockClubhouse(page, opts);
+    await skipOnboarding(page);
+    await page.goto(`/clubhouse/${CLUB}${at}`);
+    await expect(page.getByRole('heading', { name: 'TEST_Club', level: 1 })).toBeVisible({ timeout: 15000 });
+    return club;
+  };
+  const main = page => page.getByTestId('main-content');
+  const card = (page, name) => main(page).getByRole('button', { name: new RegExp(`${name}.*Enter`) });
+  const goTo = (page, name) => main(page).getByRole('button', { name, exact: true }).click();
+  const person = (page, name) => main(page).getByTestId('member').filter({ hasText: name });
+  const said = (page, text) => expect(main(page).getByText(text)).toBeVisible();
+
+  test('each league card says where I stand, and the header how I do in all of them', async ({ page }) => {
+    await open(page);
+    await said(page, /Clubhouse · 4 leagues/i);
+    await expect(card(page, 'TEST_Sunday')).toContainText('2nd of 3 · 412 pts · 18 behind Priya');
+    await expect(card(page, 'TEST_Grid')).toContainText('1st of 2 · 90 pts · 13 clear of Tom');
+    await expect(card(page, 'TEST_Court')).toContainText('Only entry · 0 pts');
+    await expect(card(page, 'TEST_Last year')).toContainText(/finished/i);
+    await said(page, 'You lead 1 of 2 leagues · 13 pts ahead of Tom');
+  });
+
+  for (const [name, address] of [['TEST_Sunday', '/league/L1'], ['TEST_Grid', '/f1/P1'], ['TEST_Court', '/tennis']]) {
+    test(`${name} opens from its card`, async ({ page }) => {
+      await open(page);
+      await card(page, name).click();
+      await expect(page).toHaveURL(new RegExp(`${address}($|\\?)`));
+      if (address === '/tennis') expect(await page.evaluate(() => Object.values(localStorage))).toContain('B1');
+    });
+  }
+
+  test('alone in a Clubhouse I am asked to bring someone, with a bet or a link', async ({ page }) => {
+    await open(page, { alone: true });
+    await said(page, 'It is just you in here');
+    await goTo(page, 'Share a link instead');
+    await expect(page.getByRole('dialog')).toContainText('TEST_C1-CODE');
+    await page.keyboard.press('Escape');
+    await goTo(page, 'Invite with a bet');
+    await expect(page).toHaveURL(/\/bets\?new=1&circle=TEST_C1/);
+  });
+
+  test('a Clubhouse without leagues offers to make one', async ({ page }) => {
+    await open(page, { leagues: { football: [], f1: [], tennis: [] } });
+    await expect(main(page).getByText('It is just you in here')).toHaveCount(0);
+    await said(page, 'No competitions yet');
+    await goTo(page, 'Create a competition →');
+    await expect(page.getByRole('dialog', { name: 'New competition' })).toBeVisible();
+  });
+
+  test('while a Clubhouse is loading it does not say I am alone or that there are no leagues', async ({ page }) => {
+    const { release } = await open(page, { slow: ['get_clubhouse_competitions'] });
+    await page.waitForTimeout(800);
+    await expect(main(page).getByText(/It is just you|No competitions yet/)).toHaveCount(0);
+    release();
+    await expect(card(page, 'TEST_Sunday')).toBeVisible();
+  });
+
+  test('when the leagues cannot be read I am told, and can try again', async ({ page }) => {
+    let broken = true;
+    await open(page, { refuse: name => broken && name === 'get_clubhouse_competitions' });
+    await said(page, 'Could not load this Clubhouse');
+    await expect(main(page).getByText(/It is just you|No competitions yet/)).toHaveCount(0);
+    broken = false;
+    await goTo(page, 'Try again');
+    await expect(card(page, 'TEST_Sunday')).toBeVisible();
+  });
+
+  test('when my Clubhouses cannot be read I am not asked to create my first one', async ({ page }) => {
+    let broken = true;
+    await mockClubhouse(page, { refuse: name => broken && name === 'circle_members' });
+    await skipOnboarding(page);
+    await page.goto(`/clubhouse/${CLUB}`);
+    await said(page, 'Could not load your Clubhouses');
+    broken = false;
+    await goTo(page, 'Try again');
+    await expect(card(page, 'TEST_Sunday')).toBeVisible();
+  });
+
+  test('People shows the owner first, bets won and trophies, and lets me challenge someone', async ({ page }) => {
+    await open(page);
+    await goTo(page, 'People');
+    await expect(main(page).getByTestId('member')).toHaveText([/demo.*OWNER.*Joined Nov 1, 2026.*0\/1/s, /Priya.*2\/3.*4\s*TROPHIES/s, /Tom.*0\/0/s]);
+    await expect(person(page, 'demo').getByRole('button')).toHaveCount(0);
+    await person(page, 'Priya').getByRole('button', { name: 'Challenge Priya' }).click();
+    await expect(page).toHaveURL(/\/bets\?circle=TEST_C1&opponent=u2/);
+  });
+
+  test('removing someone asks first, and tells me when it was refused', async ({ page }) => {
+    let broken = true;
+    const { sent } = await open(page, { refuse: name => broken && name === 'kick_circle_member' }, '?tab=people');
+    const remove = () => person(page, 'Tom').getByRole('button', { name: /kick|remove/i }).click();
+    const sure = name => page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+    await remove();
+    await expect(page.getByRole('dialog')).toContainText('Tom');
+    await sure('Cancel');
+    expect(sent('kick_circle_member')).toEqual([]);
+    await remove();
+    await sure('Remove');
+    await said(page, /Tom could not be removed/);
+    await expect(person(page, 'Tom')).toBeVisible();
+    broken = false;
+    await remove();
+    await sure('Remove');
+    await expect(person(page, 'Tom')).toHaveCount(0);
+    await expect(person(page, 'Priya')).toBeVisible();
+    expect(sent('kick_circle_member').at(-1)).toEqual({ p_circle_id: CLUB, p_user_id: 'u3' });
+  });
+
+  test('a member who is not the owner cannot remove people or open the settings', async ({ page }) => {
+    await open(page, { owner: false }, '?tab=settings');
+    await expect(card(page, 'TEST_Sunday')).toBeVisible(); // the settings address shows the leagues
+    await expect(page.getByLabel('Clubhouse settings')).toHaveCount(0);
+    await goTo(page, 'People');
+    await expect(main(page).getByTestId('member')).toHaveCount(3);
+    await expect(main(page).getByRole('button', { name: /kick|remove/i })).toHaveCount(0);
+  });
+
+  test('an address with a tab that does not exist shows the leagues', async ({ page }) => {
+    await open(page, {}, '?tab=nothing');
+    await expect(card(page, 'TEST_Sunday')).toBeVisible();
+  });
+
+  test('the owner changes the name, is told it is saved, and what was refused', async ({ page }) => {
+    let broken = true;
+    const { sent } = await open(page, { refuse: name => broken && name === 'update_circle_settings' });
+    await page.getByLabel('Clubhouse settings').click();
+    const name = main(page).getByRole('textbox').first();
+    await expect(name).toHaveValue('TEST_Club');
+    await expect(main(page).getByRole('button', { name: 'SAVE' })).toBeDisabled();
+    await name.fill('TEST_Renamed');
+    await goTo(page, 'SAVE');
+    await said(page, 'Refused by the test');
+    broken = false;
+    await goTo(page, 'SAVE');
+    await said(page, 'Saved');
+    await expect(main(page).getByText('Saved')).toHaveCSS('color', 'rgb(22, 101, 52)'); // green, not the red of a failure
+    await expect(page.getByRole('heading', { name: 'TEST_Renamed', level: 1 })).toBeVisible();
+    expect(sent('update_circle_settings').at(-1)).toMatchObject({ p_circle_id: CLUB, p_name: 'TEST_Renamed', p_archived: null });
+  });
+
+  test('settings switch on and off, and go back with a message when the change is refused', async ({ page }) => {
+    let broken = false;
+    const { sent } = await open(page, { refuse: name => broken && name === 'update_circle_settings' }, '?tab=settings');
+    const toggle = i => main(page).getByRole('switch').nth(i);
+    await expect(toggle(0)).toHaveAttribute('aria-checked', 'false');
+    await expect(toggle(1)).toHaveAttribute('aria-checked', 'true');
+    await toggle(0).click();
+    await expect.poll(() => sent('update_circle_settings').at(-1)).toMatchObject({ p_is_public: true, p_p2p_enabled: null });
+    await said(page, /Public$/);
+    broken = true;
+    await toggle(1).click();
+    await expect.poll(() => sent('update_circle_settings').at(-1)).toMatchObject({ p_is_public: null, p_p2p_enabled: false });
+    await said(page, 'Refused by the test');
+    await expect(toggle(1)).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('archiving a Clubhouse asks first, bringing it back does not', async ({ page }) => {
+    const { sent } = await open(page, {}, '?tab=settings');
+    const toggle = main(page).getByRole('switch').nth(2);
+    await toggle.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    expect(sent('update_circle_settings')).toEqual([]);
+    await toggle.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+    await said(page, /^ARCHIVED/);
+    await toggle.click();
+    await expect(main(page).getByText(/^ARCHIVED/)).toHaveCount(0);
+    await expect.poll(() => sent('update_circle_settings').map(a => a.p_archived)).toEqual([true, false]);
+  });
+
+  test('the owner links a league he already had', async ({ page }) => {
+    let refused = { error: 'NOT_COMMISSIONER' };
+    const { sent } = await open(page, { answers: {
+      get_owner_linkable_leagues: [{ id: 'L7', name: 'TEST_Old league', format: 'Classic' }],
+      link_league_to_circle: () => refused ?? { ok: true },
+    } }, '?tab=settings');
+    await goTo(page, '+ LINK AN EXISTING LEAGUE →');
+    await said(page, 'TEST_Old league');
+    await goTo(page, 'LINK');
+    await said(page, 'You must be commissioner of that league.');
+    refused = null;
+    await goTo(page, 'LINK');
+    await said(page, 'League linked');
+    await expect(main(page).getByText('League linked')).toHaveCSS('color', 'rgb(22, 101, 52)');
+    await expect(main(page).getByText('TEST_Old league')).toHaveCount(0);
+    expect(sent('link_league_to_circle').at(-1)).toEqual({ p_circle_id: CLUB, p_league_id: 'L7' });
+  });
+
+  test('the owner names a league admin and takes it back', async ({ page }) => {
+    let admins = [];
+    const { sent } = await open(page, { answers: {
+      get_circle_competition_admins: () => ({ leagues: [{ id: 'L1', name: 'TEST_Sunday', creator_username: 'Priya', assigned_admins: admins }], f1: [], tennis: [] }),
+      set_competition_admin: a => { admins = [{ user_id: a.p_user_id, username: 'Tom' }]; return { ok: true }; },
+      remove_competition_admin: () => { admins = []; return { ok: true }; },
+    } }, '?tab=settings');
+    await goTo(page, '+ MANAGE COMPETITION ADMINS →');
+    await said(page, 'Creator: Priya');
+    await expect(main(page).getByRole('button', { name: 'ADD' })).toBeDisabled();
+    await main(page).getByRole('combobox').selectOption({ label: 'Tom' });
+    await goTo(page, 'ADD');
+    const remove = main(page).getByRole('button', { name: /^(×|Remove Tom)$/ });
+    await expect(remove).toBeVisible();
+    await expect(main(page).getByRole('option', { name: 'Tom' })).toHaveCount(0);
+    expect(sent('set_competition_admin')).toEqual([{ p_circle_id: CLUB, p_competition_type: 'league', p_competition_id: 'L1', p_user_id: 'u3' }]);
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+    expect(sent('remove_competition_admin')).toEqual([{ p_circle_id: CLUB, p_competition_type: 'league', p_competition_id: 'L1', p_user_id: 'u3' }]);
+  });
+
+  test('settings are those of the Clubhouse on screen after I switch', async ({ page }) => {
+    await open(page, { clubs: [['TEST_C2', 'TEST_Other']] }, '?tab=settings');
+    await expect(main(page).getByRole('textbox').first()).toHaveValue('TEST_Club');
+    await page.evaluate(() => { history.pushState({}, '', '/clubhouse/TEST_C2'); dispatchEvent(new PopStateEvent('popstate')); });
+    await expect(page.getByRole('heading', { name: 'TEST_Other', level: 1 })).toBeVisible();
+    await expect(main(page).getByRole('textbox').first()).toHaveValue('TEST_Other');
+  });
+
+  test('an address of a Clubhouse I am not in takes me to mine and says so, without asking the server again and again', async ({ page }) => {
+    const { sent } = await mockClubhouse(page);
+    await skipOnboarding(page);
+    await page.goto('/clubhouse/GONE');
+    await said(page, 'You are not in that Clubhouse. Ask for an invite to get in.');
+    await expect(page).toHaveURL(new RegExp(`/clubhouse/${CLUB}$`));
+    await expect(card(page, 'TEST_Sunday')).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(sent('get_clubhouse_competitions').length).toBeLessThan(4);
+  });
+
+  test('an invite link lets me in, and a wrong code says so', async ({ page }) => {
+    const { sent } = await mockClubhouse(page, { answers: { join_circle_by_code: a => (a.p_code === 'GOOD' ? { circle_id: CLUB } : { error: 'INVALID_CODE' }) } });
+    await skipOnboarding(page);
+    await page.goto('/clubhouse?circleCode=bad');
+    await said(page, /That invite code was not found/);
+    await page.goto('/clubhouse?circleCode=good');
+    await expect(page).toHaveURL(new RegExp(`/clubhouse/${CLUB}$`));
+    await expect(card(page, 'TEST_Sunday')).toBeVisible();
+    expect(sent('join_circle_by_code').map(a => a.p_code)).toEqual(['BAD', 'GOOD']);
+  });
+
+  const notice = (id, type, payload, source_type = 'p2p_bet') => ({ id, type, payload, source_type, source_id: 'S1', circle_id: CLUB, read_at: null, created_at: new Date().toISOString() });
+  for (const [what, n, text, lands] of [
+    ['a bet I must settle', notice('n1', 'result_needed', { question: 'Who wins?' }), 'Say who won: Who wins?', async page => { await expect(page).toHaveURL(/\/bets$/); }],
+    ['a league', notice('n2', 'other', { headline: 'TEST_News' }, 'league'), 'TEST_News', async page => { await expect(page).toHaveURL(/\/league\/S1/); }],
+    ['a friend who reacted', notice('n3', 'friend_reacted', { actor_id: 'u2', emoji: '🔥', message_id: 'm1' }), 'Priya reacted 🔥 to your message', async page => { await expect(page.getByPlaceholder('Message the Room…')).toBeVisible(); await expect(card(page, 'TEST_Sunday')).toHaveCount(0); }],
+    ['the paper', notice('n4', 'frontpage_edition', { headline: 'TEST_Edition', edition_date: '2026-12-20' }), 'TEST_Edition', async page => { await expect(main(page).getByRole('button', { name: '← Back to Leagues' })).toBeVisible(); }],
+  ]) {
+    test(`a notice about ${what} says what it is and takes me there`, async ({ page }) => {
+      const { calls } = await open(page, { rows: { clubhouse_notifications: [n] } });
+      await page.getByRole('button', { name: 'Notifications, 1 unread' }).first().click();
+      await page.getByText(text).click();
+      await lands(page);
+      await expect.poll(() => calls.map(c => c.name)).toContain('PATCH clubhouse_notifications');
+    });
+  }
+
+  test('O Jornal goes back to where I opened it', async ({ page }) => {
+    await open(page);
+    await main(page).getByRole('button', { name: /Ler O Jornal/ }).click();
+    await expect(card(page, 'TEST_Sunday')).toHaveCount(0);
+    await goTo(page, '← Back to Leagues');
+    await expect(card(page, 'TEST_Sunday')).toBeVisible();
   });
 });
 

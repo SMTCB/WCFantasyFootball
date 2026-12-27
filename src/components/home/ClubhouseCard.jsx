@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import MembersTable from '../clubhouse/MembersTable';
 import { ArchivedBadge, FinishedBadge } from '../league/LeagueBadges';
 import { SportSwatch } from '../shared/SportGround';
+import { ordinal } from '../../lib/ordinal';
 
 const BODY = { fontFamily: 'var(--font-body)' };
 const MONO = { fontFamily: 'var(--font-mono)' };
@@ -12,12 +13,6 @@ const NAME = { fontFamily: 'Archivo, sans-serif', fontWeight: 900, fontStretch: 
 
 const SPORT_LABEL = { football: 'Football', f1: 'F1', tennis: 'Tennis' };
 const EMPTY = new Set();
-
-function ordinal(n) {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
 
 function ago(iso, now) {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
