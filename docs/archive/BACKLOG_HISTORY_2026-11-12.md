@@ -7066,5 +7066,10 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
 
   12 deliberate breaks, all caught.
 - **The Transfers page of a league in small files (2026-12-27):** `MarketReportView` went from 466 lines to 65 and the draft reports from 758 to 138. The table with somebody's list was written twice, the list of managers and the fold button five times: now once each, in `components/league/transfers`. There was no test. Found and fixed: "Most wanted" could show the internal number of a player instead of the name, depending on which answer came last, and a failed load said "No transfers yet". The draft reports follow the colours of the app now. 13 deliberate breaks, all caught.
+- **Tennis 2027: tournaments that run by themselves (2026-12-27, migration 350):** the 2027 season with its 14 tournaments. Until now an admin had to load the draw, open and lock the squads, enter eliminations and close the tournament by hand, which is why the US Open 2026 still stood open with a wrong semi-final.
+  - `sync-tennis-results` now does a tournament from four days before the start: it loads the draw, opens squads, locks them, writes wins and eliminations, opens the captain window at eight players left and pays out when there is a champion. It tells the app admin when a tournament has no draw, no results or no number at the data provider.
+  - A player who retired hurt counted as still in, or even as champion; a tournament without squads could not be closed; the Safety Net used the wrong rounds for a draw with fewer than 128 players.
+  - `sync-tennis-players` is gone: it did the same as the loading above, for one tournament only.
+  - 13 deliberate breaks, all caught.
 
 Last Updated: 2026-12-27

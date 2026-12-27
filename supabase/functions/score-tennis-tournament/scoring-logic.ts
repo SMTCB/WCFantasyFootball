@@ -5,7 +5,8 @@
 
 export const TIER_PTS: Record<number, number> = { 1: 2, 2: 3, 3: 4, 4: 6 };
 export const DEEP_ROUNDS = new Set(['sf', 'runner_up', 'champion']);
-export const EARLY_EXIT  = new Set(['r128', 'r64']); // T1 early exit triggers safety_net
+// The first two rounds. A draw of 64 or 56 starts at r64.
+export const earlyRounds = (drawSize: number) => (drawSize > 64 ? ['r128', 'r64'] : ['r64', 'r32']);
 
 export interface PlayerRow {
   id: string;
@@ -60,6 +61,7 @@ export function scoreRoster(
   roster: RosterRow,
   playerMap: Map<string, PlayerRow>,
   captainId: string | null,
+  drawSize = 128,
 ): ScoreRosterResult {
   const { ace_card_type } = roster;
   const breakdown: Record<string, unknown> = { players: [] };
@@ -108,9 +110,9 @@ export function scoreRoster(
       if (hasDeepRun) aceBonus = 15;
 
     } else if (ace_card_type === 'safety_net') {
-      // +8 if T1 player exited in R1 or R2
+      // +8 if T1 player exited in the first two rounds
       const t1Player = playerMap.get(roster.tier1_player_id ?? '');
-      if (t1Player && t1Player.round_reached && EARLY_EXIT.has(t1Player.round_reached)) {
+      if (t1Player && t1Player.round_reached && earlyRounds(drawSize).includes(t1Player.round_reached)) {
         aceBonus = 8;
       }
 

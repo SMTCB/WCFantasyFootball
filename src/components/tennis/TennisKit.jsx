@@ -4,7 +4,7 @@
 // Rolldown TDZ rule: only screens import this file. It draws its own icons and
 // takes navigate as a prop, so it never pulls in a module a screen also imports
 // (apart from the leaf tennis-data.js).
-import { countdownParts, drawRounds, initials, playerCode, surfaceColor } from '../../lib/tennis/tennis-data';
+import { countdownParts, drawRounds, initials, playerCode, roundsSkipped, surfaceColor } from '../../lib/tennis/tennis-data';
 
 // "Alex de Minaur" as first name plus the rest, so phones can show "de Minaur".
 export function PlayerName({ name }) {
@@ -109,7 +109,7 @@ export function SurfaceDot({ surface }) {
 }
 
 // Your seven players round by round. rows: { id, name, tier, seed, rounds_won,
-// eliminated, captain, points }.
+// round_reached, eliminated, captain, points }.
 export function Scoreboard({ drawSize, rows, final = false, label = 'Your squad round by round' }) {
   const rounds = drawRounds(drawSize);
   return (
@@ -121,7 +121,8 @@ export function Scoreboard({ drawSize, rows, final = false, label = 'Your squad 
         <span className="ten-eb" style={{ textAlign: 'right' }}>Pts</span>
       </div>
       {rows.map(p => {
-        const won = p.rounds_won ?? 0;
+        const skipped = roundsSkipped(p, drawSize);
+        const next = skipped + (p.rounds_won ?? 0);
         const alive = !p.eliminated;
         return (
           <div key={p.id} className={`ten-sbrow${alive ? '' : ' out'}`}>
@@ -132,9 +133,10 @@ export function Scoreboard({ drawSize, rows, final = false, label = 'Your squad 
               {p.captain && <Cap size={18} />}
             </span>
             {rounds.map((r, i) => {
-              if (i < won) return <span key={r} className="ten-cl" aria-label={`Won ${r}`}><span className="dk">W</span></span>;
-              if (!alive && i === won) return <span key={r} className="ten-cl lost" aria-label={`Lost in ${r}`}><XIcon /></span>;
-              if (alive && !final && i === won) return <span key={r} className="ten-cl now" aria-label={`Next: ${r}`}><span className="dk">Next</span></span>;
+              if (i < skipped) return <span key={r} className="ten-cl off" aria-label={`Did not have to play ${r}`} />;
+              if (i < next) return <span key={r} className="ten-cl" aria-label={`Won ${r}`}><span className="dk">W</span></span>;
+              if (!alive && i === next) return <span key={r} className="ten-cl lost" aria-label={`Lost in ${r}`}><XIcon /></span>;
+              if (alive && !final && i === next) return <span key={r} className="ten-cl now" aria-label={`Next: ${r}`}><span className="dk">Next</span></span>;
               return <span key={r} className="ten-cl off" />;
             })}
             <span className="ten-num pts">{p.points}</span>

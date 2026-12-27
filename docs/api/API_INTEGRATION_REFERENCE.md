@@ -28,7 +28,7 @@ Only these endpoints are called. Everything else in the map below was studied bu
 - **Polling:** timed jobs call `sync-fixtures`, `sync-players`, `sync-player-status` and `ingest-match-events` (schedules: [DATA_PIPELINE_RUNBOOK.md](../deployment/DATA_PIPELINE_RUNBOOK.md)). There are no webhooks.
 - **Not used:** E11 ratings, predicted lineups (E6), matchday squads (E7), player endpoints (E12, E13).
 - **Prices:** Forza has none. Prices come from our own tiers (migration `94_pilot04_player_price_tiers.sql`) and the commissioner tools.
-- **Other sports use other providers:** F1 results come from OpenF1 (`api.openf1.org`, in `sync-f1-race-results`), tennis from the RapidAPI tennis API (`sync-tennis-players`, `sync-tennis-results`, `lookup-tennis-tournament`).
+- **Other sports use other providers:** F1 results come from OpenF1 (`api.openf1.org`, in `sync-f1-race-results`), tennis from the RapidAPI tennis API (`sync-tennis-results`, `lookup-tennis-tournament`).
 - Running notes on API behaviour and quirks: [FORZA_API_KNOWLEDGE.md](FORZA_API_KNOWLEDGE.md).
 
 ---

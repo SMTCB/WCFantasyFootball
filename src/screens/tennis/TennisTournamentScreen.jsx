@@ -261,7 +261,7 @@ export default function TennisTournamentScreen() {
   const squad = roster ? SLOT_KEYS.map(k => byId.get(roster[`${k}_player_id`])).filter(Boolean) : [];
   const rows = squad.map(p => ({
     id: p.id, name: p.player_name, tier: p.tier, seed: p.seed,
-    rounds_won: p.rounds_won, eliminated: p.eliminated,
+    rounds_won: p.rounds_won, round_reached: p.round_reached, eliminated: p.eliminated,
     captain: p.id === capId, points: playerPoints(p, p.id === capId),
   }));
   const live = rows.reduce((s, r) => s + r.points, 0);

@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
 import { useSeason } from '../../hooks/useSeason';
 import Card from '../../components/ui/Card';
+import { toLocalInput } from '../../lib/wishlistDraft';
 
 const STATUS_ORDER = ['upcoming', 'roster_open', 'in_progress', 'qf_captain_open', 'completed'];
 const ROUND_REACHED_OPTIONS = ['r128', 'r64', 'r32', 'r16', 'qf', 'sf', 'runner_up', 'champion'];
@@ -22,6 +23,9 @@ export default function TennisAdminScreen() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
+  // Lock time and feed number, null until the admin types
+  const [lockAt, setLockAt] = useState(null);
+  const [feedId, setFeedId] = useState('');
   // Seed players textarea
   const [playersJson, setPlayersJson] = useState('');
   // Eliminated player IDs (multi-select)
@@ -37,6 +41,7 @@ export default function TennisAdminScreen() {
 
   const t = tournaments.find(x => (x.tournament_id ?? x.id) === selected);
   const isAtp = t?.tournament_type === 'atp_finals';
+  const locks = lockAt ?? toLocalInput(t?.roster_lock_at ?? (t && `${t.start_date}T00:00:00Z`));
 
   async function rpc(fn, params) {
     setBusy(true); setMsg(''); setErr('');
@@ -52,8 +57,16 @@ export default function TennisAdminScreen() {
   }
 
   async function openTournament() {
-    const rosterLockAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await rpc('admin_open_tournament', { p_tournament_id: selected, p_roster_lock_at: rosterLockAt.toISOString() });
+    await rpc('admin_open_tournament', { p_tournament_id: selected, p_roster_lock_at: new Date(locks).toISOString(), p_external_id: Number(feedId) || null });
+  }
+  async function checkFeed() {
+    setBusy(true); setMsg(''); setErr('');
+    const { data, error } = await supabase.functions.invoke('sync-tennis-results', { body: { tournament_id: selected } });
+    const [result] = data?.results ?? [];
+    if (error || result?.error) setErr(result?.error ?? error.message);
+    else setMsg(`✓ ${feedSays(result)}`);
+    refresh();
+    setBusy(false);
   }
   async function startTournament() { await rpc('admin_start_tournament', { p_tournament_id: selected }); }
   async function completeTournament() { await rpc('admin_complete_tournament', { p_tournament_id: selected }); }
@@ -142,7 +155,7 @@ export default function TennisAdminScreen() {
             <select
               id="tennis-admin-tournament"
               value={selected ?? ''}
-              onChange={e => { setSelected(e.target.value || null); setMsg(''); setErr(''); setEliminatedIds([]); }}
+              onChange={e => { setSelected(e.target.value || null); setMsg(''); setErr(''); setEliminatedIds([]); setLockAt(null); setFeedId(''); }}
               className="ffl-input"
             >
               <option value="">— Choose —</option>
@@ -160,9 +173,19 @@ export default function TennisAdminScreen() {
             <div className="sport-cards sport-tight">
             {/* Status + phase controls */}
             <Section title="Phase Controls">
+              {!isAtp && <p style={{ fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)', margin: 0 }}>
+                All of this happens by itself for a tournament that is in the results feed. The buttons are for when it does not.
+              </p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {t.status === 'upcoming' && (
-                  <AdminBtn label="Open Roster" onClick={openTournament} disabled={busy} />
+                  <>
+                    <Field label="Squads lock"><input type="datetime-local" value={locks} onChange={e => setLockAt(e.target.value)} className="ffl-input ffl-input--sm" /></Field>
+                    <Field label="Number in the results feed"><input type="number" value={feedId} onChange={e => setFeedId(e.target.value)} placeholder="Only to change it" className="ffl-input ffl-input--sm" /></Field>
+                    <AdminBtn label="Open Roster" onClick={openTournament} disabled={busy || !locks} />
+                  </>
+                )}
+                {t.status !== 'completed' && !isAtp && (
+                  <AdminBtn label="Check the feed now" onClick={checkFeed} disabled={busy} />
                 )}
                 {t.status === 'roster_open' && !isAtp && (
                   <AdminBtn label="Start Tournament (lock rosters)" onClick={startTournament} disabled={busy} />
@@ -268,6 +291,26 @@ export default function TennisAdminScreen() {
         )}
       </div>
     </div>
+  );
+}
+
+function feedSays(result) {
+  if (!result) return 'Nothing to do';
+  if (result.skipped === 'NOT_LINKED') return 'This tournament has no number in the results feed';
+  if (result.skipped === 'DRAW_NOT_COMPLETE') return `The draw is not complete yet: ${result.players} players`;
+  return [
+    result.players != null && `${result.players} players in the draw`, result.squads && `squads ${result.squads}`,
+    result.matches != null && `${result.matches} matches`, result.changed != null && `${result.changed} players changed`,
+    result.captains && 'captain window open', result.scored != null && `finished, ${result.scored} squads scored`,
+  ].filter(Boolean).join(', ');
+}
+
+function Field({ label, children }) {
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontFamily: 'Archivo, sans-serif', fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>
+      {label}
+      {children}
+    </label>
   );
 }
 

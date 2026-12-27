@@ -115,9 +115,6 @@ verify_jwt = false
 entrypoint = "./functions/calculate-scores/index.js"
 verify_jwt = false
 
-[functions.sync-tennis-players]
-verify_jwt = false
-
 [functions.sync-tennis-results]
 verify_jwt = false
 

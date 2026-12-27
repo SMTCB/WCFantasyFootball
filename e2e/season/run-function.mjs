@@ -7,7 +7,7 @@ import process from 'node:process';
 
 const [name, body, answers] = [process.argv[2], process.argv[3], JSON.parse(process.argv[4])];
 const key = process.env.E2E_LOCAL_SERVICE_ROLE_KEY;
-const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: key, FORZA_ACCESS_TOKEN: 'none', GROQ_API_KEY: 'none' };
+const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: key, FORZA_ACCESS_TOKEN: 'none', GROQ_API_KEY: 'none', RAPIDAPI_TENNIS_KEY: 'none' };
 
 registerHooks({
   resolve: (what, context, next) => (what.startsWith('https://esm.sh/@supabase/supabase-js')

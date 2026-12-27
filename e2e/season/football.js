@@ -416,6 +416,7 @@ export async function tennisTournament(name, title) {
   await makeAppAdmin('TEST_Ana', true);
   return {
     box: box.id, id,
+    stored: () => must('tournament', db.from('tennis_tournaments').select('*').eq('id', id).single()),
     winners: async () => (await must('trophies', db.from('trophy_ledger').select('user_id').eq('league_id', box.id))).map(t => t.user_id),
     // The other files count points of the same season, and trophies.
     takeAway: async () => {
@@ -423,6 +424,37 @@ export async function tennisTournament(name, title) {
       await must('trophies', db.from('trophy_ledger').delete().eq('meta->>event_key', id)); // in every group they share
       await must('cards', db.from('tennis_ace_cards').update({ used_tournament_id: null, used_at: null }).eq('used_tournament_id', id));
       for (const table of ['tennis_tournament_scores', 'tennis_qf_captains', 'tennis_rosters']) await must(table, db.from(table).delete().eq('tournament_id', id));
+      await must('tournament', db.from('tennis_tournaments').delete().eq('id', id));
+    },
+  };
+}
+
+/** A Masters tournament as the calendar has it: 32 players, linked to the feed, the first match in `startsIn` hours. */
+export async function mastersOnTheCalendar(name, { startsIn, external_id }) {
+  const ben = await signedIn('TEST_Ben');
+  const season_year = await must('season', db.rpc('current_season', { p_sport: 'tennis' }));
+  const { id } = await must('tournament', db.from('tennis_tournaments').insert({
+    season_year, name, tournament_type: 'masters_1000', surface: 'clay', draw_size: 32, external_id, status: 'upcoming', sort_order: 98,
+    start_date: inHours(startsIn).slice(0, 10), end_date: inHours(startsIn + 170).slice(0, 10), roster_lock_at: inHours(startsIn),
+  }).select('id').single());
+  const row = (table, more = {}) => must(table, db.from(table).select('*').match({ tournament_id: id, ...more }));
+  const change = more => must('tournament', db.from('tennis_tournaments').update(more).eq('id', id));
+  return {
+    id, change,
+    status: async () => (await must('tournament', db.from('tennis_tournaments').select('*').eq('id', id).single())),
+    players: async () => Object.fromEntries((await row('tennis_tournament_players')).map(p => [p.player_name, p])),
+    bensSquad: async names => {
+      const players = Object.fromEntries((await row('tennis_tournament_players')).map(p => [p.player_name, p.id]));
+      const slots = ['p_tier1', 'p_tier2a', 'p_tier2b', 'p_tier3a', 'p_tier3b', 'p_tier4a', 'p_tier4b'];
+      const { error } = await ben.client.rpc('submit_tennis_roster', { p_tournament_id: id, p_ace_card: null, ...Object.fromEntries(slots.map((slot, i) => [slot, players[names[i]]])) });
+      return error?.message ?? 'saved';
+    },
+    bensPoints: async () => (await row('tennis_tournament_scores', { user_id: ben.id }))[0]?.total_points,
+    startsNow: () => change({ roster_lock_at: inHours(-1) }),
+    takeAway: async () => {
+      for (const table of ['tennis_tournament_scores', 'tennis_rosters']) await must(table, db.from(table).delete().eq('tournament_id', id));
+      await must('gazette', db.from('gazette_entries').delete().eq('full_data->>tournament_id', id));
+      await must('trophies', db.from('trophy_ledger').delete().eq('meta->>event_key', id));
       await must('tournament', db.from('tennis_tournaments').delete().eq('id', id));
     },
   };

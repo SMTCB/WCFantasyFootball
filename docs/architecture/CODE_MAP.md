@@ -40,7 +40,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [TennisTournamentScreen](#tennistournamentscreen) | `/tennis/tournament/:id` | 9 | tennis-screens |
 | [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 10 | platform, tennis-screens |
 | [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 8 | platform, tennis-screens |
-| [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 10 | tennis-screens |
+| [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 11 | tennis-screens |
 | [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 63 | platform |
 | [HomeDashboardScreen](#homedashboardscreen) | `/home` | 32 | platform |
 | [TrophyCabinetScreen](#trophycabinetscreen) | `/trophy` | 8 | platform, trophy-cabinet-screen |
@@ -292,7 +292,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 - **Hooks:** `useAuth`, `useIsAppAdmin`, `useSeason`, `useTennisCalendar`
 - **Tables:** `tennis_tournament_players`, `users`
 - **Database functions:** `current_season`, `get_tennis_tournament_list`
-- **Edge Functions:** none
+- **Edge Functions:** `sync-tennis-results`
 
 ### ClubhouseScreen
 
@@ -491,5 +491,6 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `process-transfer` | League |
 | `run-wishlist-draft` | League |
 | `score-f1-race` | F1Admin |
+| `sync-tennis-results` | TennisAdmin |
 
 Last Updated: 2026-12-27

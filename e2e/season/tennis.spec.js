@@ -50,8 +50,17 @@ test('Ana puts in the players and opens the squads', async () => {
   await ana.page.getByLabel('Players').fill(JSON.stringify(PLAYERS));
   await button('Seed Players').click();
   await expect(ana.page.getByText('✓ admin_seed_tournament_players succeeded')).toBeVisible();
+  // It is not in the results feed, so Ana does by hand what the timed job does otherwise.
+  await button('Check the feed now').click();
+  await expect(ana.page.getByText('✓ This tournament has no number in the results feed')).toBeVisible();
+  const locks = new Date(Date.now() + 5 * 24 * 3600_000);
+  locks.setSeconds(0, 0);
+  await ana.page.getByLabel('Squads lock').fill(new Date(locks - locks.getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
+  await ana.page.getByLabel('Number in the results feed').fill('990078');
   await button('Open Roster').click();
   await expect(button('Start Tournament (lock rosters)')).toBeVisible();
+  const saved = await open.stored();
+  expect([new Date(saved.roster_lock_at).getTime(), saved.external_id]).toEqual([locks.getTime(), 990078]);
 });
 
 test('Ana and Ben each pick seven players and an Ace Card', async () => {
