@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-target.js';
 import { openReport } from './fixtures/reportMock.js';
 import { openStats } from './fixtures/statsMock.js';
+import { openTransfers } from './fixtures/transfersMock.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
 import { mockClubhouse, CLUB } from './fixtures/clubhouseMock.js';
 import { mockBets, duel, group } from './fixtures/betsMock.js';
@@ -734,6 +735,99 @@ test.describe('Round report — who scored what', () => {
   test('a round without points yet says so', async ({ page }) => {
     await openReport(page, { rows: { fantasy_points: [], bet_submissions: [] } });
     await expect(page.getByText(/scores pending|no points yet/i)).toBeVisible();
+  });
+});
+
+test.describe('Transfers of the league — who bought whom', () => {
+  test.beforeEach(({ page }) => skipOnboarding(page));
+  const manager = (page, name) => page.locator('button[aria-expanded]').filter({ hasText: name });
+  const wanted = page => page.locator('section, div').filter({ has: page.getByText(/^most wanted$/i) }).last().locator('xpath=ancestor-or-self::*[2]');
+  const openAudit = async page => {
+    await page.getByRole('button', { name: /^show/i }).click();
+    await expect(page.getByText('DRAFT SETTLED: 3 squads allocated')).toBeVisible();
+  };
+
+  test('opens on the last round, with my own moves unfolded', async ({ page }) => {
+    await openTransfers(page);
+    await expect(manager(page, 'Priya')).toContainText('1 in · 1 out');
+    await expect(manager(page, 'Demo Manager')).toHaveAttribute('aria-expanded', 'true');
+    await expect(manager(page, 'Priya')).toHaveAttribute('aria-expanded', 'false');
+    await expect(manager(page, 'Tom')).toHaveCount(0); // round 4
+    await expect(page.getByText('Rice')).toHaveCount(0);
+    await manager(page, 'Priya').click();
+    await expect(page.getByText('Rice')).toBeVisible();
+  });
+
+  test('another round, and all rounds', async ({ page }) => {
+    await openTransfers(page);
+    await expect(manager(page, 'Priya')).toBeVisible();
+    await page.getByRole('button', { name: /^(MD|Round) 4$/ }).click();
+    await expect(manager(page, 'Tom')).toBeVisible();
+    await expect(manager(page, 'Priya')).toHaveCount(0);
+    await page.getByRole('button', { name: /^all$/i }).click();
+    await expect(manager(page, /Priya|Tom|Demo Manager/)).toHaveCount(3); // what happened before the first round is not shown
+    await page.getByRole('button', { name: /^(expand|open) all$/i }).last().click();
+    await expect(page.getByText('Isak')).toBeVisible();
+  });
+
+  test('the players most wanted, by name, however slow the moves are', async ({ page }) => {
+    await openTransfers(page, { draft: true, slowMoves: true });
+    await expect(manager(page, 'Priya')).toBeVisible();
+    await expect(wanted(page)).toContainText(/Haaland\D*3/); // on two draft lists and a wishlist
+    await expect(wanted(page)).toContainText(/Wharton\D*1/);
+  });
+
+  test('in a league without a draft, the players bought most', async ({ page }) => {
+    await openTransfers(page);
+    await expect(wanted(page)).toContainText(/Saka\D*2/);
+    await expect(page.getByText(/draft audit|how the draft went/i)).toHaveCount(0);
+  });
+
+  test('nobody has moved yet', async ({ page }) => {
+    await openTransfers(page, { answers: { get_league_market_events: [] } });
+    await expect(page.getByText(/no transfers yet/i)).toBeVisible();
+  });
+
+  for (const [what, table] of [['the moves', 'get_league_market_events'], ['the players', 'players'], ['the draft', 'gazette_entries']]) {
+    test(`when ${what} cannot be read I am told, not that nobody moved`, async ({ page }) => {
+      let broken = true;
+      await openTransfers(page, { draft: true, refuse: (method, name) => broken && name === table });
+      await expect(page.getByText(/could not load the transfers/i)).toBeVisible();
+      await expect(page.getByText(/no transfers yet/i)).toHaveCount(0);
+      broken = false;
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(manager(page, 'Priya')).toBeVisible();
+    });
+  }
+
+  test('the season draft: order, contested players, every pick and what each asked for', async ({ page }) => {
+    await openTransfers(page, { draft: true });
+    await openAudit(page);
+    await expect(page.getByText('1 manager enters with an incomplete squad')).toBeVisible();
+    await expect(page.getByText(/wanted by 3 managers/)).toBeVisible();
+    await page.getByRole('button', { name: /draft log|every pick/i }).first().click();
+    await expect(page.getByText('Round 2', { exact: true })).toBeVisible();
+    await expect(page.getByText('Isak').last()).toBeVisible();
+    await page.getByRole('button', { name: /priority lists/i }).click();
+    await expect(page.getByText(/^✓ won$/)).toHaveCount(3); // Haaland for me, Palmer and Isak for Tom
+    await expect(page.getByText(/^→ Tom$/)).toHaveCount(1); // Palmer, on my list too
+    await page.getByRole('button', { name: /full draft results/i }).click();
+    await expect(page.getByText('13/15')).toBeVisible();
+    await expect(page.getByText('2 missing')).toBeVisible();
+  });
+
+  test('a wishlist round: why a wish did not come true', async ({ page }) => {
+    await openTransfers(page, { draft: true });
+    await openAudit(page);
+    await expect(page.getByText(/ran at the scheduled time/)).toBeVisible();
+    await expect(page.getByText(/taken earlier in this draft by Priya/)).toBeVisible();
+    await expect(page.getByText(/over budget/)).toBeVisible();
+    await expect(page.getByText('unknown_player')).toHaveCount(0);
+    await expect(page.getByText('Solanke')).toBeVisible(); // given so that Tom can play a formation
+    await expect(page.getByText('+1', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /wishlists/i }).click();
+    await expect(page.getByText(/^✓ gained$/)).toBeVisible();
+    await expect(page.getByText(/^offered$/)).toBeVisible();
   });
 });
 

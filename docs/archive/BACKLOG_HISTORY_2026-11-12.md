@@ -7065,5 +7065,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - two matches in one round were rounded one by one, not together as in the points; a round below zero was left out of the line.
 
   12 deliberate breaks, all caught.
+- **The Transfers page of a league in small files (2026-12-27):** `MarketReportView` went from 466 lines to 65 and the draft reports from 758 to 138. The table with somebody's list was written twice, the list of managers and the fold button five times: now once each, in `components/league/transfers`. There was no test. Found and fixed: "Most wanted" could show the internal number of a player instead of the name, depending on which answer came last, and a failed load said "No transfers yet". The draft reports follow the colours of the app now. 13 deliberate breaks, all caught.
 
 Last Updated: 2026-12-27
