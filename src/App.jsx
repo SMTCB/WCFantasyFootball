@@ -152,8 +152,8 @@ function AppRoutes() {
       <RecoveryRedirect />
 
       {/* One-time onboarding wizard — only shown after auth is confirmed (U2), and not over
-          the set-password form a reset link opens */}
-      {showWizard && (!authEnabled || user) && !/^\/(dev|auth)\b/.test(pathname) && (
+          the set-password form a reset link opens or the bet a friend sent */}
+      {showWizard && (!authEnabled || user) && !/^\/(dev|auth|bet)\b/.test(pathname) && (
         <OnboardingWizard
           onComplete={completeWizard}
           onSkip={skipWizard}
@@ -165,7 +165,7 @@ function AppRoutes() {
       <Routes>
         {/* Public route — only reachable when auth is enabled */}
         <Route path="/auth" element={<AuthScreen />} />
-        <Route path="/bet/:betId" element={<BetInviteScreen />} />
+        <Route path="/bet/:betId" element={<BetInviteScreen onTaken={completeWizard} />} />
         {import.meta.env.DEV && <Route path="/dev/kit" element={<DesignKitScreen />} />}
 
         {/* All other routes are protected.

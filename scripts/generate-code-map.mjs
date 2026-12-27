@@ -52,7 +52,7 @@ const screens = Object.fromEntries([...app.matchAll(/const (\w+)\s*=.*?lazy\(\(\
 const byScreen = new Map();
 for (const line of app.split('\n')) {
   const path = line.match(/<Route path="([^"]+)"/)?.[1];
-  const name = [...line.matchAll(/<(\w+Screen)\s*\/>/g)][0]?.[1];
+  const name = [...line.matchAll(/<(\w+Screen)\b/g)][0]?.[1];
   if (path?.startsWith('/') && screens[name]) byScreen.set(name, [...(byScreen.get(name) ?? []), path]);
 }
 

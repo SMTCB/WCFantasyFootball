@@ -35,7 +35,8 @@ export default function BetsScreen() {
   const actions = useBetActions({ duels: bets.duels, groups: bets.groups, userId, refetchWallet: () => refetchWallet(true) });
   const { busy, act, openNew } = actions;
 
-  // Other pages can ask for one clubhouse (?circle=), one person (?opponent=) or a new bet for everyone (?new=1).
+  // Other pages can ask for one clubhouse (?circle=), one person (?opponent=), a new bet for everyone (?new=1)
+  // or, after a bet link, the question of the bet just taken (?bet=).
   const [params, setParams] = useSearchParams();
   const [asked] = useState(() => Object.fromEntries(params));
   const newBetIn = asked.new === '1' ? [asked.circle, bets.activeCircleId].find(id => bettingIds.includes(id)) ?? bettingIds[0] : null;
@@ -45,6 +46,14 @@ export default function BetsScreen() {
   useEffect(() => {
     if (params.size) setParams({}, { replace: true }); // so going back or reloading does not ask again
   }, [params, setParams]);
+
+  const toAnswer = useRef(asked.bet);
+  useEffect(() => {
+    const taken = toAnswer.current && lists.live.find(e => e.key === `b-${toAnswer.current}`);
+    if (!taken) return;
+    toAnswer.current = null;
+    act('answer', taken.item);
+  }, [lists.live, act]);
 
   const [picked, setFilter] = useState(asked.circle ?? 'all');
   const [allSettled, setAllSettled] = useState(false);

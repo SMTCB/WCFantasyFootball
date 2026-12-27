@@ -55,6 +55,7 @@ export default function AuthScreen() {
   }, [resendCooldown]);
 
   const redirectTo = searchParams.get('redirect') || '/';
+  const forABet = redirectTo.startsWith('/bet/'); // they came to take a bet, not to start a Clubhouse
 
   // Clear errors (not success) on tab switch so sign-up confirmation persists on sign-in tab
   const switchTab = (t) => { setTab(t); setError(''); };
@@ -228,7 +229,7 @@ export default function AuthScreen() {
 
   // ── Sign In / Sign Up tabs ───────────────────────────────────────────────────
   return (
-    <AuthShell pitch cta={tab === TAB_SIGNIN ? { label: 'Start a clubhouse', onClick: () => switchTab(TAB_SIGNUP) } : null}>
+    <AuthShell pitch={!forABet} cta={tab === TAB_SIGNIN ? { label: 'Start a clubhouse', onClick: () => switchTab(TAB_SIGNUP) } : null}>
       {/* Tab strip */}
       <div role="tablist" aria-label="Account" style={{ display: 'flex', borderBottom: '1px solid var(--rule)', marginBottom: '28px' }}>
         {[{ id: TAB_SIGNIN, label: 'Sign In' }, { id: TAB_SIGNUP, label: 'Create Account' }].map(t => (
