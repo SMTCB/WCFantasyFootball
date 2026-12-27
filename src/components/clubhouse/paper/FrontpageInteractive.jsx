@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '../UiIcons';
+import { Icon } from '../../UiIcons';
 
 function timeAgoFT(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -56,25 +56,29 @@ export function ReactionStrip({
 // ── Letters to the Editor panel ────────────────────────────────────────────────
 export function LettersPanel({
   sectionKey, addComment, getComments, deleteComment,
-  members, currentUserId, isCommissioner,
+  members, currentUserId, isOwner,
   ftInk, ftRule, ftMute, ftMono, ftSerif,
 }) {
   const [open,    setOpen]    = useState(false);
   const [draft,   setDraft]   = useState('');
   const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState('');
   const letters = getComments(sectionKey);
 
-  const usernameFor = (userId) => {
-    const m = members?.find(mem => mem.user_id === userId);
-    return m?.users?.username ?? '—';
-  };
+  const usernameFor = (userId) => members?.find(m => m.user_id === userId)?.username ?? 'antigo membro';
 
   const handleSend = async () => {
     if (!draft.trim() || sending) return;
     setSending(true);
-    await addComment(sectionKey, draft.trim());
+    const { error } = await addComment(sectionKey, draft.trim());
     setSending(false);
-    setDraft('');
+    setProblem(error ? 'A carta não foi enviada. Tenta de novo.' : '');
+    if (!error) setDraft('');
+  };
+
+  const handleDelete = async (id) => {
+    const { error } = await deleteComment(id);
+    setProblem(error ? 'A carta não foi apagada. Tenta de novo.' : '');
   };
 
   return (
@@ -112,9 +116,11 @@ export function LettersPanel({
                   <span style={{ fontFamily: ftMono, fontSize: 'var(--fs-micro)', color: ftMute, marginLeft: 8 }}>
                     — {usernameFor(l.user_id)} · {timeAgoFT(l.created_at)}
                   </span>
-                  {(l.user_id === currentUserId || isCommissioner) && (
+                  {(l.user_id === currentUserId || isOwner) && (
                     <button
-                      onClick={() => deleteComment(l.id)}
+                      onClick={() => handleDelete(l.id)}
+                      aria-label="Apagar"
+                      className="hit-44"
                       title="Apagar"
                       style={{
                         marginLeft: 6, background: 'none', border: 'none',
@@ -163,6 +169,7 @@ export function LettersPanel({
           <div style={{ fontFamily: ftMono, fontSize: 'var(--fs-micro)', color: ftMute, marginTop: 3 }}>
             {140 - draft.length} caracteres restantes
           </div>
+          {problem && <div role="alert" style={{ fontSize: 'var(--fs-label)', color: 'var(--danger)', marginTop: 6 }}>{problem}</div>}
         </div>
       )}
     </div>

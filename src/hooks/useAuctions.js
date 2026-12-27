@@ -6,6 +6,7 @@ export function useAuctions(leagueId, squadId) {
   const [pendingAuctions,setPendingAuctions]= useState([]);
   const [closedAuctions, setClosedAuctions] = useState([]);
   const [loading, setLoading]               = useState(false);
+  const [failed,  setFailed]                = useState(false);
   const cancelRef = useRef(false);
 
   const FIELDS        = `id, player_id, seller_id, starting_bid, current_bid, highest_bidder_id, deadline_at, status, created_at, min_increment, won_at, players(id, name, position, club, price)`;
@@ -16,7 +17,7 @@ export function useAuctions(leagueId, squadId) {
     cancelRef.current = false;
     setLoading(true);
     const cutoff = new Date(Date.now() - 30 * 24 * 3600_000).toISOString();
-    const [{ data: open }, { data: pending }, { data: closed }] = await Promise.all([
+    const answers = await Promise.all([
       supabase.from('auction_listings').select(FIELDS)
         .eq('league_id', leagueId).eq('status', 'open')
         .order('deadline_at', { ascending: true }),
@@ -29,6 +30,8 @@ export function useAuctions(leagueId, squadId) {
         .order('updated_at', { ascending: false }).limit(20),
     ]);
     if (cancelRef.current) return;
+    if (answers.some(a => a.error)) { setFailed(true); setLoading(false); return; }
+    const [{ data: open }, { data: pending }, { data: closed }] = answers;
 
     // Enrich with bidder username — batch fetch once for all unique bidder IDs
     const allListings = [...(open ?? []), ...(pending ?? []), ...(closed ?? [])];
@@ -61,6 +64,7 @@ export function useAuctions(leagueId, squadId) {
       setAuctions(enrich(open));
       setPendingAuctions(enrich(pending));
       setClosedAuctions(enrich(closed));
+      setFailed(false);
       setLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,14 +101,16 @@ export function useAuctions(leagueId, squadId) {
 
   const cancelListing = useCallback(async (auctionId) => {
     // Only allow cancel when no bids have been placed — prevents rug-pulling bidders
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('auction_listings')
       .update({ status: 'cancelled' })
       .eq('id', auctionId)
       .eq('seller_id', squadId)
-      .is('highest_bidder_id', null);
+      .is('highest_bidder_id', null)
+      .select('id');
     if (error) return { ok: false, error: error.message };
     await load();
+    if (!data?.length) return { ok: false, error: 'A bid has just come in, so it stays up.' };
     return { ok: true };
   }, [squadId, load]);
 
@@ -124,5 +130,5 @@ export function useAuctions(leagueId, squadId) {
     return { ok: true };
   }, [load]);
 
-  return { auctions, pendingAuctions, closedAuctions, loading, listPlayer, placeBid, cancelListing, sellNow, confirmWin, reload: load };
+  return { auctions, pendingAuctions, closedAuctions, loading, failed, listPlayer, placeBid, cancelListing, sellNow, confirmWin, reload: load };
 }

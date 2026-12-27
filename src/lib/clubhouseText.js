@@ -33,3 +33,13 @@ export function noticeText(n, members) {
   if (n.type === 'friend_reacted') return `${who} reacted ${n.payload?.emoji ?? ''} to your message`;
   return null;
 }
+
+// Why creating, joining or searching did not work, in words. `otherwise`: for what nobody could have expected.
+const WHY = {
+  NAME_REQUIRED: 'Please enter a name.',
+  INVALID_CODE: 'Code not found — check and try again.',
+  QUERY_TOO_SHORT: 'Enter at least 2 characters.',
+  ALREADY_MEMBER: 'You are already a member.',
+  UNAUTHENTICATED: 'Sign in again to do this.',
+};
+export const joinError = (err, otherwise) => WHY[err?.message] ?? otherwise;

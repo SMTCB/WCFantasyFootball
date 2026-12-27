@@ -81,12 +81,12 @@ function LeagueRow({ league, position, live, onOpen, first }) {
   );
 }
 
-// circle, comps ({ football, f1, tennis }), members ([{ user_id, username }] or null while loading),
+// circle, comps ({ football, f1, tennis }, empty while loading; `onRetry` when that failed), members ([{ user_id, username }] or null while loading),
 // meId, hereIds (Set), latest (newest Room line or null), positions (this clubhouse's),
 // liveByLeague ({ leagueId: { hasLive, liveCount } }), compact (phone).
 export default function ClubhouseCard({
   circle, comps, members, meId, hereIds, latest, positions, liveByLeague, compact,
-  onEnter, onEnterCompetition, onOpenRoom,
+  onEnter, onEnterCompetition, onOpenRoom, onRetry,
 }) {
   const now = useNow(60000);
   const leagues = [
@@ -99,7 +99,7 @@ export default function ClubhouseCard({
   const hereCount = (members ?? []).filter(m => here.has(m.user_id) && m.user_id !== meId).length;
   const memberCount = members?.length ?? 0;
   const tableSize = compact ? 118 : 236;
-  const leagueWord = `${leagues.length} ${leagues.length === 1 ? 'league' : 'leagues'}`;
+  const leagueWord = comps ? `${leagues.length} ${leagues.length === 1 ? 'league' : 'leagues'}` : '';
 
   const table = members && members.length > 0 ? (
     <MembersTable members={members} meId={meId} hereIds={here} latest={latest} size={tableSize} compact={compact} />
@@ -115,7 +115,7 @@ export default function ClubhouseCard({
         style={{ flex: 1, minWidth: 0, padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
       >
         <span style={{ display: 'block', ...MONO, fontSize: 'var(--fs-micro)', fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--mute)' }}>
-          {compact ? leagueWord : `Clubhouse · ${leagueWord}`}
+          {[!compact && 'Clubhouse', leagueWord].filter(Boolean).join(' · ') || 'Clubhouse'}
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 5 }}>
           <span style={{ ...NAME, fontSize: compact ? 'calc(var(--fs-heading) + 2px)' : 'var(--fs-title)', color: 'var(--paper)', overflowWrap: 'anywhere' }}>{circle.name}</span>
@@ -164,7 +164,12 @@ export default function ClubhouseCard({
 
   const rows = (
     <div style={{ marginTop: compact ? 0 : 12 }}>
-      {leagues.length === 0 ? (
+      {onRetry ? (
+        <div role="alert" style={{ ...BODY, fontSize: 'var(--fs-label)', color: 'var(--danger)', padding: '8px 0' }}>
+          Could not load the leagues{' '}
+          <button onClick={onRetry} style={{ minHeight: 'var(--tap)', padding: '0 8px', background: 'transparent', border: 'none', color: 'var(--accent)', ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer' }}>Try again</button>
+        </div>
+      ) : !comps ? null : leagues.length === 0 ? (
         <div style={{ ...BODY, fontSize: 'var(--fs-label)', color: 'var(--mute)', padding: '8px 0' }}>No leagues yet.</div>
       ) : leagues.map((l, i) => (
         <LeagueRow

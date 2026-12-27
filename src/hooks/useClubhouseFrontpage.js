@@ -15,9 +15,10 @@ export function useClubhouseFrontpage(circleId, { withArchive = false, date = nu
   const [archive,      setArchive]      = useState([]);
   const viewDate = pickedDate ?? today;
   const [edition,      setEdition]      = useState(null);
+  const [failed,       setFailed]       = useState(false);
   const [reactions,    setReactions]    = useState([]);
   const [comments,     setComments]     = useState([]);
-  const [loading,      setLoading]      = useState(false);
+  const [loading,      setLoading]      = useState(!!circleId);
   const [refreshTick,  setRefreshTick]  = useState(0);
 
   useEffect(() => {
@@ -28,8 +29,9 @@ export function useClubhouseFrontpage(circleId, { withArchive = false, date = nu
       supabase.from('frontpage_editions').select('*').eq('circle_id', circleId).eq('edition_date', viewDate).maybeSingle(),
       supabase.from('frontpage_reactions').select('id, section_key, user_id, emoji').eq('circle_id', circleId).eq('edition_date', viewDate),
       supabase.from('frontpage_comments').select('id, section_key, user_id, text, created_at').eq('circle_id', circleId).eq('edition_date', viewDate).order('created_at', { ascending: true }),
-    ]).then(([{ data: ed }, { data: rx }, { data: cm }]) => {
+    ]).then(([{ data: ed, error }, { data: rx }, { data: cm }]) => {
       if (cancelled) return;
+      setFailed(!!error);
       setEdition(ed ?? null);
       setReactions(rx ?? []);
       setComments(cm ?? []);
@@ -69,7 +71,8 @@ export function useClubhouseFrontpage(circleId, { withArchive = false, date = nu
     );
     if (existing) {
       setReactions(prev => prev.filter(r => r.id !== existing.id));
-      await supabase.from('frontpage_reactions').delete().eq('id', existing.id);
+      const { error } = await supabase.from('frontpage_reactions').delete().eq('id', existing.id);
+      if (error) setReactions(prev => [...prev, existing]);
     } else {
       const tempId = `temp-${Date.now()}`;
       setReactions(prev => [...prev, { id: tempId, section_key: sectionKey, user_id: user.id, emoji }]);
@@ -112,8 +115,9 @@ export function useClubhouseFrontpage(circleId, { withArchive = false, date = nu
   }, [user, circleId, viewDate, edition]);
 
   const deleteComment = useCallback(async (commentId) => {
-    await supabase.from('frontpage_comments').delete().eq('id', commentId);
-    setComments(prev => prev.filter(c => c.id !== commentId));
+    const { error } = await supabase.from('frontpage_comments').delete().eq('id', commentId);
+    if (!error) setComments(prev => prev.filter(c => c.id !== commentId));
+    return { error };
   }, []);
 
   const getComments = useCallback((sectionKey) => {
@@ -122,7 +126,9 @@ export function useClubhouseFrontpage(circleId, { withArchive = false, date = nu
 
   return {
     edition,
+    failed,
     loading,
+    myId: user?.id,
     refresh,
     today,
     viewDate,

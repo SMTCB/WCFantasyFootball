@@ -6,6 +6,7 @@ export function useClubhouseChat(channelId) {
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const userMetaCache = useRef({});
   const deleted = useRef(new Set()); // a history or live notice from before the deletion must not bring one back
 
@@ -20,6 +21,7 @@ export function useClubhouseChat(channelId) {
   const fetchMessages = useCallback(async () => {
     if (!channelId) { setMessages([]); return; }
     setLoading(true);
+    setFailed(false);
     try {
       const { data, error } = await supabase
         .from('clubhouse_messages')
@@ -49,6 +51,7 @@ export function useClubhouseChat(channelId) {
       })));
     } catch (err) {
       console.error('useClubhouseChat: fetchMessages failed', err);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -106,5 +109,5 @@ export function useClubhouseChat(channelId) {
     setMessages(prev => prev.filter(m => m.id !== messageId));
   }, []);
 
-  return { messages, loading, sendMessage, deleteMessage };
+  return { messages, loading, failed, retry: fetchMessages, sendMessage, deleteMessage };
 }

@@ -11,8 +11,8 @@ import { useIsDesktop } from '../hooks/useViewport';
 import { useWallet } from '../hooks/useWallet';
 import { useYourMove } from '../hooks/useYourMove';
 import { clubhouseLine, noticeText } from '../lib/clubhouseText';
-import ClubhouseChat from '../components/ClubhouseChat';
-import ClubhouseFrontpage from '../components/ClubhouseFrontpage';
+import ClubhouseRoom from '../components/clubhouse/ClubhouseRoom';
+import ClubhousePaper from '../components/clubhouse/ClubhousePaper';
 import ClubhouseInviteModal from '../components/ClubhouseInviteModal';
 import NotificationBell from '../components/NotificationBell';
 import { LoadingRows } from '../components/Skeleton';
@@ -140,12 +140,12 @@ export default function ClubhouseScreen() {
           <button onClick={() => setTab(back[0])} style={{ minHeight: 'var(--tap)', background: 'transparent', border: 'none', color: 'var(--accent)', ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer' }}>{back[1]}</button>
         </div>
       )}
-      {tab === 'frontrow' && <ClubhouseFrontpage circleId={activeCircleId} circleName={activeCircle?.name} isOwner={isOwner} date={paper.date} />}
+      {tab === 'frontrow' && <ClubhousePaper circleId={activeCircleId} circleName={activeCircle?.name} isOwner={isOwner} members={members} date={paper.date} />}
 
       {tab === 'room' && (
         <>
           {yourMove}
-          <ClubhouseChat {...chat} layout="full" onOpenPaper={() => openPaper('room')} anchorRef={tabsRef} focusMessageId={focusMsg} onFocusDone={clearFocus} />
+          <ClubhouseRoom {...chat} layout="full" onOpenPaper={() => openPaper('room')} anchorRef={tabsRef} focusMessageId={focusMsg} onFocusDone={clearFocus} />
         </>
       )}
 
@@ -167,7 +167,7 @@ export default function ClubhouseScreen() {
           {/* On a computer the Room stays beside the leagues; a phone has its tab. */}
           {isDesktop && (
             <div style={{ width: 330, flexShrink: 0, borderLeft: '1px solid var(--rule)' }}>
-              <ClubhouseChat {...chat} layout="rail" onOpenPaper={() => openPaper('leagues')} onExpand={() => setTab('room')} />
+              <ClubhouseRoom {...chat} layout="rail" onOpenPaper={() => openPaper('leagues')} onExpand={() => setTab('room')} />
             </div>
           )}
         </div>

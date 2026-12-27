@@ -19,3 +19,10 @@ export async function openScreen(page, route) {
   expect(errors, `${route} threw errors`).toEqual([]);
   return main;
 }
+
+/** Opens the app as someone who has seen the introduction. Call it before the first page. */
+export async function skipOnboarding(page) {
+  await page.addInitScript(() => {
+    for (const tour of ['onboarding', 'tour_squad', 'tour_market', 'tour_league', 'tour_bets']) localStorage.setItem(`forzakit_${tour}_done`, 'true');
+  });
+}

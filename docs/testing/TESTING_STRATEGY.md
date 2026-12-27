@@ -22,7 +22,7 @@ After a merge, nothing runs twice: a job is skipped when the merged files are ex
 |---|---|---|---|---|
 | Small parts | `tests/components/` | A part of a page, or a rule in `src/lib/`, by itself. No database | `npm run test:components` | Lint |
 | Database and calculations | `tests/unit/` | The database functions, access rules and points, on a real empty Postgres | `npm run test:unit` | Unit Tests |
-| Screens | `e2e/platform.spec.js` | Every page opens with something on it and works, on a computer and at 375 pixels, as a made-up user | `npm run test:e2e:local -- screens` | E2E Tests (screens) |
+| Screens | `e2e/platform*.spec.js` | Every page opens with something on it and works, on a computer and at 375 pixels, as a made-up user | `npm run test:e2e:local -- screens` | E2E Tests (screens) |
 | Journeys | the other files in `e2e/` | Sign-in, bets, drafts, F1 and tennis screens with sample data | `npm run test:e2e:local -- journeys` | E2E Tests (journeys) |
 | A season | `e2e/season/` | Several people with real sign-in play whole rounds with the real server programs. Every total is worked out by hand in the test | `npm run test:e2e:local -- season` | E2E Tests (season) |
 | Migrations | `scripts/rehearse-schema.sh` | A new migration applies on top of the live structure | `bash scripts/rehearse-schema.sh <file>` | Schema Rehearsal |

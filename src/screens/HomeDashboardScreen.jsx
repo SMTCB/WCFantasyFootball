@@ -3,7 +3,6 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useClubhouseContext } from '../context/ClubhouseContext';
 import { useSport } from '../context/SportContext';
-import { supabase } from '../lib/supabase';
 import { useShowArchived } from '../hooks/useShowArchived';
 import usePullToRefresh from '../hooks/usePullToRefresh';
 import { useYourMove } from '../hooks/useYourMove';
@@ -15,191 +14,11 @@ import { useMyLeaguePositions, summarisePositions } from '../hooks/useMyLeaguePo
 import { ScoreTicker, HomeHeadline, LiveHero, NextDeadlineCard, WhereYouStand, AcrossYourClubhouses } from '../components/home/Matchday';
 import { useRoomAcross, useRoomLatestByCircle, useUserNames } from '../hooks/useRoomPulse';
 import { useCircleMembersAcross } from '../hooks/useCircleMembersAcross';
-import ClubhouseCard from '../components/home/ClubhouseCard';
+import { useHomeCompetitions } from '../hooks/useHomeCompetitions';
+import FindOrCreatePanel from '../components/home/FindOrCreatePanel';
+import HomeClubhouses from '../components/home/HomeClubhouses';
 import { useHereNowAcross } from '../hooks/useHereNow';
 import { useAuth } from '../hooks/useAuth';
-import Button from '../components/Button';
-import Card from '../components/ui/Card';
-
-const MONO = { fontFamily: 'Archivo, sans-serif' };
-const HEAD = { fontFamily: 'Archivo Black, sans-serif' };
-const BODY = { fontFamily: 'Archivo, sans-serif' };
-
-// ── Find / create a Clubhouse — adapted from ClubhouseScreen's FindTab ───────
-function FindOrCreatePanel({ searchClubhouses, joinCircleByCode, createCircle, creating, setCreating }) {
-  const [newName, setNewName] = useState('');
-  const [createBusy, setCreateBusy] = useState(false);
-  const [createErr, setCreateErr] = useState('');
-
-  const [code, setCode] = useState('');
-  const [joinBusy, setJoinBusy] = useState(false);
-  const [joinErr, setJoinErr] = useState('');
-
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState(null);
-  const [searchBusy, setSearchBusy] = useState(false);
-  const [searchJoining, setSearchJoining] = useState(null);
-  const [searchErr, setSearchErr] = useState('');
-
-  async function handleCreate(e) {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    setCreateBusy(true); setCreateErr('');
-    try { await createCircle(newName.trim()); setNewName(''); setCreating(false); }
-    catch (e) { setCreateErr(e.message === 'NAME_REQUIRED' ? 'Please enter a name.' : e.message); }
-    finally { setCreateBusy(false); }
-  }
-
-  async function handleJoinByCode(e) {
-    e.preventDefault();
-    if (code.trim().length < 6) return;
-    setJoinBusy(true); setJoinErr('');
-    try { await joinCircleByCode(code.trim()); setCode(''); }
-    catch (e) { setJoinErr(e.message === 'INVALID_CODE' ? 'Code not found — check and try again.' : e.message); }
-    finally { setJoinBusy(false); }
-  }
-
-  async function handleSearch(e) {
-    e.preventDefault();
-    if (query.trim().length < 2) return;
-    setSearchBusy(true); setSearchErr('');
-    try { setResults(await searchClubhouses(query)); }
-    catch (e) { setSearchErr(e.message === 'QUERY_TOO_SHORT' ? 'Enter at least 2 characters.' : e.message); }
-    finally { setSearchBusy(false); }
-  }
-
-  async function handleSearchJoin(inviteCode) {
-    setSearchJoining(inviteCode); setSearchErr('');
-    try { await joinCircleByCode(inviteCode); }
-    catch (e) { setSearchErr(e.message === 'ALREADY_MEMBER' ? 'You are already a member.' : e.message); }
-    finally { setSearchJoining(null); }
-  }
-
-  return (
-    <div>
-      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>
-        {/* Create — primary */}
-        <div style={{ flex: '1 1 240px', background: 'var(--card)', border: '1px solid var(--rule)', borderLeft: '4px solid var(--accent)', borderRadius: 'var(--radius)', padding: '18px 18px' }}>
-          <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-            Start fresh
-          </div>
-          <div style={{ ...HEAD, fontSize: 'var(--fs-body)', color: 'var(--paper)', marginBottom: 6 }}>Create a Clubhouse</div>
-          <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 14 }}>
-            Name it, invite your group, add competitions as you go
-          </div>
-
-          {creating ? (
-            <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <input
-                autoFocus
-                value={newName}
-                onChange={e => setNewName(e.target.value)}
-                placeholder="e.g. The Friday Night Crew"
-                maxLength={40}
-                className="ffl-input"
-              />
-              {createErr && <div style={{ ...BODY, fontSize: 'var(--fs-label)', color: 'var(--danger)' }}>{createErr}</div>}
-              <Button fullWidth
-                type="submit"
-                disabled={createBusy || !newName.trim()}>
-                {createBusy ? 'Creating…' : 'Create Clubhouse'}
-              </Button>
-            </form>
-          ) : (
-            <Button fullWidth
-              onClick={() => setCreating(true)}>
-              Create a new Clubhouse
-            </Button>
-          )}
-        </div>
-
-        {/* Join by code — secondary */}
-        <div style={{ flex: '1 1 240px', background: 'var(--card)', border: '1px solid var(--rule)', borderRadius: 'var(--radius)', padding: '18px 18px' }}>
-          <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 8 }}>
-            Have a code?
-          </div>
-          <div style={{ ...HEAD, fontSize: 'var(--fs-body)', color: 'var(--paper)', marginBottom: 6 }}>Join with an invite</div>
-          <form onSubmit={handleJoinByCode} style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-            <input
-              value={code}
-              onChange={e => setCode(e.target.value.toUpperCase())}
-              placeholder="FK-XXXXX"
-              maxLength={8}
-              className="ffl-input" style={{ ...MONO, fontWeight: 600, letterSpacing: '0.1em' }}
-            />
-            {joinErr && <div style={{ ...BODY, fontSize: 'var(--fs-label)', color: 'var(--danger)' }}>{joinErr}</div>}
-            <Button fullWidth
-              type="submit"
-              disabled={joinBusy || code.trim().length < 6}>
-              {joinBusy ? 'Joining…' : 'Join Clubhouse'}
-            </Button>
-          </form>
-        </div>
-      </div>
-
-      {/* Search public clubhouses */}
-      <Card padded={false} style={{ padding: '18px 18px' }}>
-        <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: 10 }}>
-          Search public Clubhouses
-        </div>
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search by name…"
-            className="ffl-input" style={{ flex: 1 }}
-          />
-          <button
-            type="submit"
-            disabled={searchBusy || query.trim().length < 2}
-            style={{ minHeight: 'var(--tap)', padding: '10px 16px', background: searchBusy || query.trim().length < 2 ? 'var(--mute)' : 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 'var(--radius)', ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
-          >
-            {searchBusy ? '…' : 'Search'}
-          </button>
-        </form>
-
-        {searchErr && <div style={{ ...BODY, fontSize: 'var(--fs-label)', color: 'var(--danger)', marginBottom: 12 }}>{searchErr}</div>}
-
-        {results !== null && results.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '24px 0', ...BODY, fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>
-            No public Clubhouses found for "{query}".
-          </div>
-        )}
-
-        {results !== null && results.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {results.map(r => (
-              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 14px', background: 'var(--elev)', border: '1px solid var(--rule)', borderRadius: 'var(--radius)' }}>
-                <div>
-                  <div style={{ ...HEAD, fontSize: 'var(--fs-body)', color: 'var(--paper)' }}>{r.name}</div>
-                  <div style={{ ...BODY, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginTop: 2 }}>
-                    {r.member_count} {r.member_count === 1 ? 'member' : 'members'}
-                  </div>
-                </div>
-                {r.already_member ? (
-                  <span style={{ fontSize: 'var(--fs-label)', color: 'var(--positive)', fontWeight: 700 }}>Joined ✓</span>
-                ) : (
-                  <Button size="sm"
-                    onClick={() => handleSearchJoin(r.invite_code)}
-                    disabled={searchJoining === r.invite_code}>
-                    {searchJoining === r.invite_code ? 'Joining…' : 'Join'}
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {results === null && !searchBusy && (
-          <div style={{ textAlign: 'center', padding: '24px 0', ...BODY, fontSize: 'var(--fs-label)', color: 'var(--mute)', lineHeight: 1.8 }}>
-            Search for public Clubhouses by name.<br />
-            Private Clubhouses are invite-code only.
-          </div>
-        )}
-      </Card>
-    </div>
-  );
-}
 
 // ── Main screen: the Matchday Home (MD-1) ────────────────────────────────────
 // Headline across all your leagues, a live hero while one of your matches is on
@@ -214,11 +33,9 @@ export default function HomeDashboardScreen() {
   const { isMobile, isDesktop } = useViewport();
   const twoColumns = isDesktop;
 
-  const [compsByCircle, setCompsByCircle] = useState({});
-  const [compsLoaded, setCompsLoaded] = useState(false);
   const [creatingClubhouse, setCreatingClubhouse] = useState(false);
   const findOrCreateRef = useRef(null);
-  const circleIdsKey = myCircles.map(c => c.id).join(',');
+  const { byCircle: compsByCircle, failed: compsFailed, loaded: compsLoaded, refresh: refreshCompetitions } = useHomeCompetitions(myCircles.map(c => c.id));
   const [showArchived, setShowArchived] = useShowArchived('ffl_show_archived_clubhouses');
   const archivedCount = myCircles.filter(c => c.archived).length;
   const visibleCircles = showArchived ? myCircles : myCircles.filter(c => !c.archived);
@@ -251,23 +68,6 @@ export default function HomeDashboardScreen() {
     findOrCreateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const fetchCompetitions = useCallback(async (ids) => {
-    if (!ids.length) { setCompsByCircle({}); setCompsLoaded(true); return; }
-    const results = await Promise.all(ids.map(id => supabase.rpc('get_clubhouse_competitions', { p_circle_id: id })));
-    const next = {};
-    ids.forEach((id, i) => {
-      const res = results[i];
-      if (!res.error && !res.data?.error) next[id] = res.data ?? { football: [], f1: [], tennis: [] };
-      else next[id] = { football: [], f1: [], tennis: [] };
-    });
-    setCompsByCircle(next);
-    setCompsLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    fetchCompetitions(circleIdsKey ? circleIdsKey.split(',') : []);
-  }, [circleIdsKey, fetchCompetitions]);
-
   // Pull-to-refresh reads/writes the shared #main-content scroll container
   // (AppLayout's mainRef) — this screen renders no scroll pane of its own.
   // The ref-population effect must commit before usePullToRefresh's effect
@@ -278,14 +78,14 @@ export default function HomeDashboardScreen() {
   const refreshDashboard = useCallback(async () => {
     await refresh();
     await Promise.all([
-      fetchCompetitions(circleIdsKey ? circleIdsKey.split(',') : []),
+      refreshCompetitions(),
       refreshLive(),
       refreshPositions(),
     ]);
     refreshAcross();
     refreshMembers();
     refreshLatest();
-  }, [refresh, fetchCompetitions, circleIdsKey, refreshLive, refreshPositions, refreshAcross, refreshMembers, refreshLatest]);
+  }, [refresh, refreshCompetitions, refreshLive, refreshPositions, refreshAcross, refreshMembers, refreshLatest]);
 
   const pullToRefresh = usePullToRefresh(mainContentRef, refreshDashboard);
 
@@ -331,7 +131,7 @@ export default function HomeDashboardScreen() {
     return positions.filter(p => p.sport === 'football' && ids.has(p.leagueId));
   }, [live.nextDeadline, positions]);
 
-  const headlineReady = compsLoaded && !positionsLoading;
+  const headlineReady = compsLoaded && !positionsLoading && !(compsFailed.size > 0 && positions.length === 0);
   const gutter = isMobile ? 16 : 24;
 
   const hero = liveLeagues.length > 0 ? (
@@ -371,59 +171,32 @@ export default function HomeDashboardScreen() {
   );
 
   const clubhouses = myCircles.length > 0 && (
-    <div style={{ marginBottom: 28 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 'var(--fs-body)', fontWeight: 700, color: 'var(--paper)' }}>
-          Your Clubhouses
-        </h2>
-        {archivedCount > 0 && (
-          <button
-            onClick={() => setShowArchived(v => !v)}
-            style={{ minHeight: 'var(--tap)', padding: '0 4px', border: 'none', background: 'transparent', color: 'var(--mute)', ...BODY, fontSize: 'var(--fs-label)', cursor: 'pointer' }}
-          >
-            {showArchived ? '▾ Hide archived' : `▸ Show archived (${archivedCount})`}
-          </button>
-        )}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 12 : 14 }}>
-        {visibleCircles.map(circle => (
-          <ClubhouseCard
-            key={circle.id}
-            circle={circle}
-            comps={compsByCircle[circle.id]}
-            members={membersAcross.byCircle ? (membersAcross.byCircle.get(circle.id) ?? []) : null}
-            meId={user?.id}
-            hereIds={hereByCircle.get(circle.id)}
-            latest={latestByCircle.byCircle.get(circle.id) ?? null}
-            positions={positions.filter(p => p.circleId === circle.id)}
-            liveByLeague={liveByLeague}
-            compact={isMobile}
-            onEnter={() => enterClubhouse(circle)}
-            onEnterCompetition={enterCompetition}
-            onOpenRoom={(msgId, line) => {
-              setActiveCircleId(circle.id);
-              // A new-edition line opens the Paper itself; its back button returns to The Room.
-              if (line?.betRef?.event === 'edition') { navigate(`/clubhouse/${circle.id}?tab=frontrow&from=room`); return; }
-              navigate(`/clubhouse/${circle.id}?tab=room${msgId ? `&msg=${msgId}` : ''}`);
-            }}
-          />
-        ))}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', border: '1.5px dashed var(--rule)', borderRadius: isMobile ? 16 : 18, padding: isMobile ? 16 : '18px 22px' }}>
-          <div style={{ flex: 1, minWidth: 180 }}>
-            <b style={{ display: 'block', ...BODY, fontWeight: 800, fontSize: 'var(--fs-body)', color: 'var(--paper)' }}>Another group of friends?</b>
-            <p style={{ margin: '2px 0 0', ...BODY, fontSize: 'var(--fs-label)', color: 'var(--text-2)' }}>
-              {isMobile ? 'Start one, or join with a code.' : 'Start a clubhouse for them, or join one with an invite code.'}
-            </p>
-          </div>
-          <button
-            onClick={openCreateClubhouse}
-            style={{ minHeight: 'var(--tap)', padding: '0 16px', background: 'var(--paper)', color: 'var(--card)', border: 'none', borderRadius: 999, ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
-          >
-            Start or join
-          </button>
-        </div>
-      </div>
-    </div>
+    <HomeClubhouses
+      circles={visibleCircles}
+      archived={archivedCount}
+      showArchived={showArchived}
+      onShowArchived={() => setShowArchived(v => !v)}
+      isMobile={isMobile}
+      onStartOrJoin={openCreateClubhouse}
+      card={circle => ({
+        comps: compsByCircle[circle.id],
+        onRetry: compsFailed.has(circle.id) && !compsByCircle[circle.id] ? refreshCompetitions : null,
+        members: membersAcross.byCircle ? (membersAcross.byCircle.get(circle.id) ?? []) : null,
+        meId: user?.id,
+        hereIds: hereByCircle.get(circle.id),
+        latest: latestByCircle.byCircle.get(circle.id) ?? null,
+        positions: positions.filter(p => p.circleId === circle.id),
+        liveByLeague,
+        onEnter: () => enterClubhouse(circle),
+        onEnterCompetition: enterCompetition,
+        onOpenRoom: (msgId, line) => {
+          setActiveCircleId(circle.id);
+          // A new-edition line opens the Paper itself; its back button returns to The Room.
+          if (line?.betRef?.event === 'edition') { navigate(`/clubhouse/${circle.id}?tab=frontrow&from=room`); return; }
+          navigate(`/clubhouse/${circle.id}?tab=room${msgId ? `&msg=${msgId}` : ''}`);
+        },
+      })}
+    />
   );
 
   const findPanel = (

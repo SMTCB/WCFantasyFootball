@@ -7,7 +7,7 @@
 // lists the players the other way round), `window` ('open' | 'upcoming'), `joker` (chip
 // status), `failTransfer(body)` (true makes that transfer fail), `owned` (player ids, when
 // the team is not complete; null: no team yet) and the `budget` that goes with it, `locks` (players taken off this round), `lineup` (what the
-// server answers to a substitution), `next` (the two clubs of a match next round), `sentOff` (red cards: player, club, kick-off), `auctions` (listings) and `refuse(method, table, url)`
+// server answers to a substitution), `next` (the two clubs of a match next round), `sentOff` (red cards: player, club, kick-off), `auctions` (listings) `changed(table)` (the rows a change found, [] for none) and `refuse(method, table, url)`
 // (true makes that call fail, a text is what the server says). Writes are recorded too, as 'PATCH squads', and transfers
 // and changes to the squad stay, as they would in the database.
 
@@ -146,7 +146,7 @@ export async function mockMyTeam(page, opts = {}) {
     if (Array.isArray(body) && url.searchParams.has('limit')) body = body.slice(0, Number(url.searchParams.get('limit')));
     // The database answers a new row with that row, once it is in.
     if (!isRpc && req.method() === 'POST') body = [req.postDataJSON()].flat().map((row, i) => ({ id: `NEW${i}`, ...row }));
-    else if (!isRpc && req.method() !== 'GET' && req.method() !== 'HEAD') body = [];
+    else if (!isRpc && req.method() !== 'GET' && req.method() !== 'HEAD') body = opts.changed?.(name) ?? body; // the rows it changed
     if (single) body = Array.isArray(body) ? (body[0] ?? null) : body;
     if (single && body === null) {
       return route.fulfill({ status: 406, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST116', message: 'none' }) });
