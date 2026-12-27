@@ -12,7 +12,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { requireServiceRoleOrAdmin } from '../_shared/auth.ts';
 import { logError } from '../_shared/log.ts';
-import { enoughToPick, lastEight, playersIn, standings } from './draw.js';
+import { enoughToPick, keepSeeds, lastEight, missingSeeds, playersIn, standings } from './draw.js';
 
 const NAME = 'sync-tennis-results';
 const HOST = 'tennis-api-atp-wta-itf.p.rapidapi.com';
@@ -56,8 +56,11 @@ async function run(supabase, t) {
     return { ...done, skipped: 'NOT_LINKED' };
   }
 
+  const stored = () => must(supabase.from('tennis_tournament_players')
+    .select('id, external_player_id, seed, rounds_won, eliminated, round_reached').eq('tournament_id', t.id));
+
   if (t.status === 'upcoming' || t.status === 'roster_open') {
-    const draw = playersIn(await ask(`fixtures/tournament/${t.external_id}`), t.draw_size);
+    const draw = keepSeeds(playersIn(await ask(`fixtures/tournament/${t.external_id}`), t.draw_size), await stored(), t.draw_size);
     done.players = draw.length;
     if (draw.length) await rpc('admin_seed_tournament_players', { p_players: draw });
     if (t.status === 'upcoming') {
@@ -67,6 +70,8 @@ async function run(supabase, t) {
       }
       await rpc('admin_open_tournament', { p_roster_lock_at: new Date(lockAt).toISOString() });
       done.squads = 'open';
+      const missing = missingSeeds(draw, t.draw_size);
+      if (missing.length) await tellAdmin(`Nobody in the draw of ${t.name} has seed ${missing.join(', ')}. Without a seed a player is in tier 4`, t.id);
     }
     if (Date.now() < lockAt) return done;
     await rpc('admin_start_tournament');
@@ -82,8 +87,6 @@ async function run(supabase, t) {
     return done;
   }
 
-  const stored = () => must(supabase.from('tennis_tournament_players')
-    .select('id, external_player_id, rounds_won, eliminated, round_reached').eq('tournament_id', t.id));
   let players = await stored();
   const known = new Set(players.map(p => p.external_player_id));
   const late = playersIn(matches, t.draw_size).filter(p => !known.has(p.external_player_id));

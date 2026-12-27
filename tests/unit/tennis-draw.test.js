@@ -1,7 +1,7 @@
 // What the matches of a tennis draw say about each player: how many rounds won, and where it ended.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { enoughToPick, lastEight, playersIn, roundName, standings, tierOf } from '../../supabase/functions/sync-tennis-results/draw.js';
+import { keepSeeds, missingSeeds, enoughToPick, lastEight, playersIn, roundName, standings, tierOf } from '../../supabase/functions/sync-tennis-results/draw.js';
 
 const day = n => new Date(Date.UTC(2027, 0, 17 + n)).toISOString();
 /** Plays a draw in which the lower number always wins. Number n is seed n; the best ones skip the first round if it is not full. */
@@ -85,6 +85,16 @@ describe('the players of a draw', () => {
     assert.deepEqual(tiers(128), [1, 1, 2, 2, 2, 2, 3, 3, 4, 4]);
     assert.deepEqual(tiers(96), tiers(128));
     assert.deepEqual(tiers(56), [1, 1, 2, 2, 3, 3, 4, 4, 4, 4]);
+  });
+  it('keep a seed that was known before, when the feed leaves it out later', () => {
+    const now = [{ external_player_id: 1, seed: null, tier: 4 }, { external_player_id: 2, seed: 3, tier: 1 }, { external_player_id: 3, seed: null, tier: 4 }];
+    const before = [{ external_player_id: 1, seed: 6 }, { external_player_id: 2, seed: 9 }, { external_player_id: 3, seed: null }];
+    assert.deepEqual(keepSeeds(now, before, 128).map(p => [p.seed, p.tier]), [[6, 2], [3, 1], [null, 4]]);
+  });
+  it('say which seeds nobody has', () => {
+    const seeds = n => Array.from({ length: n }, (_, i) => ({ seed: i + 1 }));
+    assert.deepEqual(missingSeeds(seeds(32).filter(p => ![4, 30].includes(p.seed)), 128), [4, 30]);
+    assert.deepEqual(missingSeeds(seeds(16), 56), []);
   });
   it('are enough to pick from only when every tier has some', () => {
     const field = n => Array.from({ length: n }, (_, i) => ({ tier: tierOf(i + 1, 128) }));

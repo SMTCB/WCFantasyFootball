@@ -23,6 +23,8 @@ function played(rounds, change = m => m) {
   return matches;
 }
 const DRAW = played(1).map(m => ({ ...m, match_winner: null, seed1: null, seed2: String(m.player2Id - 990000) }));
+/** The feed leaves out the seed of some players. */
+const without = (...seeds) => DRAW.map(m => ({ ...m, seed2: seeds.includes(m.seed2) ? null : m.seed2 }));
 const job = ({ draw = DRAW, results = [] } = {}) => runFeed('sync-tennis-results', {}, {
   [`/tennis/v2/atp/fixtures/tournament/${FEED}`]: { data: draw },
   [`/tennis/v2/atp/tournament/results/${FEED}`]: { data: { singles: results } },
@@ -43,14 +45,23 @@ test('nothing happens until the draw is out, and the admin hears of it the day b
 
 test('when the draw is out the squads open, with the players in their tiers', async () => {
   const lock = (await masters.status()).roster_lock_at;
-  await job();
+  await job({ draw: without('4') });
   expect(await masters.status()).toMatchObject({ status: 'roster_open', roster_lock_at: lock });
   const players = await masters.players();
   expect(Object.keys(players)).toHaveLength(32);
   expect([1, 5, 10, 11, 16, 17].map(n => players[`TEST_Seed ${n}`].tier)).toEqual([1, 2, 2, 3, 3, 4]);
   expect(await masters.bensSquad([1, 5, 6, 11, 12, 17, 18].map(n => `TEST_Seed ${n}`))).toBe('saved');
-  await job(); // the next run, before the start, changes nothing
-  expect(await masters.status()).toMatchObject({ status: 'roster_open', roster_lock_at: lock });
+});
+
+test('a seed the feed leaves out: the admin hears of it, and a seed once known stays', async () => {
+  expect((await adminAlerts()).filter(a => a.includes(`Nobody in the draw of ${NAME} has seed 4`))).toHaveLength(1);
+  expect((await masters.players())['TEST_Seed 4']).toMatchObject({ seed: null, tier: 4 });
+  await job({ draw: without('5', '16') }); // the next run, before the start: now it knows 4, but not 5 and 16
+  const players = await masters.players();
+  expect(players['TEST_Seed 4']).toMatchObject({ seed: 4, tier: 1 });
+  expect(players['TEST_Seed 5']).toMatchObject({ seed: 5, tier: 2 });
+  expect(players['TEST_Seed 16']).toMatchObject({ seed: 16, tier: 3 });
+  expect(await masters.status()).toMatchObject({ status: 'roster_open' });
 });
 
 test('at the first match the squads close, and wins count for who is still in', async () => {

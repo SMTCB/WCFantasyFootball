@@ -16,7 +16,9 @@ A Grand Slam or Masters 1000 runs by itself once its row is in `tennis_tournamen
 
 The rules (rounds, byes, tiers) are in `supabase/functions/sync-tennis-results/draw.js`, without database or network, and are tested in `tests/unit/tennis-draw.test.js`. The whole run is played in `e2e/season/tennisfeed.spec.js`.
 
-The app admin gets a line on the home page when a tournament that is about to start has no number in the feed, has no complete draw one day before the start, or has no results two days after it.
+The app admin gets a line on the home page when a tournament that is about to start has no number in the feed, has no complete draw one day before the start, has a seed that nobody in the draw holds, or has no results two days after it.
+
+Seeds are only in the draw, not in the results, and the feed can leave one out. A seed that was known once stays.
 
 `tennis_stale_tournament_sweep` (daily, 06:00 UTC) closes what is still open three days after the end.
 
@@ -32,7 +34,7 @@ Add a numbered migration like `350_tennis_calendar_2027.sql`: a row in `tennis_s
 
 ## The number in the feed
 
-Each edition of a tournament has a new number. Known: Wimbledon 2026 is `21337`, US Open 2026 `21349`, Shanghai `21356`, Paris `21362`, ATP Finals `21364`. The provider is RapidAPI `tennis-api-atp-wta-itf`, with 50 calls a day. `lookup-tennis-tournament` passes a path on to it (scheduled-job key only), for example `atp/tournaments/search?name=French+Open`.
+Each edition of a tournament has a new number. `atp/tournament/calendar/2027` lists a whole season in one call; the numbers of 2027 are in migration 350. The provider is RapidAPI `tennis-api-atp-wta-itf`, with 50 calls a day. `lookup-tennis-tournament` passes a path on to it (scheduled-job key only), for example `atp/tournaments/search?name=French+Open`.
 
 ## By hand
 

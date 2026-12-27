@@ -29,6 +29,21 @@ export function playersIn(matches, drawSize) {
   return [...found.values()];
 }
 
+/** The feed sometimes leaves out a seed it gave before. Without this the player would drop to the last tier. */
+export function keepSeeds(players, stored, drawSize) {
+  const before = new Map(stored.map(p => [p.external_player_id, p.seed]));
+  return players.map(p => {
+    const seed = p.seed ?? before.get(p.external_player_id) ?? null;
+    return { ...p, seed, tier: tierOf(seed, drawSize) };
+  });
+}
+
+/** Seeds that no player in the draw has: left out by the feed, or withdrawn. */
+export function missingSeeds(players, drawSize) {
+  const known = new Set(players.map(p => p.seed));
+  return Array.from({ length: drawSize > 64 ? 32 : 16 }, (_, i) => i + 1).filter(seed => !known.has(seed));
+}
+
 /** A squad needs one player of tier 1 and two of every other, and there must be something to choose. */
 export function enoughToPick(players) {
   const inTier = tier => players.filter(p => p.tier === tier).length;
