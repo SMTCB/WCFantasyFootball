@@ -2,6 +2,7 @@
 #   iPhone:  every browser test again in Safari's engine, and the season on the live site.
 #   Steady:  the browser tests again without second chances, so a test that only sometimes
 #            passes shows up here instead of hiding behind a retry.
+#   Packages: known holes in the packages we use, also when nobody changed anything.
 # A failure opens an issue (or adds to the open one); the next good run closes it.
 name: Weekly full run
 
@@ -69,6 +70,21 @@ jobs:
             test-results/
           retention-days: 14
 
+  packages:
+    name: Packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Known holes
+        run: npx better-npm-audit audit --level high --production
+      - name: What is behind
+        run: npm outdated || true
+
   live:
     name: iPhone (live site)
     if: github.event_name != 'pull_request'
@@ -102,7 +118,7 @@ jobs:
 
   tell:
     name: Tell the owner
-    needs: [browser, live]
+    needs: [browser, live, packages]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -113,7 +129,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TITLE: The weekly full run found a problem
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      GOOD: ${{ needs.browser.result == 'success' && needs.live.result == 'success' }}
+      GOOD: ${{ needs.browser.result == 'success' && needs.live.result == 'success' && needs.packages.result == 'success' }}
     steps:
       - run: |
           open=$(gh issue list --state open --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")

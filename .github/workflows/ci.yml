@@ -45,9 +45,8 @@ jobs:
           if [ "$merged" = "$tested" ] && [ "$passed" -gt 0 ]; then echo "repeat=true" >> "$GITHUB_OUTPUT"; fi
 
   # ── Does the blueprint still match the code and the tests? ──────────────────
-  # Fails when code or a test belongs to no feature, a promise names a test that is
-  # gone, or the generated pages are out of date. Then says on the pull request what
-  # the change touches. See docs/testing/TESTING_STRATEGY.md.
+  # Fails when something did not move along with the change: see "Before sending it" in
+  # docs/playbook/CHANGE.md. Then says on the pull request what the change touches.
   blueprint:
     name: Blueprint
     needs: once
@@ -70,7 +69,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           result=0
-          node scripts/generate-code-map.mjs --check || result=1
+          node scripts/ready.mjs --check --base "$BASE" || result=1
           node scripts/generate-blueprint.mjs --check --impact "$BASE" || result=1
           if [ -f impact.md ]; then cat impact.md >> "$GITHUB_STEP_SUMMARY"; fi
           exit $result

@@ -27,7 +27,7 @@ None of the three is "global" or "platform-wide." A user who is in one Paddock d
 | **Paddock** | F1 🏁 | `paddocks` | `paddock_members` | `f1_seasons` (migration 248) |
 | **Player Box** | Tennis 🎾 | `player_boxes` | `player_box_members` | many `tennis_tournaments` rows sharing a `season_year` — **no season-level table exists for tennis** (see [Gotcha 4](#4-tennis-has-no-season-level-table)) |
 
-UI taxonomy (from [CLUBHOUSE_CENTRIC_REDESIGN.md](../platform_revision/architecture/CLUBHOUSE_CENTRIC_REDESIGN.md#taxonomy)):
+UI taxonomy (from [CLUBHOUSE_CENTRIC_REDESIGN.md](../archive/platform_revision/architecture/CLUBHOUSE_CENTRIC_REDESIGN.md#taxonomy)):
 
 | Concept | Use in UI | Notes |
 |---|---|---|
@@ -99,8 +99,8 @@ Covered above, repeated because it's the gotcha most likely to cause a silent ru
 
 ## Related Documents
 
-- [MULTI_SPORT_PLATFORM_ARCHITECTURE.md](../platform_revision/architecture/MULTI_SPORT_PLATFORM_ARCHITECTURE.md) — the original target design for the circle layer, sport module contract, and trophy ledger (§2, §3, §4). This doc (COMPETITION_MODEL.md) is the concrete, current-schema companion — read that one for the *why* of the architecture, this one for the *what exists today and how not to misread it*.
-- [CLUBHOUSE_CENTRIC_REDESIGN.md](../platform_revision/architecture/CLUBHOUSE_CENTRIC_REDESIGN.md) — the Clubhouse/Competition UI taxonomy this doc's naming table is drawn from.
+- [MULTI_SPORT_PLATFORM_ARCHITECTURE.md](../archive/platform_revision/architecture/MULTI_SPORT_PLATFORM_ARCHITECTURE.md) — the original target design for the circle layer, sport module contract, and trophy ledger (§2, §3, §4). This doc (COMPETITION_MODEL.md) is the concrete, current-schema companion — read that one for the *why* of the architecture, this one for the *what exists today and how not to misread it*.
+- [CLUBHOUSE_CENTRIC_REDESIGN.md](../archive/platform_revision/architecture/CLUBHOUSE_CENTRIC_REDESIGN.md) — the Clubhouse/Competition UI taxonomy this doc's naming table is drawn from.
 - `supabase/migrations/248_trophy_ledger_multisport.sql` — the migration that made `trophy_ledger` sport-polymorphic; its header comment is the original source for most of this doc.
 - `supabase/functions/award-season-trophies/index.ts` — worked example of correctly reading all three competition types' season boundaries and champions, with the tennis totals from `tennis_season_points`.
 

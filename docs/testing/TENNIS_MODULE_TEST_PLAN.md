@@ -11,13 +11,13 @@ All scenarios must pass before the tennis module is considered smoke-tested in p
 > [`199_tennis_t1_rpcs.sql`](../../supabase/migrations/199_tennis_t1_rpcs.sql),
 > [`200_tennis_admin_rpcs.sql`](../../supabase/migrations/200_tennis_admin_rpcs.sql),
 > [`201_tennis_leaderboard_rpcs.sql`](../../supabase/migrations/201_tennis_leaderboard_rpcs.sql).
-> `docs/platform_revision/modules/TENNIS_MODULE_IMPLEMENTATION_PLAN.md` (the original design doc) describes an
+> `docs/archive/platform_revision/modules/TENNIS_MODULE_IMPLEMENTATION_PLAN.md` (the original design doc) describes an
 > **earlier design intent** for scoring (round-table points, big ace-card multipliers, ATP Finals threshold
 > tiers) that was **not what got built**. This revision replaces that content with the actual shipped mechanic,
 > verified line-by-line against the Edge Function source on 2026-07-26. Treat the implementation plan doc as
 > historical context only, not as ground truth for expected point values.
 >
-> **Tracking:** [TRACKER.md](../platform_revision/TRACKER.md) — Phase 3B Smoke Tests section
+> **Tracking:** [TRACKER.md](../archive/platform_revision/TRACKER.md) — Phase 3B Smoke Tests section
 
 ---
 
