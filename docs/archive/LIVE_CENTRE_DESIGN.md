@@ -1,6 +1,6 @@
 # Live Centre — Design & Fixture Filtering
 
-**How the page at `/live` decides which matches to show, and how it shows the team.** No link in the app leads there any more: My team in the league shows the live points.
+**How the page at `/live` decided which matches to show, and how it showed the team.** The page was retired on 2026-12-27: see [RETIRED_CODE.md](RETIRED_CODE.md).
 
 Last Updated: **2026-12-27**
 

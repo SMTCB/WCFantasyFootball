@@ -46,7 +46,7 @@ footer{margin-top:56px;color:var(--mute);font-size:15px}
 <tr><td>Tests that play a real round, with several people signed in</td><td class="n">no</td><td class="n">yes</td></tr>
 <tr><td>Tests on the live site after every release</td><td class="n">no</td><td class="n">yes</td></tr>
 <tr><td>Code files longer than 1,000 lines</td><td class="n">10</td><td class="n">3</td></tr>
-<tr><td>Code files longer than 500 lines</td><td class="n">30</td><td class="n">12</td></tr>
+<tr><td>Code files longer than 500 lines</td><td class="n">30</td><td class="n">10</td></tr>
 </tbody></table></div>
 <p>Many of the 510 older tests could not fail. Pointed at an empty page, 42 of the 46 tests in three files still passed. Those are gone or replaced.</p>
 
@@ -150,8 +150,8 @@ footer{margin-top:56px;color:var(--mute);font-size:15px}
 <h2>What is left</h2>
 <ul>
 <li><b>One setting for the owner:</b> GitHub does not refuse a merge with a red check yet. Steps in <a href="../../BACKLOG.md">BACKLOG.md</a>, under CI-GATE-1.</li>
-<li>The largest files still in one piece are the old Live page, the admin page and the newspaper program. They are split when there is work to do on them.</li>
-<li>22 files that nothing uses wait for the owner's yes to be deleted (DEAD-CODE-1).</li>
+<li>The largest files still in one piece are the admin page and the newspaper program. They are split when there is work to do on them.</li>
+<li>25 files that nothing used are gone since 27 December 2026, the old Live page among them. How to bring them back: <code>docs/archive/RETIRED_CODE.md</code>.</li>
 </ul>
 
 <footer>Last Updated: 2026-12-27</footer>

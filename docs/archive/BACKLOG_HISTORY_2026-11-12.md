@@ -7072,5 +7072,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - `sync-tennis-players` is gone: it did the same as the loading above, for one tournament only.
   - 13 deliberate breaks, all caught.
 - **A new bet's form opens after one hiccup of the server (2026-12-27):** it read the people of the Clubhouse once, and one failed answer left the page without a form. Now it reads a second time.
+- **The Live page retired and 24 unused files deleted (2026-12-27, DEAD-CODE-1):** about 4,400 lines less. `/live` and `/scores` open Home. How to bring them back: [RETIRED_CODE.md](RETIRED_CODE.md).
 
 Last Updated: 2026-12-27

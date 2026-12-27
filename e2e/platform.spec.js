@@ -85,7 +85,7 @@ test.describe('Navigation', () => {
   test('desktop sidebar navigation works', async ({ page }) => {
     await skipOnboarding(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/live');
+    await page.goto('/home');
     await waitForContent(page);
 
     const topBar = page.locator('[data-testid="desktop-nav"]');
@@ -2595,16 +2595,15 @@ test.describe('League admin — making a bet', () => {
   });
 });
 
-test.describe('LiveScreen', () => {
-  test.beforeEach(async ({ page }) => {
-    await skipOnboarding(page);
-    await page.goto('/live');
-    await waitForContent(page);
-  });
-
-  test('shows the Live Centre heading', async ({ page }) => {
-    await expect(page.getByTestId('main-content').getByText('Live Centre', { exact: true }).filter({ visible: true })).toBeVisible();
-  });
+test.describe('Old addresses', () => {
+  for (const old of ['/live', '/scores']) {
+    test(`${old} opens Home, where the live scores are now`, async ({ page }) => {
+      await skipOnboarding(page);
+      await page.goto(old);
+      await expect(page).toHaveURL('/home');
+      await waitForContent(page);
+    });
+  }
 });
 
 // ── 10. Layout consistency ────────────────────────────────────────────────────

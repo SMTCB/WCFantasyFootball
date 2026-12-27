@@ -95,7 +95,6 @@ export default function AppLayout({ children }) {
   const isMainRoute =
     location.pathname === '/' ||
     location.pathname === '/home' ||
-    location.pathname === '/scores' ||
     /^\/clubhouse(\/[^/]+)?$/.test(location.pathname);
 
   // Screens that are "inside" a Clubhouse (a specific competition, or a
@@ -105,7 +104,6 @@ export default function AppLayout({ children }) {
   // bottom nav, etc.).
   const isCompetitionScreen =
     location.pathname === '/squad' ||
-    location.pathname === '/live' ||
     location.pathname === '/market' ||
     location.pathname === '/recap' ||
     location.pathname === '/league' ||
@@ -118,14 +116,13 @@ export default function AppLayout({ children }) {
     location.pathname === '/bets' ||
     location.pathname === '/wallet';
 
-  // The 4 league-scoped tabs (Live/Squad/Market/Digest) are one level "deeper"
+  // The league-scoped tabs (Squad/Market/Digest) are one level "deeper"
   // than the league frontpage itself — back from these should return to the
   // league (/league/:id), not skip past it straight to the Clubhouse. They
   // always carry ?leagueId= (see CompetitionNav) so it's read straight off
   // the URL rather than tracked in separate state.
   const isLeagueScopedScreen =
     location.pathname === '/squad' ||
-    location.pathname === '/live' ||
     location.pathname === '/market' ||
     location.pathname === '/recap';
   // Wishlist Draft is also one level "deeper" than the league frontpage, but

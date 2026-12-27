@@ -32,7 +32,6 @@ const TrophyCabinetScreen   = lazy(() => import('./screens/TrophyCabinetScreen')
 const AuthScreen            = lazy(() => import('./screens/AuthScreen'));
 const LeagueScreen          = lazy(() => import('./screens/LeagueScreen'));
 const AdminSeedScreen       = lazy(() => import('./screens/AdminSeedScreen'));
-const LiveScreen            = lazy(() => import('./screens/LiveScreen'));
 const RecapScreen           = lazy(() => import('./screens/RecapScreen'));
 const BracketScreen         = lazy(() => import('./screens/BracketScreen'));
 const DraftScreen           = lazy(() => import('./screens/DraftScreen'));
@@ -181,14 +180,14 @@ function AppRoutes() {
               <AppLayout>
                 <Routes>
                   <Route path="/"                 element={<Navigate to="/home" replace />} />
-                  <Route path="/scores"           element={<Navigate to="/live" replace />} />
+                  <Route path="/scores"           element={<Navigate to="/home" replace />} />
                   <Route path="/squad"            element={<SquadRedirect />} />
                   <Route path="/league"           element={<ErrorBoundary screen="League"><LeagueScreen /></ErrorBoundary>} />
                   <Route path="/league/:leagueId" element={<ErrorBoundary screen="League"><LeagueScreen /></ErrorBoundary>} />
                   <Route path="/league/:leagueId/draft" element={<ErrorBoundary screen="Draft"><DraftScreen /></ErrorBoundary>} />
                   <Route path="/league/:leagueId/draft/recover" element={<ErrorBoundary screen="DraftRecovery"><DraftRecoveryScreen /></ErrorBoundary>} />
                   <Route path="/league/:leagueId/wishlist" element={<ErrorBoundary screen="WishlistDraft"><WishlistDraftScreen /></ErrorBoundary>} />
-                  <Route path="/live"             element={<ErrorBoundary screen="Live"><LiveScreen /></ErrorBoundary>} />
+                  <Route path="/live"             element={<Navigate to="/home" replace />} />
                   <Route path="/market"           element={<MarketRedirect />} />
                   <Route path="/recap"            element={<ErrorBoundary screen="Recap"><RecapScreen /></ErrorBoundary>} />
                   <Route path="/predictions"      element={<ErrorBoundary screen="Bracket"><BracketScreen /></ErrorBoundary>} />

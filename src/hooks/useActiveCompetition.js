@@ -20,7 +20,7 @@ export function useActiveCompetition() {
   if (pathname.startsWith('/f1'))     return { sport: 'f1',       competitionId: null };
   if (pathname.startsWith('/tennis')) return { sport: 'tennis',   competitionId: null };
 
-  const FOOTBALL_PATHS = ['/live', '/squad', '/league', '/market', '/recap'];
+  const FOOTBALL_PATHS = ['/squad', '/league', '/market', '/recap'];
   if (FOOTBALL_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'))) {
     return { sport: 'football', competitionId: null };
   }
