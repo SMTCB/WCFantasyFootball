@@ -12,7 +12,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIER_PTS, DEEP_ROUNDS, EARLY_EXIT,
+  TIER_PTS, DEEP_ROUNDS, earlyRounds,
   rosterPlayerIds, scorePlayer, scoreRoster,
 } from '../../supabase/functions/score-tennis-tournament/scoring-logic.ts';
 
@@ -234,7 +234,7 @@ describe('scoreRoster — ace card: dark_horse_insurance', () => {
   });
 });
 
-describe('DEEP_ROUNDS / EARLY_EXIT', () => {
+describe('DEEP_ROUNDS / earlyRounds', () => {
   it('DEEP_ROUNDS covers sf, runner_up, and champion only', () => {
     assert.equal(DEEP_ROUNDS.has('sf'), true);
     assert.equal(DEEP_ROUNDS.has('runner_up'), true);
@@ -242,9 +242,10 @@ describe('DEEP_ROUNDS / EARLY_EXIT', () => {
     assert.equal(DEEP_ROUNDS.has('qf'), false);
   });
 
-  it('EARLY_EXIT covers r128 and r64 only', () => {
-    assert.equal(EARLY_EXIT.has('r128'), true);
-    assert.equal(EARLY_EXIT.has('r64'), true);
-    assert.equal(EARLY_EXIT.has('r32'), false);
+  it('an early exit is one in the first two rounds, whatever the size of the draw', () => {
+    assert.deepEqual([128, 96, 64, 56].map(size => earlyRounds(size).join()), ['r128,r64', 'r128,r64', 'r64,r32', 'r64,r32']);
+    const roster = { tier1_player_id: 'a', ace_card_type: 'safety_net' };
+    const bonus = (round, size) => scoreRoster(roster, new Map([['a', makePlayer('a', 1, 1, round)]]), null, size).aceBonus;
+    assert.deepEqual([bonus('r32', 56), bonus('r32', 128), bonus('r16', 56)], [8, 0, 0]);
   });
 });

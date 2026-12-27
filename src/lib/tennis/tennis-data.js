@@ -78,6 +78,16 @@ export function drawRounds(drawSize) {
   return [...Array.from({ length: early }, (_, i) => `R${i + 1}`), ...ROUND_TAIL];
 }
 
+// How many of the first rounds a player skipped. In a draw of 96 the best 32 do not play the first round, in one of 56 the best 8.
+const ROUNDS = Object.keys(ROUND_LABEL);
+export function roundsSkipped({ rounds_won, round_reached, seed, eliminated }, drawSize) {
+  const full = 2 ** Math.ceil(Math.log2(drawSize || 128));
+  if (full === drawSize) return 0;
+  if (!eliminated || !round_reached) return seed && seed <= full - drawSize ? 1 : 0;
+  const lostIn = ROUNDS.indexOf(round_reached) - (ROUNDS.length - 1 - Math.log2(full));
+  return Math.max(0, lostIn - (rounds_won ?? 0));
+}
+
 // Live points for one player from the rounds they have won, doubled for the captain.
 export function playerPoints(player, isCaptain) {
   const pts = (player?.rounds_won ?? 0) * (TIER_PTS[player?.tier] ?? 3);

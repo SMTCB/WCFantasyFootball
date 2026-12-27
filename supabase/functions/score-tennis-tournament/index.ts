@@ -26,7 +26,7 @@ import {
 //
 //   Ace Card bonuses:
 //     underdog_boost:       +15 if any T3 or T4 player reached SF/final/champion
-//     safety_net:           +8 if T1 player was eliminated in r128 or r64 (early exit)
+//     safety_net:           +8 if T1 player was eliminated in the first two rounds
 //     surface_specialist:   +12 if your captain reached SF or better (proxy for
 //                           "specialist performance"; per-player surface data unavailable)
 //     dark_horse_insurance: T4 players get minimum 6 pts each (floor, 0→6 if wins=0)
@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
     // ── 1. Load tournament ───────────────────────────────────────────────────
     const { data: tournament, error: tErr } = await supabase
       .from('tennis_tournaments')
-      .select('id, name, season_year, tournament_type, status')
+      .select('id, name, season_year, tournament_type, draw_size, status')
       .eq('id', tournament_id)
       .single();
 
@@ -185,7 +185,13 @@ Deno.serve(async (req) => {
       .eq('tournament_id', tournament_id);
 
     if (rErr) throw new Error(`Rosters fetch failed: ${rErr.message}`);
+    const complete = async () => {
+      if (tournament.status === 'completed') return;
+      const { error } = await supabase.rpc('admin_complete_tournament', { p_tournament_id: tournament_id });
+      if (error) throw new Error(`Completing failed: ${error.message}`);
+    };
     if (!rosters || rosters.length === 0) {
+      await complete(); // nobody played along, but it is over all the same
       return new Response(
         JSON.stringify({ ok: true, scored: 0, message: 'No rosters to score' }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -209,7 +215,7 @@ Deno.serve(async (req) => {
     for (const roster of rosters as RosterRow[]) {
       const { user_id } = roster;
       const captainId = captainMap.get(user_id) ?? null;
-      const { basePts, captainBonus, aceBonus, total, breakdown } = scoreRoster(roster, playerMap, captainId);
+      const { basePts, captainBonus, aceBonus, total, breakdown } = scoreRoster(roster, playerMap, captainId, tournament.draw_size);
 
       scoreUpserts.push({
         user_id,
@@ -276,9 +282,7 @@ Deno.serve(async (req) => {
     });
 
     // ── 8. Mark tournament completed ─────────────────────────────────────────
-    if (tournament.status !== 'completed') {
-      await supabase.rpc('admin_complete_tournament', { p_tournament_id: tournament_id });
-    }
+    await complete();
 
     console.log(`[score-tennis-tournament] ${tournament.name}: scored ${scoreUpserts.length} rosters`);
 
