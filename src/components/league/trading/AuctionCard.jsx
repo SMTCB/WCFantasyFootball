@@ -1,6 +1,5 @@
 import { useState } from 'react';
-
-const POS_COLOR = { GK: 'var(--gold)', DEF: 'var(--accent)', MID: 'var(--positive)', FWD: 'var(--danger)' };
+import { POS_COLOR } from './positionColor';
 
 function timeLeft(endsAt) {
   const ms = new Date(endsAt) - Date.now();
@@ -46,6 +45,7 @@ export default function AuctionCard({ auction, mySquadId, onBid, onCancel, onSel
 
   return (
     <div
+      data-testid="auction"
       className="border-b"
       style={{ borderColor: 'var(--rule)', background: isMine ? 'var(--elev)' : 'transparent' }}
     >
@@ -53,14 +53,14 @@ export default function AuctionCard({ auction, mySquadId, onBid, onCancel, onSel
         {/* Position badge */}
         <div
           className="shrink-0 flex items-center justify-center text-[11px] font-black"
-          style={{ width: 36, height: 36, border: `1px solid ${posColor}40`, color: posColor, background: `${posColor}0d` }}
+          style={{ width: 36, height: 36, border: `1px solid ${posColor}`, color: posColor, background: 'transparent' }}
         >
           {player?.position ?? '?'}
         </div>
 
         {/* Player info */}
         <div className="flex-1 min-w-0">
-          <div className="text-[14px] font-bold text-white truncate">{player?.name ?? '—'}</div>
+          <div className="text-[14px] font-bold truncate" style={{ color: 'var(--paper)' }}>{player?.name ?? '—'}</div>
           <div className="text-[11px] mt-0.5" style={{ color: 'var(--mute)' }}>
             {player?.club} · €{player?.price}M
           </div>
@@ -77,7 +77,7 @@ export default function AuctionCard({ auction, mySquadId, onBid, onCancel, onSel
           >
             {timeStr}
           </div>
-          <div className="text-[12px] font-black text-white mt-0.5">
+          <div className="text-[12px] font-black mt-0.5" style={{ color: 'var(--paper)' }}>
             {currentBid != null ? `€${currentBid.toFixed(1)}M` : `from €${auction.starting_bid.toFixed(1)}M`}
           </div>
           {currentBid != null && (

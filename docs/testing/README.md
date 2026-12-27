@@ -34,7 +34,7 @@ Helpers: `football.js` (matches, people), `run-function.mjs` (runs a server prog
 
 ## Screens and journeys (`e2e/`)
 
-`platform` holds every page and most of what people do on one page. The others: `auth-screen`, `settings-screen`, `wallet-screen`, `trophy-cabinet-screen`, `f1-screens`, `tennis-screens`, `draft-list`, `draft-mode-complete`, `draft-allocation-e2e`, `autofill-draft-classic`, `bet-lifecycle`, `p2p-challenge-lifecycle` and `erase-account`.
+`platform` holds every page and most of what people do on one page, `platform-trading` the Trading tab, `platform-clubhouse` O Jornal, the Room and Home, and `platform-digest` the Weekly digest. The others: `auth-screen`, `settings-screen`, `wallet-screen`, `trophy-cabinet-screen`, `f1-screens`, `tennis-screens`, `draft-list`, `draft-mode-complete`, `draft-allocation-e2e`, `autofill-draft-classic`, `bet-lifecycle`, `p2p-challenge-lifecycle` and `erase-account`.
 
 Helpers: `screen.js` (opens a page, fails if it is empty or crashed), `member-session.js` and `supabase-helpers.js` (sign-in), `supabase-target.js` (no address, no test).
 

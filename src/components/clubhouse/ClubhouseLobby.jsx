@@ -1,5 +1,6 @@
 // The empty state for someone in no Clubhouse yet: create one or join with a code.
 import { useState } from 'react';
+import { joinError } from '../../lib/clubhouseText';
 
 const MONO = { fontFamily: 'Archivo, sans-serif' };
 const HEAD = { fontFamily: 'Archivo Black, sans-serif' };
@@ -19,7 +20,7 @@ export default function ClubhouseLobby({ createCircle, joinCircleByCode }) {
     if (!name.trim()) return;
     setBusy('create'); setCreateErr('');
     try { await createCircle(name.trim()); }
-    catch (e) { setCreateErr(e.message === 'NAME_REQUIRED' ? 'Please enter a name.' : e.message); }
+    catch (e) { setCreateErr(joinError(e, 'Could not create the Clubhouse. Try again.')); }
     finally { setBusy(null); }
   }
 
@@ -29,7 +30,7 @@ export default function ClubhouseLobby({ createCircle, joinCircleByCode }) {
     setBusy('join'); setJoinErr('');
     try { await joinCircleByCode(code.trim()); }
     catch (e) {
-      setJoinErr(e.message === 'INVALID_CODE' ? 'Code not found — check and try again.' : e.message);
+      setJoinErr(joinError(e, 'Could not join that Clubhouse. Try again.'));
     }
     finally { setBusy(null); }
   }

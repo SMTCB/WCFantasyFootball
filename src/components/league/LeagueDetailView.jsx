@@ -4,65 +4,8 @@ import { MONO, DISPLAY, mgrHue } from './HubConstants';
 import { supabase } from '../../lib/supabase';
 import CompetitionRankBadge from '../CompetitionRankBadge';
 import Card from '../ui/Card';
-
-// Maps gazette entry_type (DB enum) to a filter category and display label.
-// Current enum values: draft_report, breaking_news, activity, auction_result, trade_result, p2p_challenge, p2p_result, wishlist_draft_report
-const ENTRY_META = {
-  draft_report:     { filter: 'GAME',   badge: 'DRAFT',      color: 'var(--gold-text)' },
-  breaking_news:    { filter: 'GAME',   badge: 'NEWS',       color: 'var(--danger)' },
-  activity:         { filter: 'GAME',   badge: 'SCORES',     color: 'var(--positive)' },
-  auction_result:   { filter: 'TRADES', badge: 'AUCTION',    color: 'var(--positive)' },
-  trade_result:     { filter: 'TRADES', badge: 'TRADE',      color: 'var(--accent)' },
-  rank_change:      { filter: 'GAME',   badge: 'RANKS',      color: 'var(--accent)' },
-  relaxation:       { filter: 'GAME',   badge: 'POOL',       color: 'var(--accent)' },
-  cup_elimination:  { filter: 'GAME',   badge: 'CUP',        color: 'var(--danger)' },
-  transfer:         { filter: 'TRADES', badge: 'TRANSFER',   color: 'var(--positive)' },
-  classified:       { filter: 'GAME',   badge: 'CLASSIFIED', color: 'var(--gold-text)' },
-  p2p_challenge:    { filter: 'TRADES', badge: 'CHALLENGE',  color: 'var(--gold-text)' },
-  p2p_result:       { filter: 'TRADES', badge: 'BET',        color: 'var(--gold-text)' },
-  wishlist_draft_report: { filter: 'GAME', badge: 'WISHLIST', color: 'var(--gold-text)' },
-};
-
-// Normalise a single gazette bullet to a display string.
-// bullets can be: string | {text} | {player_id, wanted_by, winner_id} | other object
-function bulletText(b) {
-  if (typeof b === 'string') return b;
-  if (b && typeof b === 'object') {
-    if (b.text) return b.text;
-    // draft_report contest objects — not meaningful without player name lookups; skip
-    return null;
-  }
-  return null;
-}
-
-// Handle bullets stored as raw JSON string (older rows) or already-parsed array
-function parseBullets(raw) {
-  if (!raw) return [];
-  let arr = raw;
-  if (typeof arr === 'string') {
-    try { arr = JSON.parse(arr); } catch { return []; }
-  }
-  return Array.isArray(arr) ? arr : [];
-}
-
-// Limit breaking_news to the 3 most recent for display (entries already sorted DESC).
-// Older posts are kept in the DB but not shown.
-function capBreakingNews(entries, max = 3) {
-  let count = 0;
-  return entries.filter(e => {
-    if (e.entry_type !== 'breaking_news') return true;
-    count++;
-    return count <= max;
-  });
-}
-
-function timeAgo(iso) {
-  const diff = Math.floor((Date.now() - new Date(iso)) / 1000);
-  if (diff < 60)   return `${diff}s ago`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
-}
+import { capBreakingNews, entryMeta, parseBullets, bulletText } from '../../lib/gazette';
+import { timeAgo } from '../../lib/betText';
 
 function Avatar({ name, size = 34 }) {
   const hue = mgrHue(name);
@@ -229,7 +172,7 @@ export default function LeagueDetailView({ leagueId, members, currentUser, membe
             const capped   = capBreakingNews(entries);
             const filtered = activityFilter === 'ALL'
               ? capped
-              : capped.filter(e => (ENTRY_META[e.entry_type]?.filter ?? 'GAME') === activityFilter);
+              : capped.filter(e => entryMeta(e.entry_type).filter === activityFilter);
             if (filtered.length === 0) return (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 18px', gap: 8 }}>
                 <div style={{ fontSize: 'var(--fs-title)' }}>⚽</div>
@@ -242,7 +185,7 @@ export default function LeagueDetailView({ leagueId, members, currentUser, membe
             return (
               <div style={{ flex: 1, overflow: 'auto' }}>
                 {filtered.map((e) => {
-                  const meta = ENTRY_META[e.entry_type] ?? { badge: e.entry_type.toUpperCase(), color: 'var(--mute)' };
+                  const meta = entryMeta(e.entry_type);
                   return (
                     <div key={e.id} style={{ padding: '12px 18px', borderBottom: '1px solid var(--rule)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
@@ -350,7 +293,7 @@ export default function LeagueDetailView({ leagueId, members, currentUser, membe
             </div>
           );
           return capBreakingNews(entries).slice(0, 8).map((e) => {
-            const meta = ENTRY_META[e.entry_type] ?? { badge: e.entry_type.toUpperCase(), color: 'var(--mute)' };
+            const meta = entryMeta(e.entry_type);
             const bullets = parseBullets(e.bullets);
             const isExpanded = expandedIds.has(e.id);
             return (

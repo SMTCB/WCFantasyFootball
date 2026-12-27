@@ -17,11 +17,11 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
 | [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 5 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
-| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 196 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform |
+| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 205 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
 | [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 26 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 11 | **none** |
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 37 | platform |
-| [RecapScreen](#recapscreen) | `/recap` | 5 | platform |
+| [RecapScreen](#recapscreen) | `/recap` | 16 | platform, platform-digest |
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
 | [AdminSeedScreen](#adminseedscreen) | `/admin` | 6 | **none** |
 | [SettingsScreen](#settingsscreen) | `/settings` | 10 | platform, settings-screen |
@@ -40,8 +40,8 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 10 | platform, tennis-screens |
 | [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 8 | platform, tennis-screens |
 | [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 11 | tennis-screens |
-| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 63 | platform |
-| [HomeDashboardScreen](#homedashboardscreen) | `/home` | 32 | platform |
+| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 84 | platform, platform-clubhouse, platform-digest |
+| [HomeDashboardScreen](#homedashboardscreen) | `/home` | 36 | platform, platform-clubhouse |
 | [TrophyCabinetScreen](#trophycabinetscreen) | `/trophy` | 8 | platform, trophy-cabinet-screen |
 
 "Parts" is how many other files the screen pulls in.
@@ -117,7 +117,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/RecapScreen.jsx](../../src/screens/RecapScreen.jsx)
 
-- **Hooks:** `useAuth`
+- **Hooks:** `useAuth`, `useDigest`
 - **Tables:** `fantasy_points`, `fixtures`, `gazette_entries`, `league_members`, `matchday_deadlines`, `player_match_stats`, `players`, `squads`, `transfers`
 - **Database functions:** none
 - **Edge Functions:** none
@@ -288,7 +288,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/ClubhouseScreen.jsx](../../src/screens/ClubhouseScreen.jsx)
 
-- **Hooks:** `useAuth`, `useBetRecords`, `useChallenges`, `useClubhouseChat`, `useClubhouseFrontpage`, `useConfirmDialog`, `useGroupBets`, `useHereNow`, `useLiveUpdates`, `useMyLeaguePositions`, `useRoomPulse`, `useRoomReactions`, `useViewport`, `useWallet`, `useYourMove`
+- **Hooks:** `useAuth`, `useBetRecords`, `useChallenges`, `useClubhouseChat`, `useClubhouseFrontpage`, `useConfirmDialog`, `useGroupBets`, `useHereNow`, `useLiveUpdates`, `useLoaded`, `useMyLeaguePositions`, `useRoomBets`, `useRoomChannel`, `useRoomHeight`, `useRoomPulse`, `useRoomReactions`, `useViewport`, `useWallet`, `useYourMove`
 - **Tables:** `clubhouse_channels`, `clubhouse_messages`, `clubhouse_reactions`, `fixtures`, `frontpage_comments`, `frontpage_editions`, `frontpage_reactions`, `league_members`, `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `squads`, `users`
 - **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_my_challenges`, `get_my_wallet`, `get_open_challenges`, `get_paddock_leaderboard`, `get_player_box_leaderboard`, `join_p2p_bet`, `submit_bet_answer`
 - **Edge Functions:** `generate-frontpage-edition`
@@ -297,7 +297,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/HomeDashboardScreen.jsx](../../src/screens/HomeDashboardScreen.jsx)
 
-- **Hooks:** `useAuth`, `useCircleMembersAcross`, `useHereNow`, `useLivePoints`, `useLiveUpdates`, `useMyLeaguePositions`, `usePullToRefresh`, `useRoomPulse`, `useShowArchived`, `useViewport`, `useYourMove`
+- **Hooks:** `useAuth`, `useCircleMembersAcross`, `useHereNow`, `useHomeCompetitions`, `useLivePoints`, `useLiveUpdates`, `useMyLeaguePositions`, `usePullToRefresh`, `useRoomPulse`, `useShowArchived`, `useViewport`, `useYourMove`
 - **Tables:** `circle_members`, `clubhouse_channels`, `clubhouse_messages`, `fantasy_points`, `fixtures`, `league_members`, `matchday_deadlines`, `player_match_stats`, `players`, `squads`, `users`
 - **Database functions:** `get_clubhouse_bets`, `get_clubhouse_competitions`, `get_my_challenges`, `get_paddock_leaderboard`, `get_player_box_leaderboard`
 - **Edge Functions:** none

@@ -307,13 +307,18 @@
       "importance": "low",
       "what": "Managers swap players with each other or sell one to the highest bidder.",
       "ifBreaks": "A player ends up with the wrong manager, or money does not add up.",
-      "code": ["components/league/TradingView", "components/league/TradeBuilderSheet", "hooks/useTradeBuilder", "components/AuctionCard", "components/squad/AuctionButton", "hooks/useTradeProposals", "hooks/useAuctions"],
+      "code": ["components/league/TradingView", "components/league/TradeBuilderSheet", "hooks/useTradeBuilder", "components/league/trading/*", "components/squad/AuctionButton", "hooks/useTradeProposals", "hooks/useAuctions"],
       "programs": [],
       "db": ["*trade_proposal", "*auction*", "place_bid", "sell_now"],
       "tables": ["trade_listings", "trade_proposals", "auction_bids", "auction_listings"],
       "jobs": ["resolve-expired-auctions"],
-      "tests": ["auction", "trades", "platform: a trade is offered from the table", "platform: a trade I closed"],
+      "tests": ["platform-trading", "auction", "trades", "platform: a trade is offered from the table", "platform: a trade I closed"],
       "promises": [
+        {"text": "On the Trading tab I see who sells, the highest bid and who made it. A bid that is too low is stopped, and a refusal says why.", "tests": ["platform-trading: an auction shows who sells", "platform-trading: a bid below the next step"]},
+        {"text": "A player I won waits for me to confirm, and only while the transfer window is open.", "tests": ["platform-trading: a player I won waits"]},
+        {"text": "I can take my player back until somebody bids. If a bid was faster, I am told that the auction stays.", "tests": ["platform-trading: taking my player back"]},
+        {"text": "Trade offers are sorted into those for me, mine and those of others, and I can only answer my own.", "tests": ["platform-trading: offers are sorted"]},
+        {"text": "What is over waits in the history. Auctions and offers that cannot be read are not shown as none.", "tests": ["platform-trading: what is over", "platform-trading: without anything going on"]},
         {"text": "An accepted trade swaps both players at once.", "tests": ["trades: an accepted trade swaps", "draft: Ana and Ben trade a defender"]},
         {"text": "From my list I can cancel an auction after a second tap, or open a player for trade, and I am told when that fails.", "tests": ["platform: in a draft league a player goes to auction", "platform: desktop — a player is opened for trade"]},
         {"text": "I can offer a trade from the league table. A refusal says why, and every offer starts empty.", "tests": ["platform: a trade is offered from the table", "platform: a trade I closed"]},
@@ -619,13 +624,16 @@
       "importance": "medium",
       "what": "The group chat, with news of bets, joiners and results in the same stream.",
       "ifBreaks": "Messages do not arrive or appear twice.",
-      "code": ["components/ClubhouseChat", "components/messages/*", "hooks/useClubhouseChat", "hooks/useHereNow", "hooks/useRoomPulse", "hooks/useRoomReactions", "lib/presence"],
+      "code": ["components/clubhouse/ClubhouseRoom", "components/clubhouse/room/*", "hooks/useRoomBets", "hooks/useRoomChannel", "hooks/useRoomHeight", "lib/roomStream", "components/messages/*", "hooks/useClubhouseChat", "hooks/useHereNow", "hooks/useRoomPulse", "hooks/useRoomReactions", "lib/presence"],
       "programs": [],
       "db": ["*chat*", "get_unread_mentions", "mark_mention_read", "notify_on_direct_message", "trg_room_reaction_notice", "post_bet_activity_message", "trg_room_bet_taken"],
       "tables": ["clubhouse_channels", "clubhouse_messages", "clubhouse_reactions", "chat_messages", "direct_messages", "league_chat_read_status"],
       "jobs": [],
-      "tests": ["clubhouseChat", "roomMessages", "betThread", "room", "platform: ${name} — composer", "platform: a notice opens the Room"],
+      "tests": ["platform-clubhouse: news stays on top", "platform-clubhouse: a Room that cannot be read", "platform-clubhouse: the owner can delete a message", "clubhouseChat", "roomMessages", "betThread", "room", "platform: ${name} — composer", "platform: a notice opens the Room"],
       "promises": [
+        {"text": "News of the paper and of the leagues stays on top. Messages and bets are below it, oldest first.", "tests": ["platform-clubhouse: news stays on top"]},
+        {"text": "A Room that cannot be read says so and can be tried again.", "tests": ["platform-clubhouse: a Room that cannot be read"]},
+        {"text": "I can delete my messages, and the owner everybody's. When that fails, the message stays.", "tests": ["platform-clubhouse: the owner can delete a message"]},
         {"text": "A message reaches others without reloading.", "tests": ["season: a message in the Room"]},
         {"text": "A notice about a message opens the Room on that message.", "tests": ["platform: a notice opens the Room"]},
         {"text": "Each message shows once.", "tests": ["clubhouseChat: shows a message once"]},
@@ -738,12 +746,19 @@
       "importance": "low",
       "what": "A daily front page written by AI, and league news.",
       "ifBreaks": "No new edition, or one with wrong facts. The game itself goes on.",
-      "code": ["screens/RecapScreen", "components/ClubhouseFrontpage", "components/league/FrontpageInteractive", "hooks/useClubhouseFrontpage"],
+      "code": ["screens/RecapScreen", "components/digest/*", "hooks/useDigest", "lib/roundCard", "lib/gazette", "components/clubhouse/ClubhousePaper", "components/clubhouse/paper/*", "hooks/useClubhouseFrontpage"],
       "programs": ["generate-frontpage-edition"],
       "db": ["trg_room_edition_posted", "notify_on_frontpage_edition", "notify_on_gazette_breaking_news"],
       "tables": ["frontpage_*", "gazette_entries", "matchday_recaps"],
       "jobs": ["generate-frontpage-*"],
       "promises": [
+        {"text": "The Weekly digest shows my eleven match by match while a round is played, with the points so far.", "tests": ["platform-digest: while a round is played", "platform-digest: a round that is over"]},
+        {"text": "It lists the news of all my leagues and my transfers of the last seven days, newest first.", "tests": ["platform-digest: news and my transfers", "platform-digest: a Clubhouse leads to it"]},
+        {"text": "News that cannot be read is not shown as a quiet week.", "tests": ["platform-digest: nothing happened, and it could not"]},
+        {"text": "An edition has a lead story, the notices of the admins, the tables with who moved, the scores of the round and the bets.", "tests": ["platform-clubhouse: an edition has its story"]},
+        {"text": "I can react and write a letter. Everybody sees who wrote it, and only the writer or the owner can take it back.", "tests": ["platform-clubhouse: a letter says who wrote it", "platform-clubhouse: a letter or a reaction"]},
+        {"text": "When the owner cannot have a new edition yet, they hear from when.", "tests": ["platform-clubhouse: without an edition"]},
+        {"text": "Earlier editions open from a list. A paper that cannot be read is not called unpublished.", "tests": ["platform-clubhouse: an earlier edition", "platform-clubhouse: a paper that cannot be read"]},
         {"text": "The morning after a match day there is a new edition, once, and none when nothing was played.", "tests": ["paper: no paper on a day", "paper: the morning after a match"]},
         {"text": "The standings, moves and points in it are the real ones.", "tests": ["paper: the morning after a match"]},
         {"text": "News, a small ad or a quote from the league admin is published, and news asks for a new front page.", "tests": ["settings: news, a small ad"]}
@@ -759,7 +774,7 @@
         {"to": "notifications", "why": "People are told about it."}
       ],
       "docs": [],
-      "tests": ["paper"]
+      "tests": ["platform-digest", "platform-clubhouse: an edition has its story", "platform-clubhouse: a letter says who wrote it", "platform-clubhouse: a letter or a reaction", "platform-clubhouse: without an edition", "platform-clubhouse: an earlier edition", "platform-clubhouse: a paper that cannot be read", "paper"]
     },
     {
       "id": "trophies",
@@ -896,12 +911,14 @@
       "importance": "medium",
       "what": "The first page: my Clubhouses, match day and what to do next.",
       "ifBreaks": "People land on an empty or wrong first page.",
-      "code": ["screens/HomeDashboardScreen", "components/home/*", "components/YourMove", "hooks/useYourMove"],
+      "code": ["screens/HomeDashboardScreen", "hooks/useHomeCompetitions", "components/home/*", "components/YourMove", "hooks/useYourMove"],
       "programs": [],
       "db": ["get_server_time"],
       "tables": [],
       "jobs": [],
       "promises": [
+        {"text": "Each of my Clubhouses shows its leagues, where I stand and who is close. Leagues that cannot be read are not counted as none.", "tests": ["platform-clubhouse: each league on the card", "platform-clubhouse: leagues that cannot be read"]},
+        {"text": "I can find a public Clubhouse, join with a code or start one, and what goes wrong is said in words.", "tests": ["platform-clubhouse: I can find a public Clubhouse", "platform-clubhouse: what I type stays"]},
         {"text": "The home page opens for everyone.", "tests": ["platform: ${route} opens"]},
         {"text": "It shows the next deadline at the right time.", "tests": ["home: the next deadline"]},
         {"text": "What it tells me to do is really still open.", "tests": ["home: your move lists"]}
@@ -911,7 +928,7 @@
       ],
       "affects": [],
       "docs": [],
-      "tests": ["home"]
+      "tests": ["platform-clubhouse: each league on the card", "platform-clubhouse: leagues that cannot be read", "platform-clubhouse: I can find a public Clubhouse", "platform-clubhouse: what I type stays", "home"]
     },
     {
       "id": "feeds",

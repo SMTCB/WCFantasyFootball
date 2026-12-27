@@ -38,7 +38,7 @@ for (const [program, script] of makers) {
   const run = spawnSync(program, [script], { encoding: 'utf8' });
   const said = `${run.stdout}${run.stderr}`;
   const wrong = said.split('\n').filter((l) => /^\s*✗/.test(l)).map((l) => l.replace(/^\s*✗\s*/, ''));
-  if (run.status !== 0 && !wrong.length) wrong.push(`${script} failed: ${said.trim().split('\n').pop()}`);
+  if (run.status !== 0 && !wrong.length) wrong.push(`${script} failed: ${said.match(/^\w*Error: .*/m)?.[0] ?? said.trim().split('\n').pop()}`);
   problems.push(...wrong);
 }
 MADE.forEach((f, i) => {

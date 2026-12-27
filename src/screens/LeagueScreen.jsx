@@ -152,12 +152,8 @@ function League({ leagueId, user, showToast }) {
       {ready && tab === 'admin' && <AdminTab league={league} windowType={transferWindow.windowType} replayTour={tours.replayCommissionerTour} memberCount={members.length} onChanged={reload} />}
       {ready && tab === 'trading' && (
         <TradingView
-          auctions={auctions.auctions} pendingAuctions={auctions.pendingAuctions} closedAuctions={auctions.closedAuctions} auctionsLoading={auctions.loading}
-          placeBid={auctions.placeBid} cancelListing={auctions.cancelListing} sellNow={auctions.sellNow} confirmWin={auctions.confirmWin}
-          name={league.name} mySquadId={mySquad?.id ?? null} myUserId={user?.id} myBudget={mySquad?.budget ?? null}
+          name={league.name} auctions={auctions} trades={trades} mySquadId={mySquad?.id ?? null} myUserId={user?.id}
           windowStatus={transferWindow.status} tradesAllowed={!!transferWindow.tradesAllowed}
-          incoming={trades.incoming} outgoing={trades.outgoing} leagueProposals={trades.leagueProposals} history={trades.history}
-          acceptProposal={trades.acceptProposal} rejectProposal={trades.rejectProposal} cancelProposal={trades.cancelProposal}
           onToast={showToast}
         />
       )}

@@ -154,12 +154,12 @@ function getStackCreds() {
 }
 
 // Separate parts, so CI can run them side by side on a database each.
-//   screens:  platform.spec.js, every screen in demo mode. Reads only, so its tests can overlap.
+//   screens:  platform*.spec.js, every screen in demo mode. Reads only, so its tests can overlap.
 //   journeys: the other specs in e2e/.
 //   season:   e2e/season, whole rounds played by the TEST_ people with real sign-in.
 const PARTS = {
-  screens: { files: (f) => f === 'platform.spec.js', flags: ['--fully-parallel', '--workers=3'] },
-  journeys: { files: (f) => f !== 'platform.spec.js', flags: [] },
+  screens: { files: (f) => f.startsWith('platform'), flags: ['--fully-parallel', '--workers=3'] },
+  journeys: { files: (f) => !f.startsWith('platform'), flags: [] },
   season: { config: 'playwright.season.config.js', people: true },
 };
 
