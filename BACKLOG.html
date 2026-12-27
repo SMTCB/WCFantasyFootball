@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>90</strong><span>open</span></div>
+      <div class="total-pill"><strong>91</strong><span>open</span></div>
       <div class="total-pill"><strong>2</strong><span>closed</span></div>
     </div>
   </div>
@@ -170,7 +170,7 @@
   </div>
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
-    <span class="chip" data-filter-priority="p1">P1 — HIGH (11)</span>
+    <span class="chip" data-filter-priority="p1">P1 — HIGH (12)</span>
 <span class="chip" data-filter-priority="p2">P2 — MEDIUM (44)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (35)</span>
   </div>
@@ -185,12 +185,12 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">90</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">91</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">2</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
-      <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">11</span></div>
+      <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">12</span></div>
 <div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">44</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">35</span></div>
     </div>
@@ -240,7 +240,7 @@
 <hr></section>
       
     <section class="item-group" id="group-p1" data-group="p1">
-      <h2 class="group-title" style="--tab-color:#b23b3b">P1 — HIGH <span class="group-count">11</span></h2>
+      <h2 class="group-title" style="--tab-color:#b23b3b">P1 — HIGH <span class="group-count">12</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="club-bet-1 move betting to clubhouse level — design decision, then build **update 2026-11-13: the owner confirmed betting moves to the clubhouse (c-20) but league-level bets (a below) stay as they are for now, at least until the end of this season, because users are used to them. option (i) below fits this: (a) is left alone.** raised by the user 2026-08-22: *&quot;my idea is to have the betting at clubhouse level (and not on a specific league level)&quot;*. **half of this already exists.** there are two unrelated betting systems and they sit at different levels: **(a) league bets** — `bet_instances` + 26 `bet_templates`, commissioner-created, **`league_id`-scoped**, every template football-specific (goals/corners/cards/clean sheet/motm), reward is **fantasy points or budget, never coins**; 39 instances exist in prod. **(b) p2p coin challenges** — `p2p_challenges`, real coin stakes with escrow and 5% rake, **already `circle_id`-scoped** since migration 237, two bet types: `gw_total` (auto-resolved from squad points, **football-only** — requires `league_id` + `matchday_id`) and `freeform` (≤140-char question, any sport, human-settled). 0 exist in prod. **so system (b) already is the clubhouse-level betting the user is describing** — the gap is that its only *auto-resolving* type is football. **the decision to make**: (i) leave (a) league-scoped as a football league-flavour feature and put all cross-sport betting in (b); (ii) re-scope (a) to `circle_id` and write f1/tennis templates; or (iii) both. **recommendation: (i)** — (a) pays in fantasy points, which are per-competition and per-sport and therefore cannot settle a clubhouse-wide bet without inventing a cross-sport point scale (see `club-score-1`), whereas coins are already the one currency that is cross-sport, circle-scoped and escrowed. the concrete work under (i) is adding auto-resolving `p2p_challenges` bet types for f1 (settle on `f1_scores`) and tennis (settle on `tennis_tournament_scores`), so f1/tennis bets stop de" style="--tab-color:#b23b3b" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -338,6 +338,23 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Round 14 (Dutch GP) is scored on the podium only; add who did not finish, the top team and the special answer, then score again</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>Three people picked that race and miss up to 15 points each. The admin page had no field for who did not finish and refused to score a race twice, so this could not be done; both work since 2026-12-26. Open the F1 admin page, choose round 14, fill in the three, Save result, then Score again. The trophy does not change: no answer can lift another player past the winner. Rounds 15 to 24 have no picks, so nothing is missing there.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P1 — HIGH</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="f1-final-1 the formula 1 season trophy is given on season answers that are not final found 2026-12-27, when the trophies were given for the first time. the answers to the ten season bets of 2026 were last filled in on 26 august, one is empty and the season is marked as not final, so the standings page says &quot;provisional&quot;. the trophy job only looks at the end date. the lead is 239 points and one answer is worth 100 or 200. 1) the app admin fills in the final answers; the points follow by themselves. 2) nothing in the app can mark the season as final: add that to the f1 admin page. 3) `award-season-trophies` should wait for it. if the champion changes, the job adds a second trophy and the first one stays, so that one has to be taken away by hand (approval). open backlog — prioritised p1 — high" style="--tab-color:#b23b3b" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-bug">BUG</span></div>
+        <h3 class="card-title">The Formula 1 season trophy is given on season answers that are not final</h3>
+        <p class="card-summary">Found 2026-12-27, when the trophies were given for the first time. The answers to the ten season bets of 2026 were last filled in on 26 August, one is empty and the season is marked as not final, so the Standings page says "provisional". The trophy job only looks at the end date. The lead is 239 points and one answer is worth 100 or 200. 1) The app admin fills in the final answers; the points follow by themselves. 2) Nothing in the app can mark the season as final: add that to the F1 admin page. 3) <code>award-season-trophies</code> should wait for it. If the champion changes, the job adds a second trophy and the first one stays, so that one has to be taken away by hand (approval).</p>
+        <div class="card-foot"><span class="foot-id">F1-FINAL-1</span><span class="foot-effort">~1 h plus a function deploy; ~10 min by the app admin for the answers</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-bug">BUG</span></div>
+      <h2 class="drawer-title">The Formula 1 season trophy is given on season answers that are not final</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The Formula 1 season trophy is given on season answers that are not final</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Found 2026-12-27, when the trophies were given for the first time. The answers to the ten season bets of 2026 were last filled in on 26 August, one is empty and the season is marked as not final, so the Standings page says "provisional". The trophy job only looks at the end date. The lead is 239 points and one answer is worth 100 or 200. 1) The app admin fills in the final answers; the points follow by themselves. 2) Nothing in the app can mark the season as final: add that to the F1 admin page. 3) <code>award-season-trophies</code> should wait for it. If the champion changes, the job adds a second trophy and the first one stays, so that one has to be taken away by hand (approval).</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P1 — HIGH</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
