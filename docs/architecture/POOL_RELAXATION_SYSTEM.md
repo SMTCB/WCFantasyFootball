@@ -131,7 +131,7 @@ First queries `club_cap_rules(tournament_id, round_suffix, cap, label)`. `round_
 | r1 – r4 | Group stage | 3 |
 | r5 | Round of 16 | 4 |
 | r6 – r7 | QF / SF | 5 |
-| r8 | Final + 3rd place | No cap |
+| r8 | Final + 3rd place | 6 |
 
 **Fallback (cup-based, for older leagues without `club_cap_rules` rows):**
 
@@ -217,9 +217,8 @@ All keys live in `league_config (league_id, config_key, config_value JSONB)`.
 ## Related Documents
 
 - [DRAFT_SYSTEM_DESIGN.md](DRAFT_SYSTEM_DESIGN.md) — Draft allocation algorithm; relaxation in context of draft flow
-- [TRANSFER_WINDOW_SYSTEM.md](TRANSFER_WINDOW_SYSTEM.md) — Transfer windows and per-round limits
-- [FANTASY_POINTS_SCORING_LAYER.md](FANTASY_POINTS_SCORING_LAYER.md) — Scoring reference
+- [FOOTBALL_RULES.md](FOOTBALL_RULES.md): transfers, club limit, points
 
 ---
 
-Last Updated: **2026-06-08** (migration 158 — club_cap_rules table; get_club_cap matchday-aware)
+Last Updated: **2026-12-27**

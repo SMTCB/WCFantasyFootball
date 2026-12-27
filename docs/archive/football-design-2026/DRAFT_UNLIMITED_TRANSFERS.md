@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-12-27.** Written during the design in 2026 and no longer true in many places. The rules in force are in [FOOTBALL_RULES.md](../../architecture/FOOTBALL_RULES.md). Links below may not open.
+
 # Draft Leagues — Unlimited Transfers
 
 **Draft leagues (including Draft+H2H) have no per-round transfer limit and no penalty buys. This document covers the implementation and how to revert it.**

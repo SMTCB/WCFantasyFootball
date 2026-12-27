@@ -288,49 +288,9 @@ ON CONFLICT DO NOTHING;
 
 ---
 
-## Step 5 — Add cron jobs
+## Step 5 — Timed jobs
 
-The live scoring jobs (`ingest-match-events-live`, `calculate-scores-live`, `calculate-scores-post-match`, `calculate-scores-late-finishers`) are **tournament-agnostic** — they run for all fixtures. Only the **sync jobs** are per-tournament:
-
-```sql
--- 1. Sync fixtures (updates statuses, scores; frequency depends on competition pace)
-SELECT cron.schedule(
-  'sync-<slug>-fixtures-daily',
-  '0 21 * * *',
-  $$SELECT net.http_post(
-    url     := current_setting('app.supabase_url') || '/functions/v1/sync-fixtures',
-    headers := jsonb_build_object('Content-Type','application/json',
-                 'Authorization','Bearer ' || current_setting('app.service_role_key')),
-    body    := jsonb_build_object('forza_id','999')
-  );$$
-);
-
--- 2. Sync players daily (roster changes)
-SELECT cron.schedule(
-  'sync-<slug>-players-daily',
-  '0 9 * * *',
-  $$SELECT net.http_post(
-    url     := current_setting('app.supabase_url') || '/functions/v1/sync-players',
-    headers := jsonb_build_object('Content-Type','application/json',
-                 'Authorization','Bearer ' || current_setting('app.service_role_key')),
-    body    := jsonb_build_object('forza_id','999')
-  );$$
-);
-
--- 3. Sync player status every 6h (injuries, suspensions)
-SELECT cron.schedule(
-  'sync-<slug>-player-status',
-  '0 */6 * * *',
-  $$SELECT net.http_post(
-    url     := current_setting('app.supabase_url') || '/functions/v1/sync-player-status',
-    headers := jsonb_build_object('Content-Type','application/json',
-                 'Authorization','Bearer ' || current_setting('app.service_role_key')),
-    body    := jsonb_build_object('forza_id','999')
-  );$$
-);
-```
-
-> Use `current_setting(…)` instead of hardcoded URLs/keys — prior crons that used hardcoded values had to be patched manually when keys rotated (see migrations 90–91).
+Nothing to add. Three jobs (`sync-active-tournaments-…`) fetch matches, players and injuries for every tournament with `sync_enabled = true`, and the live and scoring jobs look at every match. Do not make a job per tournament: that was the way until the summer of 2026. Schedules: [DATA_PIPELINE_RUNBOOK.md](DATA_PIPELINE_RUNBOOK.md).
 
 **Tournament-agnostic jobs — no action needed:**
 
@@ -409,7 +369,7 @@ WHERE s.league_id = '<league_id>'
 ORDER BY s.created_at;
 ```
 
-**If `starting_xi` is null, set it manually** — pick 11 players in a valid formation (1 GK, 3–5 DEF, 2–5 MID, 1–3 FWD):
+**If `starting_xi` is null, set it manually** — pick 11 players in a valid formation (1 GK, and at least 3 DEF, 2 MID and 1 FWD):
 
 ```sql
 -- Example: 1-4-3-3 formation
@@ -450,9 +410,9 @@ AND club IN ('<home_team>', '<away_team>') GROUP BY club;
 SELECT s.user_id, array_length(s.starting_xi,1) AS xi, s.captain_id
 FROM squads s WHERE s.league_id = '<league_id>';
 
--- 5. sync cron is active for the tournament
-SELECT jobname, schedule, active FROM cron.job
-WHERE jobname LIKE 'sync-%<slug>%';
+-- 5. the tournament is switched on, and so are the jobs that fetch its data
+SELECT forza_id, sync_enabled FROM tournaments WHERE forza_id = '<forza_id>';
+SELECT jobname, active FROM cron.job WHERE jobname LIKE 'sync-active-tournaments-%';
 
 -- 6. scoring_rules exist for the tournament
 SELECT position, COUNT(*) FROM scoring_rules WHERE tournament_id = '<forza_id>' GROUP BY position;
@@ -474,7 +434,6 @@ All six checks should return data. Any NULL or empty result = fix it before kick
 [ ] sync-players → verify player counts by position
 [ ] (friendly/test) copy players from existing tournament if sync-players returns nothing
 [ ] scoring_rules seeded for tournament_id
-[ ] 3 cron jobs added (sync-fixtures, sync-players, sync-player-status)
 [ ] UPDATE tournaments SET sync_enabled = true
 [ ] Leagues created in the app
 [ ] Squads have valid starting_xi (11 players, valid formation) + captain_id set
@@ -486,11 +445,12 @@ All six checks should return data. Any NULL or empty result = fix it before kick
 
 ## Reference: active tournaments
 
-| Tournament | forza_id | slug | Sync crons |
-|---|---|---|---|
-| Premier League 2025-26 | `426` | `epl-2526` | `sync-fixtures` daily, `sync-players-daily`, `sync-player-status` |
-| FIFA World Cup 2026 | `429` | `wc-2026` | `sync-wc-fixtures-30m`, `sync-wc-players-6h`, `sync-wc-player-status` |
-| UCL 2026-27 | `1593` | `ucl-2627` | `sync_enabled = false` (pricing pending — see below) |
+| Tournament | forza_id | State on 2026-12-27 |
+|---|---|---|
+| UEFA Champions League 2026-27 | `1593` | Being played, until 2027-06-05 |
+| FIFA World Cup 2026 | `429` | Finished |
+
+There are no jobs per tournament. Three jobs serve every tournament with `sync_enabled = true`: `sync-active-tournaments-fixtures-30m`, `sync-active-tournaments-players-6h` and `sync-active-tournaments-player-status-6h`.
 
 > **UCL `1593` season-rollover history**: reused the same `forza_id` from 2025-26. On 2026-09-01, ran the [Season Rollover Playbook](#appendix--season-rollover--mid-season-onboarding-playbook) manually: deleted 90 past/qualifying fixtures + 45 eliminated clubs (43 team rows; 2 kept — cross-referenced by tournament `623`), fixed a `sync-players` bug (`isRealTeam()` was rejecting real club names containing `/`, e.g. "FK Bodø/Glimt" — fixed in the deployed function, no longer an issue), and generated a pricing spreadsheet for the 1,075 remaining league-phase players. `sync_enabled` left `false` until prices are imported and the tournament is ready to go live for the new season.
 
@@ -583,7 +543,7 @@ When the priced spreadsheet comes back, importing it is itself a bulk `UPDATE pl
 
 ---
 
-Last Updated: **2026-09-01**
+Last Updated: **2026-12-27**
 - Step 2 table updated: `sync-fixtures` now writes `matchday_id` for competitive rounds (PR #326)
 - Step 2b note updated: trigger + sync-fixtures interaction clarified
 - Step 2c added: friendly/test tournament player copy + manual fixture setup pattern

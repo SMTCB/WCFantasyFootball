@@ -1,8 +1,8 @@
 # Live Centre — Design & Fixture Filtering
 
-**How the Live Centre decides which matches to show, and how the squad display works.**
+**How the page at `/live` decides which matches to show, and how it shows the team.** No link in the app leads there any more: My team in the league shows the live points.
 
-Last Updated: **2026-06-06**
+Last Updated: **2026-12-27**
 
 ---
 
@@ -84,6 +84,4 @@ Bench players are displayed in the order they appear in `squads.players` after p
 
 ## Related Documents
 
-- [FANTASY_POINTS_SCORING_LAYER.md](FANTASY_POINTS_SCORING_LAYER.md) — How points are calculated and when
-- [STARTING_XI_AND_BENCH.md](STARTING_XI_AND_BENCH.md) — set_lineup RPC and lineup locking
-- [APP_DYNAMICS.md](APP_DYNAMICS.md) — Full matchday lifecycle
+- [FOOTBALL_RULES.md](FOOTBALL_RULES.md): the round, points, line-up and locks

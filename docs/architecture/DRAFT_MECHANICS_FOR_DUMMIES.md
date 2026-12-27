@@ -30,12 +30,6 @@ The strategy is to think carefully about your ranking — players you list highe
 
 ## What happens when the commissioner runs the allocation
 
-### Phase 0 — Keeps (knockout phase only)
-
-Before anything else, players that managers "kept" from the group stage are locked in. They bypass the snake entirely and go straight to their keeper's squad. If a keep would violate a cap it is silently skipped. If there are no keeps (or it's the group stage draft), this phase is a complete no-op.
-
----
-
 ### Phase 1 — Assign a random snake order
 
 One random roll shuffles the managers into a pick order. For example:
@@ -190,9 +184,8 @@ After the season draft, draft leagues run the same snake allocation again betwee
 | **Snake order** | The pick sequence for round 1, assigned by a single random shuffle. Reverses every round. |
 | **Pointer** | Each manager's current position in their wish list. Advances forward, never resets. A player tried and skipped (taken/invalid) still advances the pointer. |
 | **Turn** | One manager's opportunity in a round — walk forward from pointer, skip taken/invalid, take first valid pick. |
-| **Pass 0** | Knockout phase only — keeps are pre-allocated before the snake runs |
 | **Squad Recovery** | Post-draft screen where managers with < 15 players fill empty slots FCFS |
-| **Initial build latch** | Managers with < 15 players after the draft are exempt from the 3-transfer-per-round limit until their squad reaches 15 |
+| **Initial build latch** | Managers with < 15 players after the draft can keep signing after the deadline until their squad reaches 15 |
 
 ---
 
@@ -200,8 +193,8 @@ After the season draft, draft leagues run the same snake allocation again betwee
 
 - [DRAFT_SYSTEM_DESIGN.md](DRAFT_SYSTEM_DESIGN.md) — Full technical spec: DB schema, admin controls, two-phase cup draft, decision log
 - [POOL_RELAXATION_SYSTEM.md](POOL_RELAXATION_SYSTEM.md) — How the no-repeat and club-cap rules relax as the pool shrinks
-- [TRANSFER_WINDOW_SYSTEM.md](TRANSFER_WINDOW_SYSTEM.md) — Post-draft transfers
+- [FOOTBALL_RULES.md](FOOTBALL_RULES.md): transfers after the draft
 
 ---
 
-Last Updated: **2026-10-15** (Auto date can be pre-set; Auto cap kickoff − 15 min, migration 298)
+Last Updated: **2026-12-27**

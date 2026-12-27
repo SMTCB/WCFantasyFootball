@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-12-27.** Written during the design in 2026 and no longer true in many places. The rules in force are in [FOOTBALL_RULES.md](../../architecture/FOOTBALL_RULES.md). Links below may not open.
+
 # Auction System Design
 
 **Complete specification for the draft-league auction mechanic: bidding, win confirmation, and transfer window integration.**

@@ -37,9 +37,9 @@ The report's final section maps all 14 findings onto 13 actions in the P0–P3 t
 ## Related Documents
 
 - [BACKLOG.md](../../BACKLOG.md) — where these findings should be tracked when picked up
-- [DOCS_MAP.md](../DOCS_MAP.md) — documentation index
+- [DOCS_MAP.md](../../DOCS_MAP.md) — documentation index
 - [CONVENTIONS.md](../reference/CONVENTIONS.md) — code and naming conventions
 
 ---
 
-Last Updated: **2026-08-23**
+Last Updated: **2026-12-27**

@@ -1,6 +1,6 @@
 # Draft + H2H Mode — System Design
 
-**Complete specification for the head-to-head parallel competition layer.**
+**Head-to-head duels next to the normal table.** The code: `supabase/functions/calculate-scores/after-round.js` and `generate_h2h_schedule`.
 
 ---
 
@@ -30,9 +30,7 @@ Defaults (`5/2/0`) are used if keys are absent. Changing these values requires o
 
 ### Round Resolution Gate
 
-H2H results are only computed when **every fixture in the matchday is finished** (`status = 'finished'`). This uses the same `roundComplete` check as auto-sub logic in `calculate-scores`.
-
-For multi-day matchdays (e.g. WC R32 spread over 5 days), H2H resolves only after the final whistle of the last match in that round. The scoring cron will tick through the matchday without writing H2H results until that condition is met.
+Results are only worked out when the round is settled (see [Timing](#timing)).
 
 Resolution is idempotent: if H2H rows already exist for a matchday (scores populated), the step skips.
 
@@ -131,26 +129,14 @@ generate_h2h_schedule(p_league_id uuid, p_start_matchday_id text)
 After the standard fantasy points calculation for a matchday, `calculate-scores` checks:
 
 1. Is `h2h_enabled = true` for this league?
-2. Are all fixtures for this `matchday_id` in `status = 'finished'`? (`roundComplete`)
+2. Is this the run that settles the round?
 3. Does `h2h_schedule` have unresolved rows for this `matchday_id`?
 
 If all three: fetch each pairing's fantasy points totals, compute win/draw/loss using `league_config` values, update `h2h_schedule` rows with scores + H2H points + `resolved_at`, then write a gazette entry.
 
 ### Timing
 
-H2H is **not a separate job**. It runs at the end of the same `calculate-scores` invocation that processes the last fixture of the round. The `roundComplete` flag (`every fixture in the matchday_id = 'finished'`) gates it — every prior invocation skips H2H silently.
-
-| Scenario | When H2H resolves |
-|---|---|
-| Single-day matchday (all games finish before 22:00 UTC) | **22:30 UTC** — `calculate-scores-post-match` cron |
-| Multi-day matchday (e.g. WC R32 over 5 days) | **22:30 UTC after the last fixture finishes** — all earlier 22:30 calls see `roundComplete = false` |
-| Last fixture finishes after 22:30 UTC | **23:30 UTC** or **00:30 UTC** — `calculate-scores-late-finishers` cron (3h window) |
-
-**Practical consequence**: for a 5-day WC R32 matchday where Day 5 has the last 4 games (finishing ~22:00 UTC), H2H for the entire matchday resolves that same night at 22:30. Managers who played on Day 1 see their H2H result 4 days after their own game — this is by design and matches how FPL handles multi-day gameweeks.
-
-The auto-sub logic shares the same `roundComplete` gate and resolves in the same call, so H2H scores are always based on the auto-subbed final XI.
-
-See [FANTASY_POINTS_SCORING_LAYER.md — Scoring Job Timing](FANTASY_POINTS_SCORING_LAYER.md) for the full cron schedule.
+Duels are decided in the same run that settles the round: every match is over and 3 hours 5 minutes have passed since the last kick-off. A round that takes five days is therefore decided once, after its last match, on the team totals after substitutions. See [FOOTBALL_RULES.md](FOOTBALL_RULES.md).
 
 ### Gazette Entry
 
@@ -223,10 +209,8 @@ New section alongside the Draft section:
 ## Related Documents
 
 - [DRAFT_SYSTEM_DESIGN.md](DRAFT_SYSTEM_DESIGN.md) — Draft lottery rules & algorithm
-- [FANTASY_POINTS_SCORING_LAYER.md](FANTASY_POINTS_SCORING_LAYER.md) — Scoring formula & pipeline
-- [APP_DYNAMICS.md](APP_DYNAMICS.md) — Live-match updates, Realtime subscriptions
-- [TRANSFER_WINDOW_SYSTEM.md](TRANSFER_WINDOW_SYSTEM.md) — Transfer window rules
+- [FOOTBALL_RULES.md](FOOTBALL_RULES.md): points, team, transfers, chips
 
 ---
 
-Last Updated: **2026-06-06**
+Last Updated: **2026-12-27**

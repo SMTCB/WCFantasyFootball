@@ -81,7 +81,7 @@
         {"to": "live", "why": "Live points use the same sums."},
         {"to": "trophies", "why": "The round winner gets a trophy."}
       ],
-      "docs": ["docs/architecture/FANTASY_POINTS_SCORING_LAYER.md", "docs/architecture/SCORING_INTEGRITY.md"]
+      "docs": ["docs/architecture/FOOTBALL_RULES.md"]
     },
     {
       "id": "live",
@@ -158,7 +158,7 @@
         {"to": "transfers", "why": "Buying and selling changes this squad."},
         {"to": "league", "why": "Members can open each other's team."}
       ],
-      "docs": ["docs/architecture/STARTING_XI_AND_BENCH.md", "docs/architecture/FORMATION_RULES.md"]
+      "docs": ["docs/architecture/FOOTBALL_RULES.md"]
     },
     {
       "id": "transfers",
@@ -201,7 +201,7 @@
       "rules": [
         {"text": "Budget: 100 million for the whole squad.", "where": ["process-transfer", "leagues"]},
         {"text": "Players are bought and sold at their current price.", "where": ["execute_transfer_atomic"]},
-        {"text": "Free transfers per round: 6 in classic leagues, 3 in draft leagues when the league is made. Only the league admin may change it, and there is no screen for it yet.", "where": ["create_league", "league_config"]},
+        {"text": "Free signings per round: 6 in a new classic league, no limit in a draft league. Only the league admin may change it, and there is no screen for it yet.", "where": ["create_league", "league_config", "process-transfer"]},
         {"text": "At most 3 players from one club. In a cup it rises to 4 with 8 clubs left, 5 with 4 left, and no limit with 2 left.", "where": ["get_club_cap"]},
         {"text": "The Joker counts for the club limit like everyone else, once he is in my team.", "where": ["execute_transfer_atomic", "lib/marketRules"]},
         {"text": "A round can be free for everyone in classic leagues, such as the first one after the group stage.", "where": ["club_cap_rules", "process-transfer"]},
@@ -213,7 +213,7 @@
         {"to": "draft", "why": "Draft leagues use the same market after the draft."},
         {"to": "trades", "why": "Trades and auctions only work while the window is open."}
       ],
-      "docs": ["docs/architecture/TRANSFERS_AND_LINEUP_GUIDE.md", "docs/architecture/TRANSFER_WINDOW_SYSTEM.md"]
+      "docs": ["docs/architecture/FOOTBALL_RULES.md"]
     },
     {
       "id": "chips",
@@ -246,7 +246,7 @@
       "affects": [
         {"to": "points", "why": "Chips change the round total."}
       ],
-      "docs": ["docs/architecture/CHIPS_TRIPLE_CAPTAIN_AND_MATCHDAY_JOKER.md"]
+      "docs": ["docs/architecture/FOOTBALL_RULES.md"]
     },
     {
       "id": "draft",
@@ -325,7 +325,7 @@
         {"to": "team", "why": "Both squads change."},
         {"to": "notifications", "why": "The other manager is told."}
       ],
-      "docs": ["docs/architecture/AUCTION_SYSTEM_DESIGN.md"]
+      "docs": ["docs/architecture/FOOTBALL_RULES.md"]
     },
     {
       "id": "league",

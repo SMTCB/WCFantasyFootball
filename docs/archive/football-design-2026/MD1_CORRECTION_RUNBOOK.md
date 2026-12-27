@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-12-27.** Written during the design in 2026 and no longer true in many places. The rules in force are in [FOOTBALL_RULES.md](../../architecture/FOOTBALL_RULES.md). Links below may not open.
+
 # MD1 Correction Runbook — v29 Bug (2026-06-19)
 
 **Purpose**: Record of the process, errors, and decisions made when correcting `fantasy_points` for `matchday_id='429-r1'` after the calculate-scores v29 `live_xi` overwrite bug.

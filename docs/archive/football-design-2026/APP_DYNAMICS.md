@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-12-27.** Written during the design in 2026 and no longer true in many places. The rules in force are in [FOOTBALL_RULES.md](../../architecture/FOOTBALL_RULES.md). Links below may not open.
+
 # ForzaKit — Application Dynamics & Overview
 
 This document provides a technical and functional blueprint of how ForzaKit operates. It serves as the source of truth for generating instruction manuals and onboarding users.

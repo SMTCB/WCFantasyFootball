@@ -29,6 +29,8 @@ Never run a migration, `db query --linked` write, or `functions deploy` without 
 | [BLUEPRINT.html](docs/architecture/BLUEPRINT.html) | Every feature, what it promises users, the test behind each promise, its rules and what else it affects. The hand-kept part is [blueprint.json](docs/blueprint/blueprint.json) |
 | [CODE_MAP.md](docs/architecture/CODE_MAP.md) | Which screen uses which tables, functions and tests. Check it before changing a shared table or function |
 | [BACKLOG.md](BACKLOG.md) | The single backlog (open items only, P0-P3). Also [Notion BACKLOG](https://www.notion.so/361fe9c7e4c2803c9fc7c898a0c4bbac) |
+| [FOOTBALL_RULES.md](docs/architecture/FOOTBALL_RULES.md) | Points, team, transfers, chips and settling a round, as the code does them today. Read it before touching any of these |
+| [QUALITY_GUIDE.html](docs/architecture/QUALITY_GUIDE.html) | How the code is organised, what runs when, and what the December 2026 clean-up changed, in plain words |
 | [Ways of Working](#ways-of-working) | How Claude Code and you collaborate |
 | [Technical Stack](#technical-stack--architecture) | How the app is built |
 
@@ -280,7 +282,7 @@ Reading order for a new session: this file, then [BACKLOG.md](BACKLOG.md), then 
 npm run dev              # Dev server (http://localhost:5173)
 npm run build            # Production build → dist/
 npm run lint             # ESLint (CI-enforced)
-npm run test:e2e:local -- screens    # every screen, 138 checks, throwaway local database (needs Docker)
+npm run test:e2e:local -- screens    # every screen, throwaway local database (needs Docker)
 npm run test:e2e:local -- journeys   # the other specs, same kind of database
 npm run test:e2e:local -- season     # a whole round with real sign-in and points. All three run in CI on every PR
 npm run build && npx cap sync   # Build + sync to native projects
@@ -362,7 +364,7 @@ iOS deployment target: 15.0 · Android minSdk: 26 (Android 8.0) · targetSdk: 36
 - **Framework**: React 19 with JSX (functional components + hooks)
 - **Build Tool**: Vite (ES modules, instant HMR, optimized production builds)
 - **Styling**: Tailwind CSS 4 + inline styles for dynamic values
-- **Routing**: React Router v6 (11 screens, hash-based for Capacitor compatibility)
+- **Routing**: React Router 7, one file per page in `src/screens/`
 - **Real-time**: Supabase Realtime subscriptions (PostgreSQL LISTEN/NOTIFY)
 - **State Management**: React Context (AuthContext) + component-level hooks + TanStack Query patterns
 - **UI Patterns**: Responsive mobile-first (375px minimum), full-height layouts with safe areas
@@ -419,30 +421,7 @@ vercel inspect wc-fantasy-football.vercel.app  # deployment details
 
 ## Current Implementation Status
 
-### ✅ Completed Features
-- **Authentication**: Login/signup with Supabase Auth, session persistence
-- **Onboarding**: 4-step wizard for new users, cached to localStorage
-- **Squad Building**: 11-player formation validation (1 GK, 3–5 DEF, 2–4 MID, 1–2 FWD)
-- **Transfer Market**: Browse all players, filter by position/price, buy/sell
-- **League Creation**: Multi-step flow with invite codes, H2H mode only
-- **League Standings**: Points table, head-to-head matchup details
-- **The Room**: one chat-and-activity stream per Clubhouse (S11, 2026-11-14); realtime messages, tap-to-delete, activity entries merged in. Channels and DMs removed from the UI
-- **Live Scores**: Fetch live match data, Joker chip multiplier selection
-- **Scoring Pipeline**: Weekly points calculation from Forza Football API
-- **Player Status**: Injury alerts, suspension tracking, injury history
-- **Design**: Editorial Brandmark, tactical navigation icons, dark theme with gold accents
-- **Mobile**: Capacitor wrapper for iOS/Android, responsive layout at 375px+
-- **E2E Tests**: see [TESTING_STRATEGY.md](docs/testing/TESTING_STRATEGY.md) for what runs where
-
-### 🚧 In Progress / Planned
-- **Trade System**: Submit/approve player swap requests between managers
-- **Cup Tournament**: Knockout competitions within leagues
-- **Power Tools**: Chip modifiers (Free Hit, Triple Captain, Bench Boost)
-- **Draft System**: Fantasy draft with lottery/reverse-order modes
-- **Full Mobile App**: Standalone iOS/Android builds (Capacitor compiled)
-- **API Data**: Real-time fixture/result data from Forza Football API
-- **Push Notifications**: Native alerts for match events, friend actions
-- **Offline Mode**: Draft & view squad without internet (Capacitor OfflineDB)
+The 26 features, what each promises and what is tested: [BLUEPRINT.html](docs/architecture/BLUEPRINT.html). What is open: [BACKLOG.md](BACKLOG.md). A list here would go stale.
 
 ### 🔴 Known Issues & Debt
 - **Android Build**: Gradle/signing issues in CI (mobile builds pending local debug)
@@ -700,4 +679,4 @@ Where docs live and how to find them: [DOCS_MAP.md](DOCS_MAP.md). Rules:
 5. **No duplicated content.** Link instead of copying. No new files in the repo root without a line in DOCS_MAP.md.
 6. Naming: `{FEATURE}_{TYPE}.md` for design docs, `{ACTION}_{SUBJECT}.md` for runbooks, `{TOPIC}_STRATEGY.md` for strategy.
 
-Last Updated: **2026-12-26**
+Last Updated: **2026-12-27**

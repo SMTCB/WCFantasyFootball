@@ -223,11 +223,11 @@ For read-only reference data (e.g. a real tournament draw) that a local rehearsa
 - [`.env.example`](../../.env.example) — all variable names with descriptions
 - [`Dockerfile`](../../Dockerfile) — multi-stage build (node:20-alpine → nginx:alpine)
 - [`docker-compose.yml`](../../docker-compose.yml) — full local topology
-- [`nginx.conf`](../../nginx.conf) — SPA routing + security headers
+- [`infra/nginx.conf`](../../infra/nginx.conf) — SPA routing + security headers
 - [`scripts/rehearse-schema.sh`](../../scripts/rehearse-schema.sh) — schema rehearsal script (see above)
 - [`DATA_PIPELINE_RUNBOOK.md`](DATA_PIPELINE_RUNBOOK.md) — cron setup and data activation
 - [`SERVICE_KEY_ROTATION_RUNBOOK.md`](SERVICE_KEY_ROTATION_RUNBOOK.md) — secret rotation procedure
 
 ---
 
-Last Updated: **2026-08-01**
+Last Updated: **2026-12-27**

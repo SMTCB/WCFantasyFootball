@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-12-27.** Written during the design in 2026 and no longer true in many places. The rules in force are in [FOOTBALL_RULES.md](../../architecture/FOOTBALL_RULES.md). Links below may not open.
+
 # Transfers & Lineup Changes — Complete Manager Guide
 
 **Single reference covering transfer windows, per-round limits, lineup sub-in/sub-out, and live-match locks across all league modes (Classic / Draft) and competition formats (Tournament / Season).**
