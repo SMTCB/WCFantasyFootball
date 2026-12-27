@@ -25,7 +25,7 @@ Only these endpoints are called. Everything else in the map below was studied bu
 | `/v2/matches/:id/player_statistics` (E10) | `ingest-match-events`, the adapter | Per-player stats for scoring |
 
 - **Adapter:** `supabase/functions/_shared/providers/` (`forza.ts`, plus `manual.ts` and `opta.ts` stubs behind the same `types.ts` interface). Some functions still call Forza directly with their own `FORZA_BASE`.
-- **Polling:** pg_cron calls `sync-fixtures`, `sync-players-daily`, `sync-player-status` and `ingest-match-events-live` on schedules. There are no webhooks.
+- **Polling:** timed jobs call `sync-fixtures`, `sync-players`, `sync-player-status` and `ingest-match-events` (schedules: [DATA_PIPELINE_RUNBOOK.md](../deployment/DATA_PIPELINE_RUNBOOK.md)). There are no webhooks.
 - **Not used:** E11 ratings, predicted lineups (E6), matchday squads (E7), player endpoints (E12, E13).
 - **Prices:** Forza has none. Prices come from our own tiers (migration `94_pilot04_player_price_tiers.sql`) and the commissioner tools.
 - **Other sports use other providers:** F1 results come from OpenF1 (`api.openf1.org`, in `sync-f1-race-results`), tennis from the RapidAPI tennis API (`sync-tennis-players`, `sync-tennis-results`, `lookup-tennis-tournament`).
@@ -58,7 +58,7 @@ Only these endpoints are called. Everything else in the map below was studied bu
 
 ## 2. Scoring Engine Requirements vs API Coverage
 
-> Fields required by the scoring rules in `FANTASY_POINTS_SCORING_LAYER.md`, checked against what the API provides.
+> Written in April 2026. Use it to see **which field a number comes from**. The points in the "Used by" column are the first draft of the rules: the ones in force are in [FOOTBALL_RULES.md](../architecture/FOOTBALL_RULES.md#points-for-a-player). There are no bonus points any more.
 
 ### 2.1 Core Scoring Fields
 
@@ -79,7 +79,7 @@ Only these endpoints are called. Everything else in the map below was studied bu
 
 ### 2.2 BPS (Bonus Points System) Inputs
 
-All inputs to the simplified BPS formula (`FANTASY_POINTS_SCORING_LAYER.md`) are available directly from **E10**:
+All inputs to the simplified BPS formula are available directly from **E10**:
 
 | BPS input | API field | Endpoint |
 |---|---|---|
@@ -470,7 +470,7 @@ These fields exist in the API and are relevant to a fantasy platform, but are no
 | **Player valuations / transfer costs** | ❌ Not available | Define and maintain independently. Seed from FPL public API or manual curation. |
 | **Season statistics (career averages)** | ⏳ Coming soon | Use StatsBomb open data (see `PRELIMINARY_SCORING_MECHANISM.md`) as interim source. Re-sync when Forza endpoint ships. |
 | **Real-time streaming / webhooks** | ❌ Not available | API is poll-based only. Use Supabase Realtime as the streaming layer: poll Forza every 60s → write to DB → broadcast via Supabase channels. |
-| **Fantasy points calculation** | ❌ Not applicable | Intentionally our logic — implement in Supabase SQL functions (see `FANTASY_POINTS_SCORING_LAYER.md`). |
+| **Fantasy points calculation** | ❌ Not applicable | Our own, in the `calculate-scores` function. |
 | **Player predictions / form scores** | ❌ Not available | Derive from xG/xA fields in E10 + season averages when available. |
 | **Penalty shootout granularity** | ⚠️ Partial | Shootout goals appear in event stream but scoring rules for them are not yet defined. |
 
@@ -479,7 +479,6 @@ These fields exist in the API and are relevant to a fantasy platform, but are no
 ## Related
 
 - [FORZA_API_KNOWLEDGE.md](FORZA_API_KNOWLEDGE.md) — behaviour notes and quirks
-- [FIT_GAP_ANALYSIS.md](FIT_GAP_ANALYSIS.md), [FORZA_API_ASSESSMENT.md](FORZA_API_ASSESSMENT.md)
 - [../deployment/DATA_PIPELINE_RUNBOOK.md](../deployment/DATA_PIPELINE_RUNBOOK.md) — running the sync and scoring pipeline
 
-Last Updated: 2026-11-22
+Last Updated: 2026-12-27

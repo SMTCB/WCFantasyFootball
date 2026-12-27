@@ -23,8 +23,7 @@ Every league is defined by the intersection of two independent choices made at c
 | | Season (League) | Cup |
 |---|---|---|
 | **Structure** | Season-long, round-robin | Group stage → knockout rounds |
-| **Draft phases** | One draft at season start (Draft mode only) | Two drafts: group start + group→knockout transition (Draft mode only) |
-| **Knockout keep window** | Not applicable | Active — managers protect players between the two drafts |
+| **Draft phases** | One draft at season start (Draft mode only) | One draft at the start (Draft mode only) |
 | **Club cap relaxation** | Fixed at 3 (no shrinkage) | Active — cap rises as clubs are eliminated |
 | **Player-repeat relaxation** | N/A | Active in Draft mode |
 
@@ -149,7 +148,7 @@ After allocation, managers adjust squads through the open market. Rules differ b
 - Club cap enforced on every buy (with cup relaxation if applicable)
 - Budget enforced on every buy
 - Transfer window must be open
-- Per-round limit: 3 transfers (buy or sell) per matchday — see [TRANSFER_WINDOW_SYSTEM.md](TRANSFER_WINDOW_SYSTEM.md)
+- No limit on transfers in a draft league — see [FOOTBALL_RULES.md](FOOTBALL_RULES.md#transfers)
 
 ---
 
@@ -429,11 +428,9 @@ Carry-over keeps targets that are now owned by someone else (decision "option a"
 
 ## Related Documents
 
-- [TRANSFER_WINDOW_SYSTEM.md](TRANSFER_WINDOW_SYSTEM.md) — Transfer windows, per-round limits, initial build exemption
-- [STARTING_XI_AND_BENCH.md](STARTING_XI_AND_BENCH.md) — Lineup changes (distinct from transfers)
-- [FANTASY_POINTS_SCORING_LAYER.md](FANTASY_POINTS_SCORING_LAYER.md) — Scoring formula reference
+- [FOOTBALL_RULES.md](FOOTBALL_RULES.md) — Transfers, line-up, points
 - [H2H_COMPETITION_DESIGN.md](H2H_COMPETITION_DESIGN.md) — Head-to-head scheduling and standings
 
 ---
 
-Last Updated: **2026-12-26** (§13: Auto pre-set + kickoff − 15 min cap, migration 298; originally modes, migration 294)
+Last Updated: **2026-12-27**

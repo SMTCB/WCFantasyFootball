@@ -1,6 +1,6 @@
 # Unit / Integration Test Harness (B2 — TEST-1)
 
-**Purpose:** Regression tests for the core money/game-logic RPCs. Run against an ephemeral local Postgres — no production reads.
+**Purpose:** The database functions, access rules and calculations. Run against an ephemeral local Postgres — no production reads.
 
 ---
 
@@ -19,23 +19,15 @@ npm run test:unit
 
 ---
 
-## Architecture
+## The files
 
-```
-tests/unit/
-├── README.md          ← you are here
-├── seed.sql           ← deterministic seed: 2 leagues, 4 squads, fixture set, bet, auction, coin wallet
-├── helpers.js         ← DB connection wrapper + RPC call helpers (pg node client)
-├── setup.js           ← loads schema, newer migrations and seed (CI uses it too)
-│
-├── transfer.test.js   ← execute_transfer_atomic — budget, club cap, window, penalty, initial-build latch
-├── bet.test.js        ← resolve_bet — commissioner override, auto-resolve, re-aggregation
-├── lineup.test.js     ← set_lineup — lock, fixture-status, point recompute
-├── auction.test.js    ← place_bid / confirm_auction_win — escrow, budget at confirmation
-├── coins.test.js      ← credit_coins / debit_coins_to_escrow / release_escrow — no cash-out path
-├── delete-user-data.test.js ← delete_user_data — account erasure: refunds, what is removed, what is kept
-└── erase-account.test.js    ← erase-account function — step order and failures (no database)
-```
+| File | What |
+|---|---|
+| `*.test.js` | One file per subject, named after it |
+| `setup.js` | Loads the structure, the newer migrations and the test data. GitHub uses it too |
+| `bootstrap.sql` | Stands in for the parts of Supabase that plain Postgres lacks |
+| `seed.sql` | The test data: 2 leagues, 4 teams, matches, a bet, an auction, coins |
+| `helpers.js` | The connection, signing in as someone, calling a function |
 
 ---
 
@@ -45,25 +37,13 @@ tests/unit/
 - **`pg` client** (already a transitive dep via `@supabase/supabase-js`) — raw SQL calls to exercise real RPC/RLS semantics, not a mocked client.
 - **Ephemeral DB** — each test file runs inside a transaction that is rolled back after the file completes, so tests are fully isolated and the seed state is restored between files.
 - **`--test-concurrency=1`** — Node's test runner parallelizes across files by default. Because every file's transactions operate on the same fixed seed row IDs (e.g. `SQUAD_A`/`SQUAD_B`), two files updating those rows at the same time can deadlock (Postgres error `40P01`) even though each file is internally correct. Running files serially avoids this; it costs ~1.5s total, not worth trading for parallel speed.
-- **No Supabase CLI required** — the docker-compose Postgres is vanilla `postgres:15-alpine`. Extensions that Supabase adds (pgcron, pg_net, auth schema) are either stubbed in `seed.sql` or skipped for tests that don't need them. SECURITY DEFINER functions that need `auth.uid()` are tested via a `SET LOCAL role` session variable set in `helpers.js`.
-- **Why not Vitest/Jest?** This repo has no bundler config for tests. Node's built-in runner requires no config file, produces TAP-compatible output for CI, and doesn't interact with Vite's module resolution.
+- **No Supabase CLI required** — the docker-compose Postgres is vanilla `postgres:15-alpine`. Extensions that Supabase adds (pgcron, pg_net, auth schema) are either stubbed in `bootstrap.sql` or skipped for tests that don't need them. SECURITY DEFINER functions that need `auth.uid()` are tested via a `SET LOCAL role` session variable set in `helpers.js`.
+- **Vitest is only for the app's own parts** (`tests/components/`), which need a browser-like page.
 
 ---
 
-## CI integration
+## In GitHub
 
-Tests run in `.github/workflows/ci.yml` as a `unit-tests` job parallel to the existing `security` and `lint` jobs, before `e2e`. Uses GitHub Actions `services: postgres` (no Docker Compose needed in CI — the Postgres service container is faster to start).
+The `Unit Tests` job in `.github/workflows/ci.yml`, on every pull request. What belongs here and what does not: [TESTING_STRATEGY.md](../../docs/testing/TESTING_STRATEGY.md).
 
-See the CI section in `ci.yml` for the full job definition added as part of this PR.
-
----
-
-## Coverage targets (B2 plan)
-
-| RPC | Happy path | Edge case |
-|-----|-----------|-----------|
-| `execute_transfer_atomic` | buy/sell success | over-budget, over-club-cap, window closed, over-round-limit, initial-build latch |
-| `resolve_bet` | commissioner resolves | auto-resolve cron (auth=null), already-resolved guard, re-aggregation |
-| `set_lineup` | swap success | lock (fixture live), deduction on subbing out scored player |
-| `place_bid` / `confirm_auction_win` | bid success, confirm success | over-budget at confirm, duplicate guard |
-| `credit_coins` / `debit_coins_to_escrow` / `release_escrow` | credit, escrow, release | no cash-out type possible (LEGAL-1 assertion) |
+Last Updated: 2026-12-27

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quality guide</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Same look as docs/blueprint/page.html */
+:root{color-scheme:light dark;--bg:light-dark(#F7F3ED,#10151F);--ink:light-dark(#18202E,#F3EEE6);--mute:light-dark(#566072,#AAB4C4);--line:light-dark(#DDD5C9,#334056);--accent:light-dark(#1A6FA8,#6DB6E8);--gold:light-dark(#B8720E,#E8AC4E)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,48px)}h2{font-size:26px;margin:56px 0 12px}h3{font-size:17px;margin:26px 0 6px}
+p{margin:0 0 12px;max-width:66ch}a{color:var(--accent)}a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+code{font:500 14px/1.45 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.in{max-width:860px;margin:auto;padding-inline:18px}
+.top{background:#18202E;color:#F7F3ED;padding-block:34px 30px}.top p{color:#C9D0DB;margin:12px 0 0}.top a{color:#8CC8F0}
+main{padding-bottom:80px}
+.wide{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:14px 0 16px;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-top:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:14px;border-top:0;padding-bottom:6px}
+tbody tr:last-child td{border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.n:last-child,th.n:last-child{padding-right:0;font-weight:700}
+ul,ol{margin:0 0 12px;padding-left:22px;max-width:66ch}li{margin:7px 0}
+td code{white-space:nowrap;overflow-wrap:normal}
+@media(max-width:599px){.folders td:nth-child(3),.folders th:nth-child(3){display:none}}
+footer{margin-top:56px;color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+<h1>Quality guide</h1>
+<p>How the code is organised, how it is tested, and what the clean-up of 26 and 27 December 2026 changed. For the owner of the app first, for developers second. To explore single features, open the <a href="BLUEPRINT.html">blueprint</a>.</p>
+</div></header>
+<main class="in">
+
+<h2>What changed in short</h2>
+<div class="wide"><table>
+<thead><tr><th></th><th class="n">Before</th><th class="n">After</th></tr></thead>
+<tbody>
+<tr><td>Written promises to people, with a test behind each</td><td class="n">0</td><td class="n">242</td></tr>
+<tr><td>Automated tests</td><td class="n">510</td><td class="n">764</td></tr>
+<tr><td>Tests that play a real round, with several people signed in</td><td class="n">no</td><td class="n">yes</td></tr>
+<tr><td>Tests on the live site after every release</td><td class="n">no</td><td class="n">yes</td></tr>
+<tr><td>Code files longer than 1,000 lines</td><td class="n">10</td><td class="n">3</td></tr>
+<tr><td>Code files longer than 500 lines</td><td class="n">30</td><td class="n">19</td></tr>
+</tbody></table></div>
+<p>Many of the 510 older tests could not fail. Pointed at an empty page, 42 of the 46 tests in three files still passed. Those are gone or replaced.</p>
+
+<h2>The idea: one description, three uses</h2>
+<p>Every feature has one entry in <a href="../blueprint/blueprint.json">blueprint.json</a>: what it promises, its rules, its code and the test behind each promise. From that entry come:</p>
+<ol>
+<li><b>The blueprint page</b>, to look at the app without reading code.</li>
+<li><b>A comment on every pull request</b> that says which features and promises the change touches.</li>
+<li><b>A check that stops drifting apart.</b> It turns red when a file belongs to no feature, or when a promise names a test that no longer exists.</li>
+</ol>
+
+<h2>How the code is organised</h2>
+<p>Each page of the app now follows the same pattern, so there is one place to look for each kind of thing.</p>
+<div class="wide"><table class="folders">
+<thead><tr><th>Folder</th><th>Holds</th><th>For the market</th></tr></thead>
+<tbody>
+<tr><td><code>src/screens</code></td><td>One file per page. Puts the parts together</td><td><code>MarketScreen</code></td></tr>
+<tr><td><code>src/components</code></td><td>The parts you see, a folder per feature</td><td><code>market/MarketRow</code></td></tr>
+<tr><td><code>src/hooks</code></td><td>Reading and saving data</td><td><code>useMarket</code></td></tr>
+<tr><td><code>src/lib</code></td><td>Rules and calculations</td><td><code>marketRules</code></td></tr>
+<tr><td><code>supabase/functions</code></td><td>Programs on the server. They decide, the screen only explains</td><td><code>process-transfer</code></td></tr>
+<tr><td><code>supabase/migrations</code></td><td>Every change to the database, numbered</td><td><code>344_…</code></td></tr>
+</tbody></table></div>
+<p>The rules of the football game are written down in <a href="FOOTBALL_RULES.md">FOOTBALL_RULES.md</a>, how code is written in <a href="../reference/CONVENTIONS.md">CONVENTIONS.md</a>.</p>
+
+<h2>What runs when</h2>
+<div class="wide"><table>
+<thead><tr><th>When</th><th>What</th><th>Takes</th></tr></thead>
+<tbody>
+<tr><td><b>Every change</b></td><td>All tests, on throwaway databases: small parts, database rules, every screen on a computer and a phone, and a season with real sign-in. Then a small season on a preview of the site</td><td>5 to 10 min</td></tr>
+<tr><td><b>Every release</b></td><td>The small season on the live site, with two test people in a test Clubhouse. It cleans up after itself</td><td>4 to 9 min</td></tr>
+<tr><td><b>Every Monday, 03:17 UTC</b></td><td>The browser tests again as an iPhone, and a hunt for tests that only sometimes pass. A problem opens an issue in GitHub</td><td>up to an hour</td></tr>
+</tbody></table></div>
+<p>Details and commands: <a href="../testing/TESTING_STRATEGY.md">TESTING_STRATEGY.md</a>.</p>
+
+<h2>The files that were split</h2>
+<p>Tests were written first, against the old version. Then the code was moved, and the same tests had to pass again.</p>
+<div class="wide"><table>
+<thead><tr><th>Part of the app</th><th class="n">Lines before</th><th class="n">Main file now</th></tr></thead>
+<tbody>
+<tr><td>League admin</td><td class="n">3,334</td><td class="n">463</td></tr>
+<tr><td>My team</td><td class="n">2,245</td><td class="n">396</td></tr>
+<tr><td>Bets between friends (shared parts)</td><td class="n">2,175</td><td class="n">split up</td></tr>
+<tr><td>League</td><td class="n">1,975</td><td class="n">227</td></tr>
+<tr><td>Transfer market</td><td class="n">1,500</td><td class="n">223</td></tr>
+<tr><td>The program that counts the points</td><td class="n">1,250</td><td class="n">92</td></tr>
+<tr><td>Clubhouse</td><td class="n">1,021</td><td class="n">230</td></tr>
+<tr><td>Bet form of the league admin</td><td class="n">947</td><td class="n">140</td></tr>
+<tr><td>Old home page, shown to nobody</td><td class="n">958</td><td class="n">removed</td></tr>
+</tbody></table></div>
+<p>To be sure nothing changed by accident, old and new were compared directly where that was possible: 2,000 random rounds gave the same points, and 200,000 random teams the same eleven.</p>
+
+<h2>What the tests found</h2>
+<p>All of these are fixed. The full list is in the <a href="../archive/BACKLOG_HISTORY_2026-11-12.md">history file</a>, under 26 and 27 December 2026.</p>
+<h3>Points and seasons</h3>
+<ul>
+<li>A round could be settled with the team of the next round instead of the one that played.</li>
+<li>A new season would have been written over the last one, because the data provider reuses its number.</li>
+<li>Champions of a finished tournament did not always get their trophy.</li>
+<li>Formula 1 season bets only gave their points when someone entered them by hand.</li>
+</ul>
+<h3>Teams and transfers</h3>
+<ul>
+<li>A new manager could not sign a first player.</li>
+<li>On iOS 15 every transfer failed.</li>
+<li>A traded player stayed in the old line-up.</li>
+<li>Ten injured players were shown as fit.</li>
+<li>A full basket took 24 seconds. It is now one request, saved completely or not at all.</li>
+</ul>
+<h3>Bets, chat and account</h3>
+<ul>
+<li>Someone could settle a bet they had coins in.</li>
+<li>New messages in a long chat could not be seen.</li>
+<li>Notices about bets could not be opened.</li>
+<li>"Download my data" failed every time.</li>
+</ul>
+<h3>The same mistake in many places</h3>
+<ul>
+<li><b>"Saved" was shown before the server had said yes.</b></li>
+<li><b>A failed load looked like "you have nothing yet".</b></li>
+<li><b>Screens stayed old until they were reloaded.</b></li>
+</ul>
+
+<h2>Rules from now on</h2>
+<ol>
+<li>A new feature needs its promises and their tests before it goes live.</li>
+<li>A bug first gets a test that fails, then the fix.</li>
+<li>Every new test is proven once by breaking the feature on purpose.</li>
+<li>Code, tests, blueprint and documents change together.</li>
+<li>Nothing is merged with a red check, and no test is switched off to get there.</li>
+<li>Changes to the live database or its programs need the owner's yes, each time.</li>
+</ol>
+<p>Left out on purpose: testing every single line, rewriting the app, paid tools and a second paid database.</p>
+
+<h2>What is left</h2>
+<ul>
+<li><b>One setting for the owner:</b> GitHub does not refuse a merge with a red check yet. Steps in <a href="../../BACKLOG.md">BACKLOG.md</a>, under CI-GATE-1.</li>
+<li>The largest files still in one piece are the old Live page, the admin page and the newspaper program. They are split when there is work to do on them.</li>
+<li>22 files that nothing uses wait for the owner's yes to be deleted (DEAD-CODE-1).</li>
+</ul>
+
+<footer>Last Updated: 2026-12-27</footer>
+</main>
+</body>
+</html>

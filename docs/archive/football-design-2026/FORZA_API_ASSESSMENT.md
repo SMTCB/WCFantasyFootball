@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-12-27.** Written during the design in 2026 and no longer true in many places. The rules in force are in [FOOTBALL_RULES.md](../../architecture/FOOTBALL_RULES.md). Links below may not open.
+
 # Forza Football API - Data Requirements Assessment
 
 ## App Functionalities vs API Capabilities

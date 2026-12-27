@@ -15,7 +15,7 @@ Automated tests that play a small season the way people do: the real site, the r
 9. A bet is offered, taken, declared and confirmed, and the coins move, fee included.
 10. Nothing crashed and no database call was refused on the way.
 
-Not covered yet: match scoring, draft leagues, F1, tennis, sign-up.
+Not played on the live site: match scoring, draft leagues, Formula 1, tennis and sign-up. The season tests play those on a throwaway database (`e2e/season/`).
 
 ## Where it runs
 
@@ -53,4 +53,4 @@ The job's log names the step. A `500` from a database call usually means the dat
 
 ---
 
-Last Updated: 2026-12-26
+Last Updated: 2026-12-27

@@ -7029,5 +7029,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - A refused switch (public, group bets, archive) jumped back without a word.
   - The settings address, opened by someone who is not the owner, and an address with an unknown tab showed an empty page.
   - Bets won showed "0/0" for everyone when it could not be read. It now shows nothing.
+- **The documentation says what the app does (2026-12-27):** the documents about scoring, line-ups, transfers, chips and auctions described a design from early 2026 (a goalkeeper's goal 5 points instead of 8, no substitutions, 3 free transfers in draft leagues). The 13 are in `docs/archive/football-design-2026/`; `docs/architecture/FOOTBALL_RULES.md` replaces them, written from the running code. New: `docs/architecture/QUALITY_GUIDE.html`. Rewritten: README, the set-up, conventions, testing, data and monitoring documents. Found on the way: FORMATION-1.
 
-Last Updated: 2026-12-26
+Last Updated: 2026-12-27
