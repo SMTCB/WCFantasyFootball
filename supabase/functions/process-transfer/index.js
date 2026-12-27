@@ -54,13 +54,36 @@ Deno.serve(async (req) => {
       return json({ ok: false, error: 'Missing required fields' }, 400, corsHeaders);
     }
 
-    // Verify caller is a member of the league (SEC-3); fetch tournament_id + league_mode in same query (DATA-4).
-    const { data: membership } = await supabase
-      .from('league_members')
-      .select('user_id, leagues(tournament_id, league_mode)')
-      .eq('league_id', league_id)
-      .eq('user_id', user.id)
-      .maybeSingle();
+    // The database is asked in three goes, everything that can be asked together at the same time.
+    // One after the other it was 15 questions, and seconds when the server is busy. What the
+    // answers mean, and who is refused first, is decided below, in a fixed order.
+    // A question without an answer stops everything: "no team found" and "no answer" are not the same.
+    const ask = async (...questions) => {
+      const answers = await Promise.all(questions);
+      const failed = answers.find(a => a.error);
+      if (failed) throw Object.assign(new Error(failed.error.message), { noAnswer: true });
+      return answers;
+    };
+    const now = new Date().toISOString();
+    const [
+      { data: membership }, { data: playerRows }, { data: freeWindow }, { data: winStatus },
+      { data: squads }, { data: settings }, { data: eliminated },
+    ] = await ask(
+      // Is the caller a member of the league (SEC-3), and what kind of league is it?
+      supabase.from('league_members').select('user_id, leagues(tournament_id, league_mode)')
+        .eq('league_id', league_id).eq('user_id', user.id).maybeSingle(),
+      // Prices come from here, never from the app (SEC-3).
+      supabase.from('players').select('id, price, position, tournament_id, club, forza_team_id').in('id', wanted),
+      supabase.from('transfer_windows').select('closes_at').eq('league_id', league_id).eq('window_type', 'unlimited')
+        .lte('opens_at', now).gte('closes_at', now).limit(1).maybeSingle(),
+      supabase.rpc('get_transfer_window_status', { p_league_id: league_id }),
+      supabase.from('squads').select('id, players, budget_remaining, matchday_id, initial_build_complete')
+        .eq('user_id', user.id).eq('league_id', league_id).order('created_at', { ascending: false }),
+      supabase.from('league_config').select('config_key, config_value')
+        .eq('league_id', league_id).in('config_key', ['free_transfers', 'current_repeats_allowed']),
+      supabase.from('cup_active_clubs').select('club_id').eq('league_id', league_id).not('eliminated_at', 'is', null),
+    );
+    const setting = key => (settings ?? []).find(s => s.config_key === key);
 
     if (!membership) {
       return json({ ok: false, error: 'You are not a member of this league' }, 403, corsHeaders);
@@ -69,11 +92,6 @@ Deno.serve(async (req) => {
     const tournamentId = membership?.leagues?.tournament_id ?? null;
     const leagueMode  = membership?.leagues?.league_mode ?? null;
 
-    // Read price from DB — never trust the client-supplied value (SEC-3).
-    const { data: playerRows } = await supabase
-      .from('players')
-      .select('id, price, position, tournament_id, club, forza_team_id')
-      .in('id', wanted);
     const player = Object.fromEntries((playerRows ?? []).map(p => [p.id, p]));
 
     for (const id of wanted) {
@@ -96,16 +114,6 @@ Deno.serve(async (req) => {
     // point. When active it bypasses the deadline lock, live-fixture lock, and
     // the 3/round transfer limit. Normal constraints (budget, position, club cap,
     // draft ownership) still apply. The window is created via the admin panel.
-    const { data: freeWindow } = await supabase
-      .from('transfer_windows')
-      .select('closes_at')
-      .eq('league_id', league_id)
-      .eq('window_type', 'unlimited')
-      .lte('opens_at', new Date().toISOString())
-      .gte('closes_at', new Date().toISOString())
-      .limit(1)
-      .maybeSingle();
-
     const inFreeWindow = !!freeWindow;
 
     // ── Resolve activeMatchdayId (needed for squad lookup, independent of window status) ──
@@ -114,53 +122,61 @@ Deno.serve(async (req) => {
     // previous "nearest upcoming deadline" lookup jumped to the NEXT round the
     // moment the current round's deadline passed, even while that round's fixtures
     // were still mostly 'scheduled' (caused #506 GW2 bug).
-    let activeMatchdayId = null;
-    if (tournamentId) {
-      const { data: activeMatchday } = await supabase
-        .rpc('get_active_matchday_id', { p_tournament_id: tournamentId });
-      activeMatchdayId = activeMatchday ?? null;
+    //
+    // Classic leagues allow unlimited shared ownership (null). In a draft league the cap is 0 other
+    // owners, and grows as clubs are knocked out (L6.1). DR1: apply_relaxation_state() keeps it in
+    // league_config: no row → strict (0 repeats); a number → that many; an explicit null → unlimited.
+    const repeats = setting('current_repeats_allowed');
+    let maxOtherOwners = null;
+    if (buys.length > 0 && leagueMode !== 'classic') {
+      maxOtherOwners = repeats ? (repeats.config_value === null ? null : Number(repeats.config_value)) : 0;
     }
+    const nothing = { data: null };
+    const ofTournament = (table, columns) => supabase.from(table).select(columns).eq('tournament_id', tournamentId);
 
-    // ── Fetch or create the manager's squad for this league ──────────────────
-    // DATA-5: filter by active matchday_id so a user with multiple squad rows
-    //         (one per gameweek) always lands on the correct active row.
-    let squadQuery = supabase
-      .from('squads')
-      .select('id, players, budget_remaining, matchday_id, initial_build_complete')
-      .eq('user_id', user.id)
-      .eq('league_id', league_id);
-    if (activeMatchdayId) squadQuery = squadQuery.eq('matchday_id', activeMatchdayId);
-    let { data: squad } = await squadQuery.maybeSingle();
+    let liveQuery = supabase
+      .from('fixtures')
+      .select('home_team, away_team, home_team_forza_id, away_team_forza_id')
+      .eq('status', 'live')
+      .gte('kickoff_at', new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString())
+      .not('matchday_id', 'is', null);
+    if (tournamentId) liveQuery = liveQuery.eq('tournament_id', tournamentId);
 
-    // DD-H4: Recovery-window fallback. If no squad found for activeMatchdayId, look for the
-    // most recently created squad for this league. Handles the 6h post-deadline window where
-    // activeMatchdayId = next round but the user's real squad was created for the current round.
-    // Without this, a new empty squad is created for the next round and the manager loses their roster.
-    if (!squad && activeMatchdayId) {
-      const { data: prevSquad } = await supabase
-        .from('squads')
-        .select('id, players, budget_remaining, matchday_id, initial_build_complete')
-        .eq('user_id', user.id)
-        .eq('league_id', league_id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (prevSquad) squad = prevSquad;
-    }
+    const [{ data: activeMatchday }, { data: configuredDeadlines }, { data: capRules }, { data: live }, { data: others }] = await ask(
+      tournamentId ? supabase.rpc('get_active_matchday_id', { p_tournament_id: tournamentId }) : nothing,
+      tournamentId ? ofTournament('matchday_deadlines', 'matchday_id') : nothing,
+      tournamentId && leagueMode === 'classic' ? ofTournament('club_cap_rules', 'round_suffix, unlimited_transfers') : nothing,
+      buys.some(id => player[id].forza_team_id) && !inFreeWindow ? liveQuery : nothing,
+      maxOtherOwners !== null
+        ? supabase.from('squads').select('user_id, players').eq('league_id', league_id).overlaps('players', buys).neq('user_id', user.id)
+        : nothing,
+    );
+    const activeMatchdayId = activeMatchday ?? null;
+    const configuredMatchdays = (configuredDeadlines ?? []).map(d => d.matchday_id);
 
-    if (!squad) {
-      // First transfer in this league — create the squad row for the active matchday.
-      const { data: newSquad, error: createErr } = await supabase
+    // ── Find or create the manager's squad for this league ───────────────────
+    // DATA-5: the squad of the active round, when there is more than one.
+    // DD-H4: else the newest one. In the 6 hours after a deadline the active round is already the
+    // next one while the squad still belongs to the round before. A new, empty squad would lose the team.
+    let squad = squads?.find(s => activeMatchdayId && s.matchday_id === activeMatchdayId) ?? squads?.[0];
+
+    const [{ data: newSquad }, { count: startedCount }, { data: clubCapData }] = await ask(
+      // First transfer in this league.
+      squad ? nothing : supabase
         .from('squads')
         .insert({ user_id: user.id, league_id, players: [], budget_remaining: 100, matchday_id: activeMatchdayId })
         .select('id, players, budget_remaining, matchday_id, initial_build_complete')
-        .single();
-      if (createErr) {
-        await logError(FN, 'critical', 'Squad create failed', { user_id: user.id, league_id, matchday_id: activeMatchdayId, error: createErr.message });
-        return json({ ok: false, error: 'Failed to create squad' }, 500, corsHeaders);
-      }
-      squad = newSquad;
-    }
+        .single(),
+      // Has any match of the rounds on the calendar begun?
+      tournamentId && !inFreeWindow && configuredMatchdays.length > 0
+        ? supabase.from('fixtures').select('id', { count: 'exact', head: true }).eq('tournament_id', tournamentId)
+          .in('matchday_id', configuredMatchdays).in('status', ['live', 'finished'])
+        : nothing,
+      // How many players of one club: depends on the round (club_cap_rules), else on the cup.
+      buys.length > 0 ? supabase.rpc('get_club_cap', { p_league_id: league_id, p_matchday_id: activeMatchdayId }) : nothing,
+    );
+    squad ??= newSquad;
+    const clubMax = clubCapData ?? CLUB_MAX_DEFAULT; // the screens show the same limit
 
     const currentPlayers = squad.players ?? [];
 
@@ -179,9 +195,6 @@ Deno.serve(async (req) => {
       // Single source of truth for window status. get_transfer_window_status()
       // handles all cases: deadline lock, live-fixture lock, AND the post-match
       // scoring window (MAX kickoff + reopen_hours + 2h).
-      const { data: winStatus, error: winErr } = await supabase
-        .rpc('get_transfer_window_status', { p_league_id: league_id });
-
       // A pending/running wishlist draft locks the market for everyone, including
       // a squad that has never been full: they are allocated players by the draft
       // itself, and buying first would jump the queue ahead of the other managers'
@@ -189,7 +202,7 @@ Deno.serve(async (req) => {
       // locks (finishing the squad build after the draft).
       const wishlistLocked = winStatus?.window_type === 'wishlist'
         || winStatus?.window_type === 'wishlist_running';
-      const windowBlocks = winErr || !winStatus || winStatus.status !== 'open';
+      const windowBlocks = !winStatus || winStatus.status !== 'open';
 
       if (wishlistLocked || (windowBlocks && !squadNeverCompleted)) {
         const opensAt = winStatus?.opens_at
@@ -209,23 +222,11 @@ Deno.serve(async (req) => {
     // squads exempt from the window lock above (price integrity, not a
     // "build your squad" restriction).
     // Guards: tournament_id isolation + matchday_id IS NOT NULL (no ghost fixtures).
-    if (!inFreeWindow && buys.some(id => player[id].forza_team_id)) {
-      const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-      let liveQuery = supabase
-        .from('fixtures')
-        .select('home_team, away_team, home_team_forza_id, away_team_forza_id')
-        .eq('status', 'live')
-        .gte('kickoff_at', threeHoursAgo)
-        .not('matchday_id', 'is', null);
-      if (tournamentId) liveQuery = liveQuery.eq('tournament_id', tournamentId);
-      const { data: live } = await liveQuery;
-
-      for (const id of buys) {
-        const team = player[id].forza_team_id;
-        const match = team && (live ?? []).find(f => String(f.home_team_forza_id) === String(team) || String(f.away_team_forza_id) === String(team));
-        if (match) {
-          return refuse(id, 403, `Transfer cost locked — ${match.home_team} vs ${match.away_team} has started (cost locked at kickoff)`, { code: 'TRANSFER_LOCKED' });
-        }
+    for (const id of buys) {
+      const team = player[id].forza_team_id;
+      const match = team && (live ?? []).find(f => String(f.home_team_forza_id) === String(team) || String(f.away_team_forza_id) === String(team));
+      if (match) {
+        return refuse(id, 403, `Transfer cost locked — ${match.home_team} vs ${match.away_team} has started (cost locked at kickoff)`, { code: 'TRANSFER_LOCKED' });
       }
     }
 
@@ -248,22 +249,7 @@ Deno.serve(async (req) => {
     // in the same tournament don't falsely signal "competition started".
     // Free window: skip all limit enforcement.
     let limitMatchdayId = inFreeWindow ? null : enforceMatchdayId;
-    if (!inFreeWindow && enforceMatchdayId && tournamentId) {
-      const { data: configuredDeadlines } = await supabase
-        .from('matchday_deadlines')
-        .select('matchday_id')
-        .eq('tournament_id', tournamentId);
-      const configuredMatchdays = (configuredDeadlines ?? []).map(d => d.matchday_id);
-      if (configuredMatchdays.length > 0) {
-        const { count: startedCount } = await supabase
-          .from('fixtures')
-          .select('id', { count: 'exact', head: true })
-          .eq('tournament_id', tournamentId)
-          .in('matchday_id', configuredMatchdays)
-          .in('status', ['live', 'finished']);
-        if ((startedCount ?? 0) === 0) limitMatchdayId = null;
-      }
-    }
+    if (configuredMatchdays.length > 0 && !startedCount) limitMatchdayId = null;
 
     // Initial build exemption: a squad that has never reached 15 players (e.g.
     // draft allocation gave fewer due to wish-list overlaps) is not subject to
@@ -293,13 +279,7 @@ Deno.serve(async (req) => {
     if (limitMatchdayId && leagueMode === 'classic' && tournamentId && squad.matchday_id) {
       const roundSuffix = squad.matchday_id.split('-')[1] ?? null;
       if (roundSuffix) {
-        const { data: capRule } = await supabase
-          .from('club_cap_rules')
-          .select('unlimited_transfers')
-          .eq('tournament_id', tournamentId)
-          .eq('round_suffix', roundSuffix)
-          .maybeSingle();
-        if (capRule?.unlimited_transfers === true) {
+        if ((capRules ?? []).some(r => r.round_suffix === roundSuffix && r.unlimited_transfers === true)) {
           limitMatchdayId = null;
         }
       }
@@ -310,13 +290,7 @@ Deno.serve(async (req) => {
     // period — it only lifts the per-round cap for transfers that are already allowed.
     // Stored in league_config as { config_key: 'free_transfers', config_value: true }.
     if (limitMatchdayId && leagueMode === 'classic') {
-      const { data: ftCfg } = await supabase
-        .from('league_config')
-        .select('config_value')
-        .eq('league_id', league_id)
-        .eq('config_key', 'free_transfers')
-        .maybeSingle();
-      if (ftCfg?.config_value === true) {
+      if (setting('free_transfers')?.config_value === true) {
         limitMatchdayId = null;
       }
     }
@@ -326,62 +300,28 @@ Deno.serve(async (req) => {
     const alreadyMine = buys.find(id => currentPlayers.includes(id) && !sells.includes(id));
     if (alreadyMine) return refuse(alreadyMine, 400, 'You already own this player');
 
-    // Classic leagues allow unlimited shared ownership (null). In a draft league the cap is 0 other
-    // owners, and grows as clubs are knocked out (L6.1).
-    let maxOtherOwners = null;
-    let clubMax = CLUB_MAX_DEFAULT;
-
     if (buys.length > 0) {
       // Eliminated club check: in cup leagues, cannot buy players from knocked-out clubs.
       // Classic / non-cup leagues have no cup_active_clubs rows, so nothing matches.
-      const { data: eliminated } = await supabase
-        .from('cup_active_clubs')
-        .select('club_id')
-        .eq('league_id', league_id)
-        .not('eliminated_at', 'is', null);
       const out = new Set((eliminated ?? []).map(c => c.club_id));
       const gone = buys.find(id => out.has(player[id].club) || out.has(String(player[id].forza_team_id)));
       if (gone) {
         return refuse(gone, 400, `${player[gone].club ?? 'This club'} has been knocked out — you cannot buy their players`, { code: 'CLUB_ELIMINATED' });
       }
 
-      if (leagueMode !== 'classic') {
-        // DR1: relaxation is persisted in league_config by apply_relaxation_state().
-        // Semantics: no row → strict (0 repeats); int N → N; explicit null → unlimited.
-        const { data: relaxCfg } = await supabase
-          .from('league_config')
-          .select('config_value')
-          .eq('league_id', league_id)
-          .eq('config_key', 'current_repeats_allowed')
-          .maybeSingle();
-        maxOtherOwners = relaxCfg ? (relaxCfg.config_value === null ? null : Number(relaxCfg.config_value)) : 0;
-
-        if (maxOtherOwners !== null) {
-          // Checked again when saving; this one can name the owner.
-          const { data: others } = await supabase
-            .from('squads')
-            .select('user_id, players')
-            .eq('league_id', league_id)
-            .overlaps('players', buys)
-            .neq('user_id', user.id);
-          const ownersOf = id => (others ?? []).filter(o => o.players.includes(id));
-          const taken = buys.find(id => ownersOf(id).length > maxOtherOwners);
-          if (taken) {
-            const owners = ownersOf(taken);
-            const { data: owner } = await supabase.from('users').select('username').eq('id', owners[0].user_id).maybeSingle();
-            const takenBy = owner?.username ?? 'another manager';
-            return refuse(taken, 409, maxOtherOwners > 0
-              ? `Player already in ${owners.length} squad(s) — max ${maxOtherOwners} repeat(s) allowed currently`
-              : `This player is already owned by ${takenBy} in this league`, { code: 'PLAYER_TAKEN', takenBy });
-          }
+      if (maxOtherOwners !== null) {
+        // Checked again when saving; this one can name the owner.
+        const ownersOf = id => (others ?? []).filter(o => o.players.includes(id));
+        const taken = buys.find(id => ownersOf(id).length > maxOtherOwners);
+        if (taken) {
+          const owners = ownersOf(taken);
+          const { data: owner } = await supabase.from('users').select('username').eq('id', owners[0].user_id).maybeSingle();
+          const takenBy = owner?.username ?? 'another manager';
+          return refuse(taken, 409, maxOtherOwners > 0
+            ? `Player already in ${owners.length} squad(s) — max ${maxOtherOwners} repeat(s) allowed currently`
+            : `This player is already owned by ${takenBy} in this league`, { code: 'PLAYER_TAKEN', takenBy });
         }
       }
-
-      // Get dynamic club cap: round-based lookup via club_cap_rules table.
-      // Falls back to cup-based logic for leagues without a club_cap_rules entry.
-      const { data: clubCapData } = await supabase
-        .rpc('get_club_cap', { p_league_id: league_id, p_matchday_id: activeMatchdayId });
-      clubMax = clubCapData ?? CLUB_MAX_DEFAULT; // the screens show the same limit
     }
 
     // Everything or nothing. Money, squad size, positions, clubs, owners and the transfers of this
@@ -419,6 +359,7 @@ Deno.serve(async (req) => {
 
   } catch (err) {
     await logError(FN, 'critical', err.message, { stack: err.stack });
+    if (err.noAnswer) return json({ ok: false, error: 'The server is busy. Please try again.', code: 'NO_ANSWER' }, 503, corsHeaders);
     return json({ ok: false, error: 'Internal server error' }, 500, corsHeaders);
   }
 });
