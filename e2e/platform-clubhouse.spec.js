@@ -155,6 +155,7 @@ test.describe('Home — my Clubhouses', () => {
   const open = async (page, opts = {}) => {
     await skipOnboarding(page);
     const club = await mockClubhouse(page, opts);
+    if (opts.later) await page.route(/get_clubhouse_competitions|clubhouse_messages/, async r => { await opts.later; await r.fallback(); });
     await page.goto('/home');
     await expect(main(page).getByRole('button', { name: 'Go into TEST_Club' })).toBeVisible({ timeout: 15000 });
     return club;
@@ -175,6 +176,17 @@ test.describe('Home — my Clubhouses', () => {
     broken = false;
     await main(page).getByRole('button', { name: 'Try again' }).click();
     await expect(main(page).getByRole('button', { name: /TEST_Sunday/ }).first()).toBeVisible();
+  });
+
+  test('what I type stays when my leagues come in later', async ({ page }) => {
+    let arrive;
+    await open(page, { later: new Promise(done => { arrive = done; }) });
+    const box = main(page).getByPlaceholder('Search by name…');
+    await box.fill('TEST');
+    await expect(main(page).getByRole('button', { name: /TEST_Sunday/ })).toHaveCount(0);
+    arrive();
+    await expect(main(page).getByText(/18 pts behind Priya/).first()).toBeVisible(); // the standings are the last to come
+    await expect(box).toHaveValue('TEST');
   });
 
   test('I can find a public Clubhouse, and what goes wrong is said in words', async ({ page }) => {

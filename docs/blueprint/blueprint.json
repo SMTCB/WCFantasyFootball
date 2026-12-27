@@ -918,7 +918,7 @@
       "jobs": [],
       "promises": [
         {"text": "Each of my Clubhouses shows its leagues, where I stand and who is close. Leagues that cannot be read are not counted as none.", "tests": ["platform-clubhouse: each league on the card", "platform-clubhouse: leagues that cannot be read"]},
-        {"text": "I can find a public Clubhouse, join with a code or start one, and what goes wrong is said in words.", "tests": ["platform-clubhouse: I can find a public Clubhouse"]},
+        {"text": "I can find a public Clubhouse, join with a code or start one, and what goes wrong is said in words.", "tests": ["platform-clubhouse: I can find a public Clubhouse", "platform-clubhouse: what I type stays"]},
         {"text": "The home page opens for everyone.", "tests": ["platform: ${route} opens"]},
         {"text": "It shows the next deadline at the right time.", "tests": ["home: the next deadline"]},
         {"text": "What it tells me to do is really still open.", "tests": ["home: your move lists"]}
@@ -928,7 +928,7 @@
       ],
       "affects": [],
       "docs": [],
-      "tests": ["platform-clubhouse: each league on the card", "platform-clubhouse: leagues that cannot be read", "platform-clubhouse: I can find a public Clubhouse", "home"]
+      "tests": ["platform-clubhouse: each league on the card", "platform-clubhouse: leagues that cannot be read", "platform-clubhouse: I can find a public Clubhouse", "platform-clubhouse: what I type stays", "home"]
     },
     {
       "id": "feeds",

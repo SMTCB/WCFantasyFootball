@@ -199,6 +199,7 @@ export default function HomeDashboardScreen() {
     />
   );
 
+  const split = twoColumns && (positions.length > 0 || hasAcross);
   const findPanel = (
     <div ref={findOrCreateRef} style={{ marginBottom: 28, scrollMarginTop: 20 }}>
       <h2 style={{ margin: '0 0 12px', fontSize: 'var(--fs-body)', fontWeight: 700, color: 'var(--paper)' }}>
@@ -250,29 +251,23 @@ export default function HomeDashboardScreen() {
               </button>
             </div>
 
-            {twoColumns && (positions.length > 0 || hasAcross) ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 28, alignItems: 'start', marginTop: 20 }}>
-                <div style={{ minWidth: 0 }}>
-                  {hero && <div style={{ marginBottom: 28 }}>{hero}</div>}
-                  <YourMoveList move={move} circleNames={circleNames} />
-                  {clubhouses}
-                  {findPanel}
-                </div>
+            {/* One tree for one and two columns: what somebody is typing must survive the leagues coming in. */}
+            <div style={split ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 28, alignItems: 'start', marginTop: 20 } : { marginTop: 16 }}>
+              <div style={{ minWidth: 0 }}>
+                {hero && <div style={{ marginBottom: split ? 28 : 24 }}>{hero}</div>}
+                <YourMoveList move={move} circleNames={circleNames} />
+                {!split && positions.length > 0 && <div style={{ marginBottom: 28 }}>{standings}</div>}
+                {!split && across && <div style={{ marginBottom: 28 }}>{across}</div>}
+                {clubhouses}
+                {findPanel}
+              </div>
+              {split && (
                 <aside style={{ position: 'sticky', top: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {positions.length > 0 && standings}
                   {across}
                 </aside>
-              </div>
-            ) : (
-              <div style={{ marginTop: 16 }}>
-                {hero && <div style={{ marginBottom: 24 }}>{hero}</div>}
-                <YourMoveList move={move} circleNames={circleNames} />
-                {positions.length > 0 && <div style={{ marginBottom: 28 }}>{standings}</div>}
-                {across && <div style={{ marginBottom: 28 }}>{across}</div>}
-                {clubhouses}
-                {findPanel}
-              </div>
-            )}
+              )}
+            </div>
           </>
         )}
       </div>

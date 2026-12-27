@@ -41,6 +41,7 @@ test.describe('Weekly digest', () => {
   test('a round that is over, or a league without one, has no card', async ({ page }) => {
     await open(page, { rows: { ...ROUND, fixtures: [match('A', 'Chelsea', 'Arsenal', 'finished', [2, 1])], gazette_entries: [news('n', 'activity', 'Round 5 is in', -1)], transfers: [] } });
     await expect(main(page).getByText('Round 5 is in')).toBeVisible();
+    await page.waitForLoadState('networkidle'); // a card would come after the news
     await expect(main(page).getByText('Chelsea 2–1 Arsenal')).toHaveCount(0);
   });
 
