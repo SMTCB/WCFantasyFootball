@@ -76,6 +76,10 @@ test('when one screen breaks, the rest of the app still works', async () => {
   await expect(page.getByText(/^Wallet crashed/)).toBeVisible();
   await page.getByRole('link', { name: /Home/ }).filter({ visible: true }).first().click();
   await expect(page.getByText(/Picks close in/)).toBeVisible();
+  // The crash made here was noticed, and is the only one that may be.
+  const mine = ben.problems.filter(p => p.includes('Wallet Error: TEST_broken'));
+  expect(mine).toHaveLength(1);
+  ben.problems = ben.problems.filter(p => !mine.includes(p));
 });
 
 test('nothing else crashed and no database call was refused', () => {
