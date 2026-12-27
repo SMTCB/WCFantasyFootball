@@ -7056,5 +7056,6 @@ Re-confirmed after a 3-week pause; identical to the 2026-08-01 DD except where n
   - a round being played was shown as if it were final, with the players the manager had already picked for the next round.
 
   Player names no longer shrink to nothing on a phone when somebody has many marks. 13 deliberate breaks, all caught. New: `useLoaded`, for anything that loads something for one key and must not show a late answer.
+- **Test runs no longer fail on a 502 (2026-12-27):** now and then a write in a local or GitHub run was answered with a 502. The database's API closes a connection after 30 to 60 idle seconds (measured), while the gateway kept using it for 60. `scripts/e2e-local.mjs` now sets the gateway to 20.
 
 Last Updated: 2026-12-27

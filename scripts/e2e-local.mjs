@@ -135,6 +135,14 @@ function ensureStackRunning() {
     console.error('[e2e-local] `npx supabase start` failed — see output above.');
     process.exit(1);
   }
+  dropIdleConnectionsInTime();
+}
+
+// The database's API closes a connection that was idle for 30 to 60 seconds; the gateway before it keeps using
+// one for 60. A write sent in between gets a 502, which failed a run now and then. With 20 the gateway is first.
+function dropIdleConnectionsInTime() {
+  const gateway = execSync('docker ps -qf name=supabase_kong', { encoding: 'utf8' }).trim();
+  execSync(`docker exec -e KONG_UPSTREAM_KEEPALIVE_IDLE_TIMEOUT=20 ${gateway} kong reload`, { stdio: 'inherit' });
 }
 
 function getStackCreds() {
