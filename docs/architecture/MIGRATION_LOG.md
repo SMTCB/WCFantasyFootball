@@ -273,6 +273,7 @@ Always create a new file — never modify existing migrations.
 | 347 | `347_ace_cards_on_joining.sql` | Trigger on `player_box_members`: joining a tennis group gives the four Ace Cards of its season, and the people already in one get theirs. |
 | 348 | `348_my_data_admin_alerts_seasons.sql` | `export_user_data` rewritten (every table with a person's data), `get_admin_alerts` (what the app admin is told), `tournaments.provider_tournament_id` (each season its own tournament). |
 | 349 | `349_owner_not_in_bet.sql` | A Clubhouse owner with coins in a disputed bet cannot settle it (`arbitrate_bet_outcome`, `arbitrate_freeform_result`) and is not asked to (`dispute_bet_outcome`, `dispute_freeform_result`). No data changed. Applied 2026-12-26. |
+| 350 | `350_tennis_calendar_2027.sql` | The tennis season of 2027 and its 14 tournaments, each with its number in the results feed. Applied 2026-12-27, with new versions of `sync-tennis-results` and `score-tennis-tournament`. |
 
 **Next migration**: `344_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 
