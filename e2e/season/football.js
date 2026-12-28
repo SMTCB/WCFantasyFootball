@@ -593,5 +593,13 @@ export async function groupsInTwoClubhouses() {
   };
   await make(await testClubhouse(), 'elsewhere');
   await make(club.circle_id, 'here');
-  return { club: club.circle_id, tennis, f1 };
+  // A browser without a memory opens the newest Clubhouse, and for the other files that is the shared one.
+  const takeAway = async () => {
+    for (const table of ['player_boxes', 'paddocks']) {
+      await must(table, db.from(table).delete().eq('circle_id', club.circle_id));
+      await must(table, db.from(table).delete().like('name', 'TEST_%_elsewhere'));
+    }
+    await must('clubhouse', db.from('circles').delete().eq('id', club.circle_id));
+  };
+  return { club: club.circle_id, tennis, f1, takeAway };
 }

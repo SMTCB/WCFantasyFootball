@@ -15,7 +15,10 @@ test.beforeAll(async ({ browser }, info) => {
 test.afterEach(async ({}, info) => {
   if (info.status !== info.expectedStatus) await ben?.page.screenshot({ path: info.outputPath('ben.png') });
 });
-test.afterAll(async () => { for (const p of [ana, ben]) await p?.context.close(); });
+test.afterAll(async () => {
+  for (const p of [ana, ben]) await p?.context.close();
+  await made?.takeAway();
+});
 
 // Into the group the way people go: from its Clubhouse.
 async function enter(name) {
