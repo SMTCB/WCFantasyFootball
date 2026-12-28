@@ -190,7 +190,7 @@
         {"text": "Going over the free transfers is allowed and is counted as a paid transfer.", "tests": ["transfer: allows an over-limit buy"]},
         {"text": "Nobody can own more than 15 players or go over the limit for a position.", "tests": ["round: nobody gets a sixteenth"]},
         {"text": "Transfers I confirm together are saved together or not at all, and I am told which player was refused.", "tests": ["transfer-basket: changes nothing when one", "transferBasket: says which player", "draft: after the draft a team stays", "platform: a refused transfer changes nothing"]},
-        {"text": "Confirming a first team takes seconds.", "tests": ["season: Ben signs his first fifteen", "transferBasket: sends every change in one request", "transfers: a first team is saved in one go"]},
+        {"text": "Confirming a first team takes seconds.", "tests": ["season: Ben signs his first fifteen", "transferBasket: sends every change in one request", "transfers: a first team is saved in one go", "autoFill: asks the server everything"]},
         {"text": "If my connection drops while I confirm, the app checks what was saved before it says it failed.", "tests": ["transferBasket: looks at the team"]},
         {"text": "In a draft league a player has one owner, even when two managers sign at the same moment.", "tests": ["transfer-basket: in a draft league a player has one owner"]},
         {"text": "When the server is too busy to answer, nothing changes and I am asked to try again.", "tests": ["transfers: when the database does not answer"]},

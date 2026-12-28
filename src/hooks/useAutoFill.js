@@ -43,19 +43,21 @@ export function useAutoFill(leagueId, squadData, takenMap = {}, addToBasket, cfg
       const pendingBuyIds  = new Set(pendingBuys.map(b => b.player?.id ?? b.player));
       const pendingSellBudget = pendingSells.reduce((s, b) => s + (Number(b.player?.price) || 0), 0);
 
-      // Fetch current user + fresh squad from DB
+      // Ask together what can be asked together: one after the other, a slow
+      // moment of the server is waited for once per question.
       let freshUser      = null;
       let freshPlayerIds = null;
       let freshBudget    = null;
+      const leagueRead = supabase.from('leagues').select('tournament_id').eq('id', leagueId).maybeSingle().then(r => r);
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        freshUser = user;
-        if (user?.id) {
+        const { data: { session } } = await supabase.auth.getSession();
+        freshUser = session?.user ?? null;
+        if (freshUser?.id) {
           const { data: freshSquad } = await supabase
             .from('squads')
             .select('players, budget_remaining')
             .eq('league_id', leagueId)
-            .eq('user_id', user.id)
+            .eq('user_id', freshUser.id)
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -65,6 +67,7 @@ export function useAutoFill(leagueId, squadData, takenMap = {}, addToBasket, cfg
           }
         }
       } catch { /* network hiccup — fall through to squadData */ }
+      const tournamentId = (await leagueRead).data?.tournament_id ?? null;
 
       const rawPlayers  = freshPlayerIds ?? squadData?.players ?? [];
       const squadSize   = cfg.squadSize ?? 15;
@@ -90,16 +93,25 @@ export function useAutoFill(leagueId, squadData, takenMap = {}, addToBasket, cfg
         100
       ) + pendingSellBudget - pendingBuyCost;
 
-      // ── Resolve player objects (need position + club for cap checks) ─────
-      const knownIds = effectivePlayers.filter(id => typeof id === 'string');
-      let playerObjects = [];
-      if (knownIds.length > 0) {
-        const { data: fetched } = await supabase
+      // ── My players (position + club for cap checks) and who is for sale ──
+      const POS_ORDER = ['GK', 'DEF', 'MID', 'FWD'];
+      const forSale = pos => {
+        const query = supabase
           .from('players')
-          .select('id, position, club')
-          .in('id', knownIds);
-        playerObjects = fetched || [];
-      }
+          .select('id, name, position, club, price')
+          .eq('is_active', true)
+          .in('position', pos === 'FWD' ? ['FWD', 'FW'] : [pos])
+          .lte('price', budgetLeft)
+          .order('price', { ascending: true })
+          .limit(500);
+        return tournamentId ? query.eq('tournament_id', tournamentId) : query;
+      };
+      const knownIds = effectivePlayers.filter(id => typeof id === 'string');
+      const [owned, ...pools] = await Promise.all([
+        knownIds.length > 0 ? supabase.from('players').select('id, position, club').in('id', knownIds) : { data: [] },
+        ...POS_ORDER.map(forSale),
+      ]);
+      const playerObjects = owned.data || [];
       // Also include pending-buy objects directly (already have position/club)
       const pendingBuyObjects = pendingBuys.map(b => b.player).filter(Boolean);
       const allEffectiveObjects = [...playerObjects, ...pendingBuyObjects];
@@ -128,15 +140,6 @@ export function useAutoFill(leagueId, squadData, takenMap = {}, addToBasket, cfg
               .map(([id]) => id)
           )
         : new Set();
-
-      // ── Fetch tournament_id ──────────────────────────────────────────────
-      let tournamentId = null;
-      const { data: leagueRow } = await supabase
-        .from('leagues')
-        .select('tournament_id')
-        .eq('id', leagueId)
-        .maybeSingle();
-      tournamentId = leagueRow?.tournament_id ?? null;
 
       // ── Position counts (effective state) ───────────────────────────────
       const have = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
@@ -184,26 +187,12 @@ export function useAutoFill(leagueId, squadData, takenMap = {}, addToBasket, cfg
       // ── Fill each position ───────────────────────────────────────────────
       const picks      = []; // into the basket together: a half-filled one could be confirmed
       let anyPoolFound = false;
-      const POS_ORDER  = ['GK', 'DEF', 'MID', 'FWD'];
 
       for (const pos of POS_ORDER) {
         if (!need[pos]) continue;
         if (budgetLeft < 3.5) break; // no affordable player possible
 
-        const dbPos = pos === 'FWD' ? ['FWD', 'FW'] : [pos];
-
-        let query = supabase
-          .from('players')
-          .select('id, name, position, club, price')
-          .eq('is_active', true)
-          .in('position', dbPos)
-          .lte('price', budgetLeft)
-          .order('price', { ascending: true })
-          .limit(500);
-
-        if (tournamentId) query = query.eq('tournament_id', tournamentId);
-
-        const { data: pool } = await query;
+        const { data: pool } = pools[POS_ORDER.indexOf(pos)];
         if (!pool?.length) continue;
 
         const candidates = pool.filter(p =>
