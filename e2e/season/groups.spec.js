@@ -64,7 +64,8 @@ test('Formula 1: a finished season leads to the next one', () => leadsToTheNextS
 
 test('a tennis group made with the plus button opens by itself', async () => {
   await enter('TEST_Tennis_here');
-  await ben.page.setViewportSize({ width: 390, height: 844 });
+  // An iPhone keeps its own size: Safari's engine does not react to taps below the first height.
+  if (ben.page.viewportSize().width > 390) await ben.page.setViewportSize({ width: 390, height: 844 });
   await ben.page.getByRole('button', { name: '+', exact: true }).click();
   const form = ben.page.getByRole('dialog');
   await form.getByRole('button', { name: 'Tennis', exact: true }).click();
