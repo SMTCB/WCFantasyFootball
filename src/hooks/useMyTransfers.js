@@ -51,8 +51,9 @@ export function useMyTransfers({ leagueId, squad, budgetTotal, reload, confirmTr
         const { data: res, error } = await supabase.rpc('set_captain', { p_squad_id: squad.squadId, p_player_id: captain.id });
         if (error || !res?.ok) showToast(`Your captain was replaced. Pick a new captain${res?.code === 'FIXTURE_STARTED' ? ` (${captain.name}'s match has started)` : ''}.`, 'warning');
       }
-      await reload();
+      // Said before the team is read again: on a slow server that takes seconds.
       showToast(`Transfers confirmed: ${pairs.length} change${pairs.length === 1 ? '' : 's'}.`, 'success');
+      await reload();
     } finally {
       setBusy(false);
     }
