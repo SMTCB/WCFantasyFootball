@@ -27,16 +27,20 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 // ── Global error reporter (O3) ───────────────────────────────────────────────
 // Fire-and-forget: never block the UI on logging. Uses report_client_error RPC
 // (migration 71) so anon calls bypass RLS and write to client_errors table.
+const reported = new Set();
+
 function reportClientError(message, stack, context = {}) {
   try {
-    const q = supabase.rpc('report_client_error', {
+    // Once each, and not without end when a page keeps failing.
+    if (reported.has(String(message)) || reported.size >= 10) return;
+    reported.add(String(message));
+    supabase.rpc('report_client_error', {
       p_message:    String(message ?? 'unknown'),
       p_stack:      stack ?? null,
-      p_url:        window.location.href,
+      p_url:        window.location.origin + window.location.pathname, // what follows can be an invite code or a sign-in key
       p_user_agent: navigator.userAgent,
       p_context:    context,
-    });
-    if (q && typeof q.catch === 'function') q.catch(() => {});
+    }).then(() => {}, () => {}); // without `then` the request is never sent
   } catch { /* reporter must never throw */ }
 }
 

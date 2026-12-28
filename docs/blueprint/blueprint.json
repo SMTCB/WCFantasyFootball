@@ -1014,7 +1014,7 @@
       "importance": "medium",
       "what": "Records errors, checks that timed jobs run, tells the app admin what is broken, counts visits and cleans up test data.",
       "ifBreaks": "Problems stay unseen until someone complains.",
-      "code": ["components/ErrorBoundary", "components/AdminAlerts", "lib/analytics"],
+      "code": ["components/ErrorBoundary", "lib/lazyPage", "components/AdminAlerts", "lib/analytics"],
       "programs": ["check-cron-health"],
       "db": ["get_cron_failure_streaks", "get_admin_alerts", "report_client_error", "clean_up_my_test_run"],
       "tables": ["client_errors", "edge_function_errors", "error_logs", "product_events"],
@@ -1026,7 +1026,9 @@
         {"text": "Timed jobs can reach the programs they start.", "tests": ["timed-functions: every function that checks"]},
         {"text": "You are told when a timed job keeps failing.", "tests": ["alerts: a timed job that keeps failing", "cron-health: finds a job that failed", "admin-alerts: tells the app admin", "admin-alerts: tells about a server function"]},
         {"text": "Alerts about the app are for its admin only.", "tests": ["admin-alerts: tells nobody else", "alerts: a timed job that keeps failing"]},
-        {"text": "One broken screen does not take the whole app down.", "tests": ["home: when one screen breaks"]}
+        {"text": "One broken screen does not take the whole app down.", "tests": ["home: when one screen breaks"]},
+        {"text": "A crash on somebody's phone is reported, without the private part of the address.", "tests": ["home: when one screen breaks"]},
+        {"text": "A page that fails to load is asked for again, and after a new release the app renews itself.", "tests": ["home: a page that fails to load"]}
       ],
       "rules": [
         {"text": "A job counts as failing after 3 bad runs in a row.", "where": ["check-cron-health"]},

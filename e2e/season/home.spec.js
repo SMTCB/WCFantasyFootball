@@ -1,7 +1,7 @@
 // Home on Ben's phone: the next deadline, and only things he can still do.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { betTimeIsUp, deadlineIn, makeBetLeague, putRoundOnTheCalendar, signedIn, stored, tournamentIsOver } from './football.js';
+import { betTimeIsUp, deadlineIn, feedRows, makeBetLeague, putRoundOnTheCalendar, signedIn, stored, tournamentIsOver } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -72,12 +72,44 @@ test('your move lists what I can still do, and nothing else', async () => {
 test('when one screen breaks, the rest of the app still works', async () => {
   const { page } = ben;
   await page.route(/WalletScreen-.*\.js/, r => r.fulfill({ contentType: 'text/javascript', body: 'export default () => { throw new Error("TEST_broken") }; export const t = 0;' }));
-  await page.goto('/wallet');
+  await page.goto('/wallet?code=TEST_secret');
   await expect(page.getByText(/^Wallet crashed/)).toBeVisible();
   await page.getByRole('link', { name: /Home/ }).filter({ visible: true }).first().click();
   await expect(page.getByText(/Picks close in/)).toBeVisible();
+  // We hear of it, without what stands behind the address: that can be an invite code or a password link.
+  await expect.poll(async () => (await feedRows('client_errors', 'TEST_broken', 'message')).map(r => new URL(r.url).pathname + new URL(r.url).search)).toEqual(['/wallet']);
   // The crash made here was noticed, and is the only one that may be.
   const mine = ben.problems.filter(p => p.includes('Wallet Error: TEST_broken'));
+  expect(mine).toHaveLength(1);
+  ben.problems = ben.problems.filter(p => !mine.includes(p));
+});
+
+test('a page that fails to load is asked for again, and after a new release the app renews itself', async () => {
+  const { page } = ben;
+  // After a release the old file is gone, and the site answers with its front page instead.
+  const gone = r => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
+  for (const [failures, path, name, there] of [
+    [1, '/wallet', /WalletScreen-.*\.js/, /^Your balance$/],
+    [2, '/settings', /SettingsScreen-.*\.js/, /^Settings$/],
+  ]) {
+    let left = failures;
+    await page.route(name, r => (left-- > 0 ? gone(r) : r.continue()));
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: there }).first()).toBeVisible();
+    expect(left).toBeLessThan(0);
+    await page.unroute(name);
+  }
+
+  // A page that stays away says so. It does not keep reloading.
+  await page.evaluate(() => sessionStorage.clear());
+  let asked = 0;
+  await page.route(/BetsScreen-.*\.js/, r => { asked++; return gone(r); });
+  await page.goto('/bets');
+  await expect(page.getByText(/^Bets crashed/)).toBeVisible();
+  expect(asked).toBeGreaterThan(1);
+  expect(asked).toBeLessThan(5); // twice, and twice more after the one reload
+  await page.unroute(/BetsScreen-.*\.js/);
+  const mine = ben.problems.filter(p => p.includes('Crash on screen: Bets '));
   expect(mine).toHaveLength(1);
   ben.problems = ben.problems.filter(p => !mine.includes(p));
 });

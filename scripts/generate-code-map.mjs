@@ -46,7 +46,7 @@ function reach(file, seen = new Set()) {
 }
 
 const app = read(join(ROOT, 'src/App.jsx'));
-const screens = Object.fromEntries([...app.matchAll(/const (\w+)\s*=.*?lazy\(\(\) => import\('(\.\/screens\/[^']+)'\)\)/g)]
+const screens = Object.fromEntries([...app.matchAll(/const (\w+)\s*=.*?lazy\w*\(\(\) => import\('(\.\/screens\/[^']+)'\)\)/g)]
   .map((m) => [m[1], resolveImport(join(ROOT, 'src/App.jsx'), m[2])]));
 
 const byScreen = new Map();
