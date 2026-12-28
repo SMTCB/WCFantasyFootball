@@ -1,5 +1,6 @@
 import { BrowserRouter, HashRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useParams, useLocation } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { lazyPage } from './lib/lazyPage';
 import { isNative } from './lib/capacitor';
 import { AuthProvider } from './context/AuthContext';
 import { SportProvider } from './context/SportContext';
@@ -26,37 +27,37 @@ import { ClubhouseProvider } from './context/ClubhouseProvider';
 // Each screen is loaded only when its route is first visited. This shrinks the
 // initial JS bundle and eliminates the shared-module surface that causes
 // Rolldown TDZ crashes in production (CODE-1).
-const DesignKitScreen       = import.meta.env.DEV ? lazy(() => import('./screens/DesignKitScreen')) : null;
-const BetInviteScreen       = lazy(() => import('./screens/BetInviteScreen'));
-const TrophyCabinetScreen   = lazy(() => import('./screens/TrophyCabinetScreen'));
-const AuthScreen            = lazy(() => import('./screens/AuthScreen'));
-const LeagueScreen          = lazy(() => import('./screens/LeagueScreen'));
-const RecapScreen           = lazy(() => import('./screens/RecapScreen'));
-const BracketScreen         = lazy(() => import('./screens/BracketScreen'));
-const DraftScreen           = lazy(() => import('./screens/DraftScreen'));
-const DraftRecoveryScreen   = lazy(() => import('./screens/DraftRecoveryScreen'));
-const WishlistDraftScreen   = lazy(() => import('./screens/WishlistDraftScreen'));
-const SettingsScreen        = lazy(() => import('./screens/SettingsScreen'));
-const WalletScreen          = lazy(() => import('./screens/WalletScreen'));
-const BetsScreen            = lazy(() => import('./screens/BetsScreen'));
-const MyBetsScreen          = lazy(() => import('./screens/MyBetsScreen'));
-const NotFoundScreen        = lazy(() => import('./screens/NotFoundScreen'));
-const ClubhouseScreen       = lazy(() => import('./screens/ClubhouseScreen'));
-const HomeDashboardScreen   = lazy(() => import('./screens/HomeDashboardScreen'));
+const DesignKitScreen       = import.meta.env.DEV ? lazyPage(() => import('./screens/DesignKitScreen')) : null;
+const BetInviteScreen       = lazyPage(() => import('./screens/BetInviteScreen'));
+const TrophyCabinetScreen   = lazyPage(() => import('./screens/TrophyCabinetScreen'));
+const AuthScreen            = lazyPage(() => import('./screens/AuthScreen'));
+const LeagueScreen          = lazyPage(() => import('./screens/LeagueScreen'));
+const RecapScreen           = lazyPage(() => import('./screens/RecapScreen'));
+const BracketScreen         = lazyPage(() => import('./screens/BracketScreen'));
+const DraftScreen           = lazyPage(() => import('./screens/DraftScreen'));
+const DraftRecoveryScreen   = lazyPage(() => import('./screens/DraftRecoveryScreen'));
+const WishlistDraftScreen   = lazyPage(() => import('./screens/WishlistDraftScreen'));
+const SettingsScreen        = lazyPage(() => import('./screens/SettingsScreen'));
+const WalletScreen          = lazyPage(() => import('./screens/WalletScreen'));
+const BetsScreen            = lazyPage(() => import('./screens/BetsScreen'));
+const MyBetsScreen          = lazyPage(() => import('./screens/MyBetsScreen'));
+const NotFoundScreen        = lazyPage(() => import('./screens/NotFoundScreen'));
+const ClubhouseScreen       = lazyPage(() => import('./screens/ClubhouseScreen'));
+const HomeDashboardScreen   = lazyPage(() => import('./screens/HomeDashboardScreen'));
 // F1 module
-const PaddockLobbyScreen    = lazy(() => import('./screens/f1/PaddockLobbyScreen'));
-const F1HomeScreen          = lazy(() => import('./screens/f1/F1HomeScreen'));
-const F1SeasonBetsScreen    = lazy(() => import('./screens/f1/F1SeasonBetsScreen'));
-const F1StandingsScreen     = lazy(() => import('./screens/f1/F1StandingsScreen'));
-const F1ReportScreen        = lazy(() => import('./screens/f1/F1ReportScreen'));
-const F1AdminScreen         = lazy(() => import('./screens/f1/F1AdminScreen'));
+const PaddockLobbyScreen    = lazyPage(() => import('./screens/f1/PaddockLobbyScreen'));
+const F1HomeScreen          = lazyPage(() => import('./screens/f1/F1HomeScreen'));
+const F1SeasonBetsScreen    = lazyPage(() => import('./screens/f1/F1SeasonBetsScreen'));
+const F1StandingsScreen     = lazyPage(() => import('./screens/f1/F1StandingsScreen'));
+const F1ReportScreen        = lazyPage(() => import('./screens/f1/F1ReportScreen'));
+const F1AdminScreen         = lazyPage(() => import('./screens/f1/F1AdminScreen'));
 // Tennis module
-const PlayerBoxScreen       = lazy(() => import('./screens/tennis/PlayerBoxScreen'));
-const TennisHomeScreen      = lazy(() => import('./screens/tennis/TennisHomeScreen'));
-const TennisTournamentScreen = lazy(() => import('./screens/tennis/TennisTournamentScreen'));
-const TennisLeaderboardScreen = lazy(() => import('./screens/tennis/TennisLeaderboardScreen'));
-const TennisAtpFinalsScreen = lazy(() => import('./screens/tennis/TennisAtpFinalsScreen'));
-const TennisAdminScreen     = lazy(() => import('./screens/tennis/TennisAdminScreen'));
+const PlayerBoxScreen       = lazyPage(() => import('./screens/tennis/PlayerBoxScreen'));
+const TennisHomeScreen      = lazyPage(() => import('./screens/tennis/TennisHomeScreen'));
+const TennisTournamentScreen = lazyPage(() => import('./screens/tennis/TennisTournamentScreen'));
+const TennisLeaderboardScreen = lazyPage(() => import('./screens/tennis/TennisLeaderboardScreen'));
+const TennisAtpFinalsScreen = lazyPage(() => import('./screens/tennis/TennisAtpFinalsScreen'));
+const TennisAdminScreen     = lazyPage(() => import('./screens/tennis/TennisAdminScreen'));
 
 // Redirect to set-password form when Supabase fires a PASSWORD_RECOVERY event.
 // This fires regardless of which URL the recovery link lands on.

@@ -5,12 +5,13 @@
 //
 // Not built on BottomSheet: that sits at --z-toast, above ConfirmModal (--z-confirm), and
 // the market's own sell warnings must show on top of it. This panel sits at --z-modal.
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import { lazyPage } from '../../lib/lazyPage';
 import { createPortal } from 'react-dom';
 
 // Lazy so MarketScreen (which also imports HubShared) never joins the LeagueScreen chunk
 // at a second depth — Rolldown TDZ rule in CLAUDE.md.
-const MarketScreen = lazy(() => import('../../screens/MarketScreen'));
+const MarketScreen = lazyPage(() => import('../../screens/MarketScreen'));
 
 // `footer` is the pending-transfers basket, handed in by SquadScreen so this file never
 // imports a module SquadScreen also imports at another depth.

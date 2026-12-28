@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
+import { lazyPage } from '../../lib/lazyPage';
 import { useClubhouseContext } from '../../context/ClubhouseContext';
 import { useAuth } from '../../hooks/useAuth';
 import { useClubhouseChat } from '../../hooks/useClubhouseChat';
@@ -19,7 +20,7 @@ import OpenBets from './room/OpenBets';
 import RoomComposer from './room/RoomComposer';
 
 // The create-a-bet sheet lives in the shared bet kit; load it only when someone taps the dice.
-const NewBetModal = lazy(() => import('../bets/NewBetModal').then(m => ({ default: m.NewBetModal })));
+const NewBetModal = lazyPage(() => import('../bets/NewBetModal').then(m => ({ default: m.NewBetModal })));
 
 const BODY = { fontFamily: 'Archivo, sans-serif' };
 

@@ -1,4 +1,5 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { lazyPage } from '../lib/lazyPage';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -37,7 +38,7 @@ import StatsView              from '../components/league/StatsView';
 import CommissionerPanel      from '../components/league/CommissionerPanel';
 // Lazy so HubShared (also imported by SquadScreen) is only reached at one depth
 // in this chunk: the Rolldown TDZ rule in CLAUDE.md.
-const SquadScreen = lazy(() => import('./SquadScreen'));
+const SquadScreen = lazyPage(() => import('./SquadScreen'));
 
 // /league shows my leagues, /league/:leagueId one of them.
 export default function LeagueScreen() {

@@ -27,6 +27,8 @@ FROM client_errors WHERE created_at > now() - interval '24 hours'
 ORDER BY created_at DESC LIMIT 100;
 ```
 
+The app's own errors are kept since 28 December 2026; before that the report was never sent, so an empty list from earlier says nothing.
+
 Three things that look worse than they are:
 
 - "Rescore of settled round blocked" is the lock doing its work.
@@ -36,6 +38,7 @@ Three things that look worse than they are:
 ## In new code
 
 - In a server program, call `logError(name, 'warning' | 'error' | 'critical', message, context)` where a person would otherwise lose something without knowing. Never put a key, an e-mail address or a password in the context.
-- In the app, show the person what failed. Errors nobody catches are reported by themselves.
+- In the app, show the person what failed. Errors nobody catches are reported by themselves. The address is sent without what follows the `?`.
+- Load a part of the app with a file of its own through `lazyPage` (`src/lib/lazyPage.js`), not React's `lazy`: it survives a dropped connection and a new release.
 
-Last Updated: 2026-12-27
+Last Updated: 2026-12-28
