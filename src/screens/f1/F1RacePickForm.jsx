@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import {
-  DRIVERS, TEAMS, SPECIAL_OPTIONS, DRIVER_TEAM, TEAM_COLOR,
+  driversOf, TEAMS, SPECIAL_OPTIONS, DRIVER_TEAM, TEAM_COLOR,
   driverCode, lastName, picksLockAt,
 } from '../../lib/f1/f1-data';
 
@@ -224,13 +224,14 @@ export default function F1RacePickForm({ race, paddock, myPoints, onSaved, onOpe
   const podiumOwner = {};
   PODIUM.forEach(k => { if (picks[k]) podiumOwner[picks[k]] = k.toUpperCase(); });
 
+  const drivers = driversOf(race.season);
   let options = [];
   if (step.kind === 'driver') {
-    options = DRIVERS.map(d => ({ value: d, label: d, team: DRIVER_TEAM[d] }));
+    options = drivers.map(d => ({ value: d, label: d, team: DRIVER_TEAM[d] }));
   } else if (step.kind === 'team') {
     options = TEAMS.map(t => ({
       value: t, label: t, team: t,
-      sub: DRIVERS.filter(d => DRIVER_TEAM[d] === t).map(lastName).join(' · '),
+      sub: drivers.filter(d => DRIVER_TEAM[d] === t).map(lastName).join(' · '),
     }));
   } else if (step.kind === 'options') {
     options = specialOpts.map(o => ({ value: o, label: o }));

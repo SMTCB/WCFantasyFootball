@@ -5,12 +5,12 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { usePaddock } from '../../hooks/f1/usePaddock';
 import { useSeason } from '../../hooks/useSeason';
-import { DRIVERS, TEAMS } from '../../lib/f1/f1-data';
+import { driversOf, TEAMS } from '../../lib/f1/f1-data';
 import { SEASON_BETS, seasonBetPoints, tiedAnswers } from '../../lib/f1/season-bets';
 import { F1Header } from '../../components/f1/F1Kit';
 
-function FieldInput({ field, value, onChange, races }) {
-  const opts = field.type === 'driver' ? DRIVERS.map(d => [d, d])
+function FieldInput({ field, value, onChange, races, season }) {
+  const opts = field.type === 'driver' ? driversOf(season).map(d => [d, d])
     : field.type === 'team' ? TEAMS.map(t => [t, t])
       : races.map(r => [r.gp_name, `R${r.round_number} · ${r.gp_name}`]);
   const placeholder = field.type === 'driver' ? 'Choose a driver' : field.type === 'team' ? 'Choose a team' : 'Choose a race';
@@ -153,7 +153,7 @@ export default function F1SeasonBetsScreen() {
                     {mine ? (field.type === 'race' ? raceName(mine) : mine) : 'No answer'}
                   </span>
                 ) : (
-                  <FieldInput field={field} value={mine} onChange={val => setField(field.key, val)} races={races} />
+                  <FieldInput field={field} value={mine} onChange={val => setField(field.key, val)} races={races} season={season} />
                 )}
                 {result && !isRight && (
                   <span style={{ fontSize: 'var(--fs-micro)', color: 'var(--text-2)' }}>

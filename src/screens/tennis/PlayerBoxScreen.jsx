@@ -1,6 +1,6 @@
 import { LoadingRows } from '../../components/Skeleton';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { usePlayerBox } from '../../hooks/tennis/usePlayerBox';
 import { useSeason } from '../../hooks/useSeason';
 import { useTennisCalendar } from '../../hooks/tennis/useTennisCalendar';
@@ -16,29 +16,30 @@ import { initials, picksOpen, tournamentCode, useNow } from '../../lib/tennis/te
 export default function PlayerBoxScreen() {
   const navigate = useNavigate();
   const now = useNow();
-  const { myBoxes, loading, createPlayerBox, joinByCode, setActivePlayerBoxId, refresh: refreshBoxes } = usePlayerBox();
+  const { here, activeCircleId, loading, createPlayerBox, joinByCode, setActivePlayerBoxId, refresh: refreshBoxes } = usePlayerBox();
   const season = useSeason('tennis');
   const { activeOrNext } = useTennisCalendar(season);
 
-  const [tab, setTab] = useState('my');
-  const [name, setName] = useState('');
+  const newSeason = useLocation().state?.newSeason; // the name for the league of the next season
+  const [tab, setTab] = useState(newSeason ? 'create' : 'my');
+  const [name, setName] = useState(newSeason ?? '');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(null);
   const [myCircles, setMyCircles] = useState([]);
-  const [selectedCircleId, setSelectedCircleId] = useState(null);
+  const [chosenCircleId, setSelectedCircleId] = useState(null);
+  const selectedCircleId = chosenCircleId ?? (myCircles.find(c => c.id === activeCircleId) ?? myCircles[0])?.id ?? null;
   const [showArchived, setShowArchived] = useShowArchived('ffl_show_archived_player_boxes');
   const [settingsBox, setSettingsBox] = useState(null);
 
-  const archivedCount = myBoxes.filter(b => b.archived).length;
-  const visibleBoxes = showArchived ? myBoxes : myBoxes.filter(b => !b.archived);
+  const archivedCount = here.filter(b => b.archived).length;
+  const visibleBoxes = showArchived ? here : here.filter(b => !b.archived);
 
   useEffect(() => {
     supabase.rpc('get_my_circles').then(({ data }) => {
       if (data?.length) {
         setMyCircles(data);
-        setSelectedCircleId(data[0].id);
       }
     });
   }, []);
@@ -101,7 +102,7 @@ export default function PlayerBoxScreen() {
         </div>
 
         {tab === 'my' && (
-          loading ? <LoadingRows rows={3} /> : myBoxes.length === 0 ? (
+          loading ? <LoadingRows rows={3} /> : here.length === 0 ? (
             <div className="ten-card" style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
               <h2 className="ten-h" style={{ fontSize: 'var(--fs-heading)' }}>No leagues yet</h2>
               <p className="ten-sub" style={{ margin: 0 }}>Create a league for your friends, or join one with an invite code.</p>

@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// 2026 F1 season constants — ported from FantasyF1/src/lib/f1-data.ts
-
-export const DRIVERS = [
+const DRIVERS_2026 = [
   'Max Verstappen',
   'Isack Hadjar',
   'Charles Leclerc',
@@ -26,6 +24,10 @@ export const DRIVERS = [
   'Valtteri Bottas',
   'Sergio Pérez',
 ];
+const DRIVERS_2027 = DRIVERS_2026.map(d => (d === 'Esteban Ocon' ? 'Rafael Câmara' : d));
+
+/** Who can be picked in a season. The names of a season that is over stay, for its answers and corrections. */
+export const driversOf = season => (season <= 2026 ? DRIVERS_2026 : DRIVERS_2027);
 
 export const TEAMS = [
   'Red Bull',
@@ -92,13 +94,15 @@ export const GP_FLAGS = {
   'Las Vegas GP':           '🇺🇸',
   'Qatar GP':               '🇶🇦',
   'Abu Dhabi GP':           '🇦🇪',
+  'Portuguese GP':          '🇵🇹',
+  'Turkish GP':             '🇹🇷',
 };
 
 export function getFlag(gpName) {
   return GP_FLAGS[gpName] ?? '🏁';
 }
 
-// 2026 grid: each driver's team, for the team colour bar on pick rows.
+// Each driver's team, for the team colour bar on pick rows.
 export const DRIVER_TEAM = {
   'Max Verstappen': 'Red Bull',       'Isack Hadjar': 'Red Bull',
   'Charles Leclerc': 'Ferrari',       'Lewis Hamilton': 'Ferrari',
@@ -108,6 +112,7 @@ export const DRIVER_TEAM = {
   'Pierre Gasly': 'Alpine',           'Franco Colapinto': 'Alpine',
   'Alex Albon': 'Williams',           'Carlos Sainz Jr.': 'Williams',
   'Esteban Ocon': 'Haas',             'Oliver Bearman': 'Haas',
+  'Rafael Câmara': 'Haas',
   'Nico Hülkenberg': 'Audi',          'Gabriel Bortoleto': 'Audi',
   'Liam Lawson': 'Racing Bulls',      'Arvid Lindblad': 'Racing Bulls',
   'Valtteri Bottas': 'Cadillac',      'Sergio Pérez': 'Cadillac',
@@ -128,6 +133,7 @@ export const GP_CODE = {
   'Hungarian GP': 'HUN', 'Dutch GP': 'NED', 'Italian GP': 'ITA', 'Spanish GP (Madrid)': 'MAD',
   'Azerbaijan GP': 'AZE', 'Singapore GP': 'SIN', 'United States GP': 'USA', 'Mexico City GP': 'MEX',
   'Sao Paulo GP': 'SAO', 'Las Vegas GP': 'LVG', 'Qatar GP': 'QAT', 'Abu Dhabi GP': 'ABU',
+  'Portuguese GP': 'POR', 'Turkish GP': 'TUR',
 };
 
 export function gpCode(gpName) {

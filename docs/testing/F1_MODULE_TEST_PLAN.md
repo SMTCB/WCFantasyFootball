@@ -303,7 +303,7 @@ Not automated: scenarios 1.3 to 1.5, 2.2 to 2.6, 3.7 to 3.9, all of module 4, 5.
 | F1-SYNC-1 | Results auto-fill never worked (OpenF1 404) | Fixed and deployed 2026-11-22; rounds 14 to 22 filled by catch-up. Scored 2026-11-22; still to do: round 14 DNF, team and special answers (F1-SCORE-1), rate-limit handling (F1-SYNC-2) |
 | F1-YEAR-1 | Season bets are never scored by the app; production rows use 100/200 points per item against a promised 10 | Owner decides the points value, then code and a deploy (approval) |
 | DB-260 | `paddock_members` policy recursion | Fixed: migration 260 applied 2026-11-29 |
-| F1-SEASON-1 | Season 2026 hard-coded in the leaderboard RPC and the screens | Fixed 2026-12-26, migration 346. The 2027 calendar itself: F1-2027-1 |
+| F1-SEASON-1 | Season 2026 hard-coded in the leaderboard RPC and the screens | Fixed 2026-12-26, migration 346. The 2027 calendar itself: F1-TIMES-1 |
 
 ---
 
@@ -322,6 +322,6 @@ Not automated: scenarios 1.3 to 1.5, 2.2 to 2.6, 3.7 to 3.9, all of module 4, 5.
 - [TESTING_STRATEGY.md](TESTING_STRATEGY.md) — test tiers and CI jobs
 - [TENNIS_MODULE_TEST_PLAN.md](TENNIS_MODULE_TEST_PLAN.md) — the matching plan for tennis
 - [../architecture/COMPETITION_MODEL.md](../architecture/COMPETITION_MODEL.md) — how Paddocks fit the competition model
-- [../../BACKLOG.md](../../BACKLOG.md) — F1-SYNC-1, F1-YEAR-1, F1-2027-1
+- [../../BACKLOG.md](../../BACKLOG.md) — F1-SYNC-1, F1-YEAR-1, F1-TIMES-1
 
 Last Updated: 2026-12-26

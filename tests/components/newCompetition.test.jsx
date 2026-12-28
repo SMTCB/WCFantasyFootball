@@ -25,8 +25,9 @@ vi.mock('../../src/lib/supabase', () => ({
     },
   },
 }));
+const { SportProvider } = await import('../../src/context/SportContext');
 const { default: NewCompetitionFlow } = await import('../../src/components/NewCompetitionFlow');
-const open = () => render(<MemoryRouter><NewCompetitionFlow circleId="c1" clubhouseName="Club" onCreated={() => {}} onClose={() => {}} /></MemoryRouter>);
+const open = () => render(<MemoryRouter><SportProvider><NewCompetitionFlow circleId="c1" clubhouseName="Club" onCreated={() => {}} onClose={() => {}} /></SportProvider></MemoryRouter>);
 const create = () => screen.getByRole('button', { name: /create competition/i });
 
 describe('making a football league', () => {
