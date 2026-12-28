@@ -90,27 +90,34 @@ test('a page that fails to load is asked for again, and after a new release the 
   const { page } = ben;
   // After a release the old file is gone, and the site answers with its front page instead.
   const gone = r => r.fulfill({ contentType: 'text/html', headers: NOT_KEPT, body: '<!doctype html>' });
-  for (const [failures, path, name, there] of [
-    [1, '/my-bets', /MyBetsScreen-.*\.js/, /^My bets$/],
-    [2, '/settings', /SettingsScreen-.*\.js/, /^Settings$/],
-  ]) {
-    let left = failures;
-    await page.route(name, r => (left-- > 0 ? gone(r) : r.continue()));
-    await page.goto(path);
-    await expect(page.getByRole('heading', { name: there }).first()).toBeVisible();
-    expect(left).toBeLessThan(0);
-    await page.unroute(name);
-  }
+  const opens = async (path, file, title, isGone) => {
+    await page.route(file, r => (isGone() ? gone(r) : r.continue()));
+    await page.goto(path, { waitUntil: 'commit' }); // the app may load itself again before it is complete
+    await expect(page.getByRole('heading', { name: title }).first()).toBeVisible();
+    await page.unroute(file);
+  };
+  let asked = 0;
+  await opens('/my-bets', /MyBetsScreen-.*\.js/, /^My bets$/, () => ++asked === 1);
+  expect(asked).toBeGreaterThan(1);
+
+  // The new release is only there once the app has loaded itself again.
+  await page.evaluate(() => sessionStorage.clear());
+  let loads = 0;
+  const count = r => { if (r.isNavigationRequest()) loads++; };
+  page.on('request', count);
+  await opens('/settings', /SettingsScreen-.*\.js/, /^Settings$/, () => loads < 2);
+  expect(loads).toBe(2);
+  page.off('request', count);
 
   // A page that stays away says so. It does not keep reloading.
   await page.evaluate(() => sessionStorage.clear());
-  let asked = 0;
-  await page.route(/BetsScreen-.*\.js/, r => { asked++; return gone(r); });
-  await page.goto('/bets');
+  asked = 0;
+  await page.route(/\/BetsScreen-.*\.js/, r => { asked++; return gone(r); });
+  await page.goto('/bets', { waitUntil: 'commit' });
   await expect(page.getByText(/^Bets crashed/)).toBeVisible();
   expect(asked).toBeGreaterThan(1);
   expect(asked).toBeLessThan(5); // twice, and twice more after the one reload
-  await page.unroute(/BetsScreen-.*\.js/);
+  await page.unroute(/\/BetsScreen-.*\.js/);
   const mine = ben.problems.filter(p => p.includes('Crash on screen: Bets '));
   expect(mine).toHaveLength(1);
   ben.problems = ben.problems.filter(p => !mine.includes(p));
