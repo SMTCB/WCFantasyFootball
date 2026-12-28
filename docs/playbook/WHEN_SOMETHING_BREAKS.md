@@ -18,7 +18,7 @@ Read the log and find the cause. "It sometimes fails" is not a cause.
 
 ## The Monday run opened an issue
 
-The issue names the parts, its page the features. Same steps. The next good run closes the issue by itself.
+The issue names the parts, its page the features. Same steps. Red only on the iPhone: look at it in Safari's engine itself before deciding that the test is wrong. Where WebKit cannot be installed, the image `mcr.microsoft.com/playwright:v<our version>-noble` has it. A fix can be tried by starting the weekly run on its own branch. The next good run closes the issue by itself.
 
 Claude looks at the result every Monday morning by a scheduled task, also when all is well, and updates the packages on the first Monday of the month. Steps on the live server still wait for the owner's yes.
 
@@ -30,4 +30,4 @@ Claude looks at the result every Monday morning by a scheduled task, also when a
 4. **Repair data** only as in [SERVER.md](SERVER.md): show the rows, wait for the yes, save them, change them.
 5. **Afterwards:** a test that would have caught it, the missing promise in the blueprint, one line in the history, and a short message to the owner about what happened and who noticed.
 
-Last Updated: 2026-12-27
+Last Updated: 2026-12-28

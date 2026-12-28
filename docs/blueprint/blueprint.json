@@ -1051,6 +1051,7 @@
       "jobs": [],
       "tests": ["platform", "readiness", "deadButtons", "ConfirmDialog", "autofill-draft-classic: 4."],
       "promises": [
+        {"text": "The app opens without waiting for the letters from Google.", "tests": ["auth-screen: 1.1b the page is there"]},
         {"text": "Every button does something.", "tests": ["deadButtons: every button"]},
         {"text": "A change to the app cannot be merged without its test, documents and migration list.", "tests": ["readiness: refuses an app change", "readiness: refuses a migration", "readiness: refuses a document", "readiness: refuses a link"]},
         {"text": "Every screen opens without an error.", "tests": ["platform: ${route} opens", "f1-screens: 1.x", "tennis-screens: 1.x"]},

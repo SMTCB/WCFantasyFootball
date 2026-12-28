@@ -19,6 +19,9 @@ export default defineConfig(() => ({
   build: {
     sourcemap: true,
     target: 'es2020',
+    // Not the page's own file: it is fetched at that moment anyway, and Safari remembers a
+    // preload that failed, so the page stayed broken even after a reload.
+    modulePreload: { resolveDependencies: (page, files) => files.filter(file => file !== page) },
     rollupOptions: {
       output: {
         manualChunks(id) {

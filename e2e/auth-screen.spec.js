@@ -35,9 +35,8 @@ test.describe('Auth screen', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await skipOnboarding(page);
-    await page.goto('/auth');
-    await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
-    await page.waitForTimeout(800);
+    await page.goto('/auth', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#auth-signin-email')).toBeVisible();
 
     const text = await page.locator('body').innerText().catch(() => '');
     expect(text.trim().length, '/auth has no content').toBeGreaterThan(10);
@@ -51,11 +50,24 @@ test.describe('Auth screen', () => {
     console.log('✅ Auth: Sign In form rendered');
   });
 
+  test('1.1b the page is there before Google has sent the letters', async ({ page }) => {
+    let answer;
+    const slow = new Promise(done => { answer = done; });
+    await page.route(/fonts\.googleapis\.com/, async route => {
+      await slow;
+      await route.fulfill({ contentType: 'text/css', body: ':root { --letters-are-there: 1 }' });
+    });
+    await skipOnboarding(page);
+    await page.goto('/auth', { waitUntil: 'commit' });
+    await expect(page.locator('#auth-signin-email')).toBeVisible();
+    answer();
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--letters-are-there').trim())).toBe('1');
+  });
+
   test('1.2 Create Account tab renders sign-up fields', async ({ page }) => {
     await skipOnboarding(page);
-    await page.goto('/auth');
-    await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
-    await page.waitForTimeout(800);
+    await page.goto('/auth', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#auth-signin-email')).toBeVisible();
 
     // The tab strip is an ARIA tablist (role="tab"), not plain buttons.
     const signupTab = page.getByRole('tab', { name: 'Create Account' });
@@ -71,9 +83,7 @@ test.describe('Auth screen', () => {
 
   test('1.3 mismatched sign-up passwords show client-side validation, no backend call', async ({ page }) => {
     await skipOnboarding(page);
-    await page.goto('/auth?tab=signup');
-    await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
-    await page.waitForTimeout(800);
+    await page.goto('/auth?tab=signup', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('#auth-signup-username')).toBeVisible({ timeout: 10000 });
     await page.locator('#auth-signup-username').fill('e2e_smoke_user');
