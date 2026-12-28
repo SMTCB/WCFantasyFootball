@@ -14,6 +14,8 @@ F1 data comes from `api.openf1.org` — a **free, unauthenticated public API**, 
 
 ## Step 1 — Seed the season's races
 
+> **Copy migration `351_f1_season_2027.sql`**: it adds the season (`f1_seasons`), the row for the season answers (`f1_year_results`) and the races in one go. Then put the drivers of the new season in `driversOf` and `DRIVER_TEAM` (`src/lib/f1/f1-data.js`), the new names in `PICK_NAMES` of `sync-f1-race-results`, and a flag and code for every new Grand Prix. The names of a season that is over stay. The unit test `f1-openf1-logic` checks all of this. Take the calendar from two sources, and check the start times again just before the season: picks close by them.
+
 There is no admin UI for this — it's a direct `INSERT`, same as tennis's pre-seeded calendar (migration 197). Model it on the existing 2026 season (migration 191/192): one row per round, `season`, `round_number` (1–24), `gp_name`, `circuit`, `race_date`, `race_at` (the race's scheduled start, in UTC — this is the timestamp `sync-f1-race-results` waits 2 hours past before checking OpenF1), and optionally `special_category_question`/`special_category_type`/`special_category_options` if that round has a bonus prediction.
 
 ```sql
@@ -96,4 +98,4 @@ Scoring is deliberately **not** part of the automated pipeline — `is_scored` s
 
 ---
 
-Last Updated: **2026-09-01** — initial version, written alongside `sync-f1-race-results` (this PR), which replaced `F1AdminScreen`'s manual "⚡ FETCH FROM OPENF1" button with a 30-minute cron.
+Last Updated: **2026-12-28** (season of 2027). Before that: 2026-09-01 — initial version, written alongside `sync-f1-race-results` (this PR), which replaced `F1AdminScreen`'s manual "⚡ FETCH FROM OPENF1" button with a 30-minute cron.

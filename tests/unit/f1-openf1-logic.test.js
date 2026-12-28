@@ -10,11 +10,12 @@ import assert from 'node:assert/strict';
 import {
   PICK_NAMES, pickRaceSession, toPickName, finalTop3,
 } from '../../supabase/functions/sync-f1-race-results/openf1-logic.js';
-import { DRIVERS } from '../../src/lib/f1/f1-data.js';
+import { readFileSync } from 'node:fs';
+import { driversOf, DRIVER_TEAM, getFlag, GP_CODE } from '../../src/lib/f1/f1-data.js';
 
 describe('PICK_NAMES', () => {
-  it('is the same list players pick from (src/lib/f1/f1-data.js)', () => {
-    assert.deepEqual(PICK_NAMES, DRIVERS);
+  it('has everybody a player can pick, in every season (src/lib/f1/f1-data.js)', () => {
+    assert.deepEqual([...PICK_NAMES].sort(), [...new Set([...driversOf(2026), ...driversOf(2027)])].sort());
   });
 });
 
@@ -88,5 +89,27 @@ describe('finalTop3', () => {
   it('returns fewer than 3 when OpenF1 has fewer drivers', () => {
     assert.deepEqual(finalTop3([{ driver_number: 1, position: 1, date: 'x' }]), [1]);
     assert.deepEqual(finalTop3(null), []);
+  });
+});
+
+describe('the season of 2027', () => {
+  it('has two drivers in each of the eleven teams', () => {
+    const teams = driversOf(2027).map(d => DRIVER_TEAM[d]);
+    assert.equal(new Set(teams).size, 11);
+    for (const team of new Set(teams)) assert.equal(teams.filter(t => t === team).length, 2, team);
+  });
+
+  it('has 24 races, each on its weekend and with a flag and a code', () => {
+    const sql = readFileSync(new URL('../../supabase/migrations/351_f1_season_2027.sql', import.meta.url), 'utf8');
+    const races = [...sql.matchAll(/^ {2}\( ?(\d+), '([^']+)', '[^']+', '([\d-]+)', (true|false), '([^']+)'/gm)];
+    assert.deepEqual(races.map(r => Number(r[1])), Array.from({ length: 24 }, (_, i) => i + 1));
+    let before = 0;
+    for (const [, , gp, day, saturday, starts] of races) {
+      assert.notEqual(getFlag(gp), '🏁', gp);
+      assert.ok(GP_CODE[gp], gp);
+      assert.equal(new Date(day).getUTCDay(), saturday === 'true' ? 6 : 0, `${gp} is raced on ${day}`);
+      assert.ok(Date.parse(starts) > before, `${gp} is after the race before it`);
+      before = Date.parse(starts);
+    }
   });
 });

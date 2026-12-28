@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { useIsAppAdmin } from '../../hooks/useIsAppAdmin';
-import { DRIVERS, TEAMS, SPECIAL_OPTIONS } from '../../lib/f1/f1-data';
+import { driversOf, TEAMS, SPECIAL_OPTIONS } from '../../lib/f1/f1-data';
 import { usePaddock } from '../../hooks/f1/usePaddock';
 import { useSeason } from '../../hooks/useSeason';
 import { SEASON_BETS, tiedAnswers } from '../../lib/f1/season-bets';
@@ -38,6 +38,7 @@ export default function F1AdminScreen() {
   const isAdmin = useIsAppAdmin();
   const { myPaddocks, loading: loadingPaddocks } = usePaddock();
   const season = useSeason('f1', myPaddocks.find(p => p.paddock_id === paddockId)?.season, loadingPaddocks);
+  const DRIVERS = driversOf(season);
   const [races, setRaces] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [race, setRace] = useState(null);

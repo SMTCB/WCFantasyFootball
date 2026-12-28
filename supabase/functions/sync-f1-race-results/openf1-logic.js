@@ -4,7 +4,7 @@
 
 // The names a player can pick. Scoring compares strings exactly, so a result
 // must use this spelling. Copy of DRIVERS in src/lib/f1/f1-data.js (the
-// function bundle cannot import from src/); the unit test fails if they drift.
+// function bundle cannot import from src/) for every season, 2026 on; the unit test fails if they drift.
 export const PICK_NAMES = [
   'Max Verstappen',
   'Isack Hadjar',
@@ -28,6 +28,7 @@ export const PICK_NAMES = [
   'Arvid Lindblad',
   'Valtteri Bottas',
   'Sergio Pérez',
+  'Rafael Câmara',
 ];
 
 // A race session more than this far from our race_at is a different weekend.

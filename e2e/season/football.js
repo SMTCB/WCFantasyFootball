@@ -153,12 +153,13 @@ export const betCloses = bet => must('bet', db.from('bet_instances').update({ de
 export const answersFor = async (name, bet) =>
   (await must(`${name} reads the answers`, (await signedIn(name)).client.from('bet_submissions').select('answer').eq('bet_instance_id', bet))).map(r => r.answer);
 
-// A Formula 1 league and a race that starts in an hour.
+// A Formula 1 league and a race that starts in an hour. Without a season it gets the one being played.
 const RACE = { season: 2026, round_number: 9 };
-export async function makePaddock(name, owner, other) {
+export async function makePaddock(name, owner, other, season = RACE.season) {
   await must('race', db.from('f1_races').upsert({ ...RACE, gp_name: 'TEST Grand Prix', circuit: 'TEST', race_date: inHours(1).slice(0, 10), race_at: inHours(1), status: 'scheduled' }, { onConflict: 'season,round_number' }));
   const [admin, member] = await Promise.all([owner, other].map(signedIn));
   const id = await must('paddock', admin.client.rpc('create_paddock', { p_name: name, p_circle_id: await testClubhouse() }));
+  if (season) await must('season', db.from('paddocks').update({ season }).eq('id', id));
   const { invite_code } = await must('paddock', db.from('paddocks').select('invite_code').eq('id', id).single());
   await must('join', member.client.rpc('join_paddock_by_code', { p_code: invite_code }));
   return id;
@@ -206,15 +207,11 @@ export async function nextFormula1Season() {
   await must('season', db.from('f1_seasons').update({ ends_at: inHours(-24) }).eq('season', RACE.season));
   await must('next season', db.from('f1_seasons').upsert({ season: NEXT.season, starts_at: inHours(-24), ends_at: inHours(24 * 300) }, { onConflict: 'season' }));
   await must('next race', db.from('f1_races').upsert({ ...NEXT, gp_name: 'TEST Next Year Grand Prix', circuit: 'TEST', race_date: inHours(1).slice(0, 10), race_at: inHours(1), status: 'scheduled' }, { onConflict: 'season,round_number' }));
-  const now = await makePaddock('TEST_Paddock_now', 'TEST_Ana', 'TEST_Ben');
+  const now = await makePaddock('TEST_Paddock_now', 'TEST_Ana', 'TEST_Ben', null);
   const { id: user_id } = await signedIn('TEST_Ben');
   const points = [[RACE, 25], [NEXT, 7]].map(([race, total_points]) => ({ user_id, ...race, score_type: 'race', total_points }));
   await must('points', db.from('f1_scores').insert(points));
-  // The files after this one play the old season.
-  const takeAway = async () => {
-    await must('points', db.from('f1_scores').delete().match({ user_id, round_number: RACE.round_number, score_type: 'race' }));
-    await must('next season', db.from('f1_seasons').delete().eq('season', NEXT.season));
-  };
+  const takeAway = () => must('points', db.from('f1_scores').delete().match({ user_id, round_number: RACE.round_number, score_type: 'race' }));
   return { last, now, takeAway };
 }
 
