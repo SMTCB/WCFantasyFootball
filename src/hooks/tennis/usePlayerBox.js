@@ -1,10 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useSport } from '../../context/SportContext';
+import { useClubhouseContext } from '../../context/ClubhouseContext';
+import { groupsHere } from '../../lib/groupsHere';
 
 export function usePlayerBox() {
   const { activePlayerBoxId, setActivePlayerBoxId } = useSport();
+  const { activeCircleId } = useClubhouseContext();
   const [myBoxes, setMyBoxes] = useState([]);
+  const [links, setLinks] = useState([]);
+  // The group chosen by now: a link can choose one while the list is still on its way.
+  const chosen = useRef(activePlayerBoxId);
+  useEffect(() => { chosen.current = activePlayerBoxId; }, [activePlayerBoxId]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -12,14 +19,18 @@ export function usePlayerBox() {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: err } = await supabase.rpc('get_my_player_boxes');
+      const [{ data, error: err }, linked] = await Promise.all([
+        supabase.rpc('get_my_player_boxes'),
+        supabase.from('circle_player_boxes').select('circle_id, player_box_id'),
+      ]);
       if (err) throw err;
+      setLinks(linked.data ?? []);
       const boxes = data ?? [];
       setMyBoxes(boxes);
       // When the active box is gone, take one of the newest season that is not archived
       // (B-13-TENNIS).
       if (boxes.length > 0) {
-        const stillExists = boxes.some(b => b.player_box_id === activePlayerBoxId);
+        const stillExists = boxes.some(b => b.player_box_id === chosen.current);
         if (!stillExists) setActivePlayerBoxId([...boxes].sort((a, b) => a.archived - b.archived || b.season_year - a.season_year)[0].player_box_id);
       }
     } catch (e) {
@@ -58,6 +69,8 @@ export function usePlayerBox() {
 
   return {
     myBoxes,
+    here: groupsHere(myBoxes, 'player_box_id', links, activeCircleId, activePlayerBoxId),
+    activeCircleId,
     activeBox,
     activePlayerBoxId,
     setActivePlayerBoxId,

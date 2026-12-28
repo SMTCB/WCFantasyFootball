@@ -1,6 +1,6 @@
 import { LoadingRows } from '../../components/Skeleton';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { usePaddock } from '../../hooks/f1/usePaddock';
 import { useSeason } from '../../hooks/useSeason';
 import { useAuth } from '../../hooks/useAuth';
@@ -14,17 +14,19 @@ import { CircuitMark, GearIcon } from '../../components/f1/F1Kit';
 export default function PaddockLobbyScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { myPaddocks, loading, createPaddock, joinPaddockByCode, setActivePaddockId, refresh: refreshPaddocks } = usePaddock();
+  const { here: myPaddocks, activeCircleId, loading, createPaddock, joinPaddockByCode, setActivePaddockId, refresh: refreshPaddocks } = usePaddock();
   const now = useNow(30000);
 
-  const [name, setName] = useState('');
+  const newSeason = useLocation().state?.newSeason; // the name for the league of the next season
+  const [name, setName] = useState(newSeason ?? '');
   const [code, setCode] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(!!newSeason);
   const [busy, setBusy] = useState(null); // 'create' | 'join' | null
   const [err, setErr] = useState({ create: '', join: '' });
   const [copied, setCopied] = useState(null);
   const [myCircles, setMyCircles] = useState([]);
-  const [selectedCircleId, setSelectedCircleId] = useState(null);
+  const [chosenCircleId, setSelectedCircleId] = useState(null);
+  const selectedCircleId = chosenCircleId ?? (myCircles.find(c => c.id === activeCircleId) ?? myCircles[0])?.id ?? null;
   const [showArchived, setShowArchived] = useShowArchived('ffl_show_archived_paddocks');
   const [settingsPaddock, setSettingsPaddock] = useState(null);
   const [nextRace, setNextRace] = useState(null);
@@ -147,7 +149,7 @@ export default function PaddockLobbyScreen() {
               <div className="f1-card" style={{ padding: 16 }}><LoadingRows rows={3} /></div>
             ) : myPaddocks.length === 0 ? (
               <div className="f1-card" style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-2)', fontSize: 'var(--fs-body)' }}>
-                You are not in an F1 league yet. Join one with a code, or create your own.
+                You are not in an F1 league of this Clubhouse yet. Join one with a code, or create your own.
               </div>
             ) : (
               <>
@@ -240,7 +242,6 @@ export default function PaddockLobbyScreen() {
                     value={selectedCircleId ?? ''}
                     onChange={e => setSelectedCircleId(e.target.value || null)}
                   >
-                    <option value="">No clubhouse</option>
                     {myCircles.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 )}

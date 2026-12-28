@@ -574,3 +574,24 @@ export async function makeSettlingLeague() {
     takeAway: () => must('trophies', db.from('trophy_ledger').delete().eq('league_id', id)),
   };
 }
+
+/** Ben has a tennis and a Formula 1 group of last season in his own Clubhouse, and one of each in the shared one. */
+export async function groupsInTwoClubhouses() {
+  const [{ client }, ana] = await Promise.all(['TEST_Ben', 'TEST_Ana'].map(signedIn));
+  const club = await must('clubhouse', client.rpc('create_circle', { p_name: 'TEST_Club_groups' }));
+  const [tennis, f1] = await Promise.all(['tennis', 'f1'].map(p_sport => must('season', db.rpc('current_season', { p_sport }))));
+  const make = async (circle, where) => {
+    const box = await must('box', client.rpc('create_player_box', { p_name: `TEST_Tennis_${where}`, p_circle_id: circle }));
+    const paddock = await must('paddock', client.rpc('create_paddock', { p_name: `TEST_F1_${where}`, p_circle_id: circle }));
+    if (where === 'elsewhere') { // Ana is in the shared Clubhouse too
+      await must('join', ana.client.rpc('join_player_box_by_code', { p_invite_code: box.invite_code }));
+      const { invite_code } = await must('paddock', db.from('paddocks').select('invite_code').eq('id', paddock).single());
+      await must('join', ana.client.rpc('join_paddock_by_code', { p_code: invite_code }));
+    }
+    await must('last season', db.from('player_boxes').update({ season_year: tennis - 1 }).eq('id', box.player_box_id));
+    await must('last season', db.from('paddocks').update({ season: f1 - 1 }).eq('id', paddock));
+  };
+  await make(await testClubhouse(), 'elsewhere');
+  await make(club.circle_id, 'here');
+  return { club: club.circle_id, tennis, f1 };
+}

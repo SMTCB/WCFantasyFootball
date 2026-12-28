@@ -6,6 +6,7 @@ import Select from './Select';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useIsDesktop } from '../hooks/useViewport';
+import { useSport } from '../context/SportContext';
 import Button from './Button';
 
 const SPORT_COLOR = { football: 'var(--accent)', f1: 'var(--f1)', tennis: 'var(--ten)' };
@@ -92,6 +93,7 @@ function SportInfoPopover({ sport }) {
 export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated, onClose }) {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
+  const { setActivePlayerBoxId } = useSport(); // /tennis opens the group that is kept there
 
   const [sport, setSport]             = useState('football');
   const [name, setName]               = useState('');
@@ -170,7 +172,7 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
       onCreated();
       if (sport === 'football' && newId) navigate(`/league/${newId}`);
       else if (sport === 'f1'      && newId) navigate(`/f1/${newId}`);
-      else if (sport === 'tennis'  && newId) navigate('/tennis');
+      else if (sport === 'tennis'  && newId) { setActivePlayerBoxId(newId); navigate('/tennis'); }
       close();
     } catch (e) {
       setError(e.message ?? 'Something went wrong');
@@ -209,9 +211,7 @@ export default function NewCompetitionFlow({ circleId, clubhouseName, onCreated,
         if (data?.error) throw new Error(data.error);
         const id = data?.player_box_id ?? data;
         onCreated();
-        // id here is a player_boxes.id (a container of tournaments), not a tennis_tournaments
-        // id — /tennis reads the active box from SportContext rather than taking an id in the URL.
-        if (id) navigate('/tennis');
+        if (id) { setActivePlayerBoxId(id); navigate('/tennis'); }
       }
       close();
     } catch (e) {

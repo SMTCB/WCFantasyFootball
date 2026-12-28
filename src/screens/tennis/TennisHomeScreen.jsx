@@ -9,6 +9,7 @@ import { useTennisLeaderboard } from '../../hooks/tennis/useTennisLeaderboard';
 import { useTennisTournament } from '../../hooks/tennis/useTennisTournament';
 import { useShowArchived } from '../../hooks/useShowArchived';
 import CompetitionSettingsModal from '../../components/shared/CompetitionSettingsModal';
+import NextSeason from '../../components/shared/NextSeason';
 import {
   TenHeader, Countdown, SquadSlots, StandRow, GearIcon, ChevronRight,
 } from '../../components/tennis/TennisKit';
@@ -23,8 +24,9 @@ export default function TennisHomeScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const now = useNow();
-  const { myBoxes, activeBox, setActivePlayerBoxId, loading: boxLoading, refresh: refreshBoxes } = usePlayerBox();
+  const { myBoxes, here, activeBox, setActivePlayerBoxId, loading: boxLoading, refresh: refreshBoxes } = usePlayerBox();
   const season = useSeason('tennis', activeBox?.season_year, boxLoading);
+  const current = useSeason('tennis');
   const { tournaments, activeOrNext, loading: calLoading } = useTennisCalendar(season);
   const { standings, seasonSummary, loading: lbLoading } = useTennisLeaderboard(activeBox?.player_box_id);
   const [showArchived, setShowArchived] = useShowArchived('ffl_show_archived_player_boxes');
@@ -32,8 +34,8 @@ export default function TennisHomeScreen() {
   const [showSelector, setShowSelector] = useState(false);
 
   const noBox = !boxLoading && myBoxes.length === 0;
-  const archivedBoxCount = myBoxes.filter(b => b.archived).length;
-  const visibleBoxes = showArchived ? myBoxes : myBoxes.filter(b => !b.archived);
+  const archivedBoxCount = here.filter(b => b.archived).length;
+  const visibleBoxes = showArchived ? here : here.filter(b => !b.archived);
 
   const myRow = standings.find(r => r.user_id === user?.id);
   const myRank = myRow ? standings.indexOf(myRow) + 1 : null;
@@ -73,7 +75,7 @@ export default function TennisHomeScreen() {
                 className={b.player_box_id === activeBox?.player_box_id ? 'on' : ''}
                 onClick={() => { setActivePlayerBoxId(b.player_box_id); setShowSelector(false); }}>
                 <span style={{ flex: 1 }}>{b.name}{b.archived ? ' (archived)' : ''}</span>
-                <span className="ten-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>{b.member_count} MEMBERS</span>
+                <span className="ten-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>{b.member_count} {b.member_count === 1 ? 'MEMBER' : 'MEMBERS'}</span>
               </button>
             ))}
             {archivedBoxCount > 0 && (
@@ -117,7 +119,16 @@ export default function TennisHomeScreen() {
         <div className="sport-split ten-home">
           <div className="sport-main ten-col">
             {calLoading ? <LoadingRows rows={2} /> : (
-              <Hero season={season} t={activeOrNext} now={now} onOpen={openTournament} />
+              <Hero season={season} t={activeOrNext} now={now} onOpen={openTournament} nextSeason={
+                <NextSeason
+                  group={activeBox && { name: activeBox.name, season: activeBox.season_year, mine: activeBox.is_owner }}
+                  current={current}
+                  next={here.filter(b => !b.archived && b.season_year === current).map(b => ({ id: b.player_box_id, name: b.name }))[0]}
+                  onOpen={setActivePlayerBoxId}
+                  onStart={newSeason => navigate('/tennis/box', { state: { newSeason } })}
+                  className="ten-btn"
+                />
+              } />
             )}
           </div>
 
@@ -159,7 +170,7 @@ export default function TennisHomeScreen() {
 }
 
 // The next or current tournament on the dark green board.
-function Hero({ season, t, now, onOpen }) {
+function Hero({ season, t, now, onOpen, nextSeason }) {
   const id = t?.tournament_id;
   const { roster, players, captain } = useTennisTournament(id);
 
@@ -169,6 +180,7 @@ function Hero({ season, t, now, onOpen }) {
         <span className="ten-eb">{season} season</span>
         <h2 className="ten-h nm">Season complete</h2>
         <p className="ten-sub" style={{ margin: 0 }}>Every tournament this season is finished. The final table is under Standings.</p>
+        {nextSeason}
       </section>
     );
   }

@@ -11,6 +11,7 @@ import { gpCode, picksLockAt, picksLocked, useNow, formatWhen, formatDay } from 
 import { useShowArchived } from '../../hooks/useShowArchived';
 import { ArchivedBadge } from '../../components/league/LeagueBadges';
 import CompetitionSettingsModal from '../../components/shared/CompetitionSettingsModal';
+import NextSeason from '../../components/shared/NextSeason';
 import {
   F1Header, GearIcon, CircuitWatermark, StartLights, MemberRow,
 } from '../../components/f1/F1Kit';
@@ -63,8 +64,9 @@ export default function F1HomeScreen() {
   const { user } = useAuth();
   const isAppAdmin = useIsAppAdmin();
   const { setActivePaddockId } = useSport();
-  const { myPaddocks, activePaddock, setActivePaddockId: switchPaddock, loading: loadingPaddocks, refresh: refreshPaddocks } = usePaddock();
+  const { myPaddocks, here, activePaddock, setActivePaddockId: switchPaddock, loading: loadingPaddocks, refresh: refreshPaddocks } = usePaddock();
   const season = useSeason('f1', (paddockId ? myPaddocks.find(p => p.paddock_id === paddockId) : activePaddock)?.season, loadingPaddocks);
+  const current = useSeason('f1');
   const now = useNow(30000);
 
   const [races, setRaces] = useState([]);
@@ -78,8 +80,8 @@ export default function F1HomeScreen() {
   const [selectedRound, setSelectedRound] = useState(null);
   const stripRef = useRef(null);
 
-  const archivedPaddockCount = myPaddocks.filter(p => p.archived).length;
-  const visiblePaddocks = showArchived ? myPaddocks : myPaddocks.filter(p => !p.archived);
+  const archivedPaddockCount = here.filter(p => p.archived).length;
+  const visiblePaddocks = showArchived ? here : here.filter(p => !p.archived);
 
   useEffect(() => {
     if (paddockId) setActivePaddockId(paddockId);
@@ -196,7 +198,7 @@ export default function F1HomeScreen() {
                 onClick={() => { switchPaddock(p.paddock_id); navigate(`/f1/${p.paddock_id}`); setShowSelector(false); }}
               >
                 <span style={{ flex: 1 }}>{p.name}</span>
-                <span className="f1-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>{p.member_count} MEMBERS</span>
+                <span className="f1-mono" style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>{p.member_count} {Number(p.member_count) === 1 ? 'MEMBER' : 'MEMBERS'}</span>
                 {p.archived && <ArchivedBadge />}
               </button>
             ))}
@@ -222,6 +224,15 @@ export default function F1HomeScreen() {
             onClose={() => setShowSettings(false)}
           />
         )}
+
+        <NextSeason
+          group={activePaddock && { name: activePaddock.name, season: activePaddock.season, mine: activePaddock.role === 'owner' }}
+          current={current}
+          next={here.filter(p => !p.archived && p.season === current).map(p => ({ id: p.paddock_id, name: p.name }))[0]}
+          onOpen={id => { switchPaddock(id); navigate(`/f1/${id}`); }}
+          onStart={newSeason => navigate('/f1', { state: { newSeason } })}
+          className="f1-btn"
+        />
 
         {nextRace && (
           <section className="f1-live f1-hero" aria-label="Next race">
