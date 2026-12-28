@@ -6,6 +6,8 @@ import { betTimeIsUp, deadlineIn, feedRows, makeBetLeague, putRoundOnTheCalendar
 test.describe.configure({ mode: 'serial' });
 
 let ben;
+// Safari's engine keeps a made-up file and shows it again in the next test.
+const NOT_KEPT = { 'cache-control': 'no-store' };
 
 test.beforeAll(async ({ browser }, info) => {
   requireSettings();
@@ -71,7 +73,7 @@ test('your move lists what I can still do, and nothing else', async () => {
 
 test('when one screen breaks, the rest of the app still works', async () => {
   const { page } = ben;
-  await page.route(/WalletScreen-.*\.js/, r => r.fulfill({ contentType: 'text/javascript', body: 'export default () => { throw new Error("TEST_broken") }; export const t = 0;' }));
+  await page.route(/WalletScreen-.*\.js/, r => r.fulfill({ contentType: 'text/javascript', headers: NOT_KEPT, body: 'export default () => { throw new Error("TEST_broken") }; export const t = 0;' }));
   await page.goto('/wallet?code=TEST_secret');
   await expect(page.getByText(/^Wallet crashed/)).toBeVisible();
   await page.getByRole('link', { name: /Home/ }).filter({ visible: true }).first().click();
@@ -87,9 +89,9 @@ test('when one screen breaks, the rest of the app still works', async () => {
 test('a page that fails to load is asked for again, and after a new release the app renews itself', async () => {
   const { page } = ben;
   // After a release the old file is gone, and the site answers with its front page instead.
-  const gone = r => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
+  const gone = r => r.fulfill({ contentType: 'text/html', headers: NOT_KEPT, body: '<!doctype html>' });
   for (const [failures, path, name, there] of [
-    [1, '/wallet', /WalletScreen-.*\.js/, /^Your balance$/],
+    [1, '/my-bets', /MyBetsScreen-.*\.js/, /^My bets$/],
     [2, '/settings', /SettingsScreen-.*\.js/, /^Settings$/],
   ]) {
     let left = failures;
