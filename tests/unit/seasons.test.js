@@ -85,4 +85,42 @@ describe('seasons', () => {
   it('a pick without a season is refused, not filed under 2026', async () => {
     await assert.rejects(query("INSERT INTO f1_bets_race (user_id, round_number, p1, p2, p3) VALUES ($1, 1, 'A', 'B', 'C')", [ANA]), /null value in column "season"/);
   });
+
+  it('a member of the Clubhouse can join its groups without a code, once, and nobody else can', async () => {
+    await f1Season(2031, '-300 days', '10 days');
+    await tennisTournament(2031, 30, 'upcoming');
+    const f1 = await callRpc('create_paddock', { p_name: 'TEST_31', p_circle_id: club }, { actingUserId: ANA });
+    const tennis = (await callRpc('create_player_box', { p_name: 'TEST_31', p_circle_id: club }, { actingUserId: ANA })).player_box_id;
+    const elsewhere = (await queryOne("INSERT INTO circles (name, created_by) VALUES ('TEST_Other', $1) RETURNING id", [BEN])).id;
+    await query("INSERT INTO circle_members (circle_id, user_id, role) VALUES ($1, $2, 'owner') ON CONFLICT DO NOTHING", [elsewhere, BEN]);
+    const members = async () => [
+      (await query('SELECT user_id FROM paddock_members WHERE paddock_id = $1', [f1])).length,
+      (await query('SELECT user_id FROM player_box_members WHERE player_box_id = $1', [tennis])).length,
+    ];
+    const join = (sport, id, circle = club) => callRpc('join_clubhouse_group', { p_circle_id: circle, p_sport: sport, p_group_id: id }, { actingUserId: BEN });
+    // A refusal ends the transaction, so each one gets a point to go back to.
+    const refused = async (sport, id, circle, why) => {
+      await query('SAVEPOINT refusal');
+      await assert.rejects(join(sport, id, circle), why);
+      await query('ROLLBACK TO refusal');
+    };
+
+    await refused('tennis', tennis, club, /NOT_MEMBER/);
+    await refused('f1', f1, club, /NOT_MEMBER/);
+    await refused('f1', f1, elsewhere, /GROUP_NOT_FOUND/); // through a Clubhouse of my own
+    await query("INSERT INTO circle_members (circle_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING", [club, BEN]);
+    await refused('f1', tennis, club, /GROUP_NOT_FOUND/);
+    for (let i = 0; i < 2; i++) { await join('tennis', tennis); await join('f1', f1); }
+    assert.deepEqual(await members(), [2, 2]);
+    assert.equal((await queryOne('SELECT role FROM paddock_members WHERE paddock_id = $1 AND user_id = $2', [f1, BEN])).role, 'member');
+
+    await query('DELETE FROM paddock_members WHERE user_id = $1', [BEN]);
+    await query('DELETE FROM player_box_members WHERE user_id = $1', [BEN]);
+    await query('UPDATE player_boxes SET archived = true WHERE id = $1', [tennis]);
+    await refused('tennis', tennis, club, /GROUP_OVER/);
+    await f1Season(2031, '-300 days', '-1 day');
+    await f1Season(2032, '-1 day', '300 days');
+    await refused('f1', f1, club, /GROUP_OVER/);
+    assert.deepEqual(await members(), [1, 1]);
+  });
 });

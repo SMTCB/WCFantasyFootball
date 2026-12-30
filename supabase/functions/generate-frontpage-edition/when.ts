@@ -35,19 +35,6 @@ async function tournamentHasFixturesInRange(sb: ReturnType<typeof createClient>,
   return (count ?? 0) > 0;
 }
 
-// Recap: only for a tournament that had fixtures yesterday.
-// Preview: only for a tournament kicking off today that had no fixtures in the
-// preceding lookback window — i.e. today is the first day of a new round.
-export async function leagueShouldGenerate(sb: ReturnType<typeof createClient>, tournamentId: string, editionType: 'recap' | 'preview'): Promise<boolean> {
-  if (editionType === 'recap') {
-    return tournamentHasFixturesOnDate(sb, tournamentId, addDays(today(), -1));
-  }
-  const hasToday = await tournamentHasFixturesOnDate(sb, tournamentId, today());
-  if (!hasToday) return false;
-  const hadRecent = await tournamentHasFixturesInRange(sb, tournamentId, addDays(today(), -PREVIEW_LOOKBACK_DAYS), today());
-  return !hadRecent;
-}
-
 export async function getCircleTournamentIds(sb: ReturnType<typeof createClient>, circleId: string): Promise<string[]> {
   const { data } = await sb.from('circle_leagues').select('leagues(tournament_id)').eq('circle_id', circleId);
   const ids = new Set<string>();
@@ -57,8 +44,8 @@ export async function getCircleTournamentIds(sb: ReturnType<typeof createClient>
   return [...ids];
 }
 
-// Same recap/preview rule as leagueShouldGenerate, applied across every football
-// tournament linked to the Clubhouse (any one having games is enough). A Clubhouse
+// Recap: only when there were matches yesterday. Preview: only when matches start today and there were
+// none in the days before, so on the first day of a round. Any football tournament of the Clubhouse counts. A Clubhouse
 // with no linked football leagues (e.g. F1-only) has nothing to gate on, so it falls
 // back to the old always-eligible behaviour rather than never generating.
 export async function circleShouldGenerate(sb: ReturnType<typeof createClient>, tournamentIds: string[], editionType: 'recap' | 'preview'): Promise<boolean> {

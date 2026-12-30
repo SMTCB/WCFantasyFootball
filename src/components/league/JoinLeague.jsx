@@ -71,7 +71,8 @@ export function JoinForm({ initialCode = '', onJoined, style }) {
   );
 }
 
-function Notice({ eyebrow, title, body, children }) {
+/** A page with one message. `back` is where its last button leads. */
+export function Notice({ eyebrow, title, body, back = { to: '/league', label: 'My Leagues' }, children }) {
   const navigate = useNavigate();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--bg)', color: 'var(--paper)', padding: 24, textAlign: 'center' }}>
@@ -80,10 +81,10 @@ function Notice({ eyebrow, title, body, children }) {
       <div style={{ fontSize: 'var(--fs-body)', color: 'var(--mute)', maxWidth: 420 }}>{body}</div>
       {children}
       <button
-        onClick={() => navigate('/league')}
+        onClick={() => navigate(back.to)}
         style={{ marginTop: 28, background: 'none', border: 'none', color: 'var(--mute)', fontFamily: MONO, fontSize: 'var(--fs-micro)', cursor: 'pointer' }}
       >
-        ← Back to My Leagues
+        ← Back to {back.label}
       </button>
     </div>
   );

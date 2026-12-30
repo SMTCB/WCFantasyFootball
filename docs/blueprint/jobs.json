@@ -1,10 +1,10 @@
-{"readOn": "2026-12-26", "jobs": [
+{"readOn": "2026-12-30", "jobs": [
   {"name": "auto-close-bets", "schedule": "0 * * * *", "active": true, "sql": "UPDATE bet_instances SET status = 'closed' WHERE status = 'open' AND deadline_at < NOW();"},
   {"name": "auto-close-expired-p2p-bets", "schedule": "0 * * * *", "active": true, "sql": "SELECT auto_close_expired_bets();"},
   {"name": "auto-open-transfer-window", "schedule": "5,35 * * * *", "active": true, "program": "auto-open-transfer-window"},
   {"name": "auto-void-stale-freeform-disputes", "schedule": "0 * * * *", "active": true, "sql": "SELECT auto_void_stale_disputes();"},
   {"name": "auto-void-stale-p2p-bet-disputes", "schedule": "0 * * * *", "active": true, "sql": "SELECT auto_void_stale_bet_disputes();"},
-  {"name": "award-season-trophies", "schedule": "0 6 * * *", "active": false, "program": "award-season-trophies"},
+  {"name": "award-season-trophies", "schedule": "0 6 * * *", "active": true, "program": "award-season-trophies"},
   {"name": "calculate-scores-freeze-sweep", "schedule": "*/10 * * * *", "active": true, "program": "calculate-scores"},
   {"name": "calculate-scores-late-finishers", "schedule": "30 23,0 * * *", "active": true, "program": "calculate-scores"},
   {"name": "calculate-scores-live", "schedule": "1-59/2 * * * *", "active": true, "program": "calculate-scores"},
@@ -15,8 +15,8 @@
   {"name": "flip-fixtures-live", "schedule": "*/2 * * * *", "active": true, "sql": "UPDATE fixtures SET status = 'live' WHERE status = 'scheduled' AND kickoff_at <= NOW() AND kickoff_at > NOW()"},
   {"name": "generate-frontpage-circles", "schedule": "5-45/5 5 * * *", "active": true, "program": "generate-frontpage-edition"},
   {"name": "generate-frontpage-circles-preview", "schedule": "5-45/5 8 * * *", "active": true, "program": "generate-frontpage-edition"},
-  {"name": "generate-frontpage-editions", "schedule": "0 5 * * *", "active": true, "program": "generate-frontpage-edition"},
-  {"name": "generate-frontpage-editions-preview", "schedule": "0 8 * * *", "active": true, "program": "generate-frontpage-edition"},
+  {"name": "generate-frontpage-editions", "schedule": "0 5 * * *", "active": false, "program": "generate-frontpage-edition"},
+  {"name": "generate-frontpage-editions-preview", "schedule": "0 8 * * *", "active": false, "program": "generate-frontpage-edition"},
   {"name": "ingest-match-events-live", "schedule": "*/5 * * * *", "active": true, "program": "ingest-match-events"},
   {"name": "prune-cron-run-history", "schedule": "30 4 * * *", "active": true, "sql": "DELETE FROM cron.job_run_details WHERE start_time < now() - interval '30 days'"},
   {"name": "prune-error-logs", "schedule": "0 4 * * *", "active": false, "sql": "DELETE FROM edge_function_errors WHERE created_at < NOW() - INTERVAL '30 days'; DELETE FROM client_errors WHE"},

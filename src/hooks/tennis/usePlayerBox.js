@@ -4,7 +4,11 @@ import { useSport } from '../../context/SportContext';
 import { useClubhouseContext } from '../../context/ClubhouseContext';
 import { groupsHere } from '../../lib/groupsHere';
 
-export function usePlayerBox() {
+/**
+ * @param {{joinable?: boolean}} [options] - joinable: this screen offers to join the chosen group (`toJoin`),
+ *   so a group of my Clubhouse that I am not in stays chosen. Elsewhere one of my own takes its place.
+ */
+export function usePlayerBox({ joinable = false } = {}) {
   const { activePlayerBoxId, setActivePlayerBoxId } = useSport();
   const { activeCircleId } = useClubhouseContext();
   const [myBoxes, setMyBoxes] = useState([]);
@@ -30,7 +34,8 @@ export function usePlayerBox() {
       // When the active box is gone, take one of the newest season that is not archived
       // (B-13-TENNIS).
       if (boxes.length > 0) {
-        const stillExists = boxes.some(b => b.player_box_id === chosen.current);
+        const stillExists = boxes.some(b => b.player_box_id === chosen.current)
+          || (joinable && (linked.data ?? []).some(l => l.player_box_id === chosen.current));
         if (!stillExists) setActivePlayerBoxId([...boxes].sort((a, b) => a.archived - b.archived || b.season_year - a.season_year)[0].player_box_id);
       }
     } catch (e) {
@@ -38,7 +43,7 @@ export function usePlayerBox() {
     } finally {
       setLoading(false);
     }
-  }, [activePlayerBoxId, setActivePlayerBoxId]);
+  }, [activePlayerBoxId, setActivePlayerBoxId, joinable]);
 
   useEffect(() => { fetchMyBoxes(); }, [fetchMyBoxes]);
 
@@ -67,8 +72,11 @@ export function usePlayerBox() {
 
   const activeBox = myBoxes.find(b => b.player_box_id === activePlayerBoxId) ?? null;
 
+  const toJoin = joinable && !loading && !activeBox ? links.find(l => l.player_box_id === activePlayerBoxId) : undefined;
+
   return {
     myBoxes,
+    toJoin,
     here: groupsHere(myBoxes, 'player_box_id', links, activeCircleId, activePlayerBoxId),
     activeCircleId,
     activeBox,

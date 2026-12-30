@@ -593,13 +593,25 @@ export async function groupsInTwoClubhouses() {
   };
   await make(await testClubhouse(), 'elsewhere');
   await make(club.circle_id, 'here');
+  // Ana's own group in the shared Clubhouse.
+  const opened = [];
+  const openGroup = async (sport, name, over = false) => {
+    opened.push(name);
+    const [table, key, members, season] = sport === 'f1' ? ['paddocks', 'paddock_id', 'paddock_members', f1] : ['player_boxes', 'player_box_id', 'player_box_members', tennis];
+    const club = await testClubhouse();
+    await must('group', ana.client.rpc(sport === 'f1' ? 'create_paddock' : 'create_player_box', { p_name: name, p_circle_id: club }));
+    const { id } = await must('group', db.from(table).select('id').eq('name', name).single());
+    if (over) await must('last season', db.from(table).update({ [sport === 'f1' ? 'season' : 'season_year']: season - 1 }).eq('id', id));
+    return { club, members: async () => (await must('members', db.from(members).select('user_id').eq(key, id))).length };
+  };
   // A browser without a memory opens the newest Clubhouse, and for the other files that is the shared one.
   const takeAway = async () => {
     for (const table of ['player_boxes', 'paddocks']) {
       await must(table, db.from(table).delete().eq('circle_id', club.circle_id));
       await must(table, db.from(table).delete().like('name', 'TEST_%_elsewhere'));
+      await must(table, db.from(table).delete().in('name', opened));
     }
     await must('clubhouse', db.from('circles').delete().eq('id', club.circle_id));
   };
-  return { club: club.circle_id, tennis, f1, takeAway };
+  return { club: club.circle_id, tennis, f1, openGroup, takeAway };
 }

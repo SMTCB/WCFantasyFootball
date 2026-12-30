@@ -24,7 +24,7 @@ type LeagueInsights = {
 // Some gazette_entries rows have `bullets` double-encoded (a jsonb *string*
 // containing JSON text, instead of a jsonb array) — tolerate that shape so a
 // single bad row can't throw and skip the whole edition.
-export function asArray<T>(v: unknown): T[] {
+function asArray<T>(v: unknown): T[] {
   if (Array.isArray(v)) return v as T[];
   if (typeof v === 'string') {
     try {
