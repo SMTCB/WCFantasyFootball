@@ -9,6 +9,7 @@ test.describe.configure({ mode: 'serial' });
 const STAKE = 10;
 const WINNINGS = 9; // the other person's 10, less the 5% fee on the 20 staked
 let ana, ben, league, stamp, leagueUrl;
+let matchesOn = false; // while matches are played, a player who has started is locked
 
 test.beforeAll(async ({ browser }, info) => {
   requireSettings();
@@ -39,9 +40,11 @@ test.afterAll(async () => {
 const openMarket = async (p) => {
   await p.page.getByRole('tab', { name: 'Market', exact: true }).click();
   const market = p.page.getByTestId('market-panel');
-  await expect(market.getByRole('button', { name: /^(BUY|SELL)$/ }).first()).toBeVisible();
+  await expect(market.getByTestId('market-row').first()).toBeVisible();
   return market;
 };
+// Mine, also while the market is shut and has no SELL buttons.
+const owned = market => market.getByTestId('market-row').filter({ hasText: 'OWNED' });
 const openBets = async (p) => {
   await p.page.goto('/bets');
   await expect(p.page.getByLabel('Who you are betting').locator('option', { hasText: 'TEST_' }).first()).toBeAttached();
@@ -104,7 +107,7 @@ test('Ben signs his first fifteen players, free, and they are still there after 
   await expect(ben.page.getByText('Transfers confirmed: 15 changes.')).toBeVisible({ timeout: 10_000 }); // 24 seconds when it was one request per player
   await ben.page.reload();
   await expect(ben.page.getByText(/NO SQUAD BUILT YET/i)).toHaveCount(0);
-  await expect((await openMarket(ben)).getByRole('button', { name: 'SELL', exact: true })).toHaveCount(15);
+  await expect(owned(await openMarket(ben))).toHaveCount(15);
 });
 
 test('Ben swaps one player for another', async () => {
@@ -114,9 +117,9 @@ test('Ben swaps one player for another', async () => {
 
   // While matches are being played the market is shut. Then the rule itself is what gets checked.
   if (await market.getByText('Window closed').first().isVisible()) {
-    await mine().last().click();
-    await expect(ben.page.getByText(/Transfers are locked|Market locked/).first()).toBeVisible();
-    await expect(mine()).toHaveCount(15);
+    matchesOn = true;
+    await expect(owned(market)).toHaveCount(15);
+    await expect(market.getByRole('button', { name: /^(BUY|SELL)$/ })).toHaveCount(0);
     return;
   }
 
@@ -142,6 +145,57 @@ test('Ben swaps one player for another', async () => {
   const team = await Promise.all((await mine().all()).map(nameOf));
   expect(team).toContain(bought);
   expect(team).not.toContain(sold);
+});
+
+// My team, on whichever of the two screens this is.
+const team = p => p.page.getByTestId('my-team-view');
+const onPitch = p => team(p).locator('[data-testid^="mobile-pitch-token-"], [data-testid^="token-"]').filter({ visible: true });
+const idsOf = async players => (await players.evaluateAll(all => all.map(one => one.dataset.testid))).sort();
+const captainOf = p => onPitch(p).filter({ has: p.page.getByText('C', { exact: true }) });
+const openTeam = async p => {
+  await p.page.goto(leagueUrl);
+  await p.page.getByRole('tab', { name: 'My team', exact: true }).click();
+  await expect(onPitch(p)).toHaveCount(11);
+};
+
+test('Ben gives the armband to another player, and it is still his after a reload', async () => {
+  await openTeam(ben);
+  await expect(captainOf(ben)).toHaveCount(1);
+  const [before] = await idsOf(captainOf(ben));
+  let chosen = before;
+  for (const id of (await idsOf(onPitch(ben))).filter(one => one !== before)) {
+    await ben.page.getByTestId(id).click();
+    await ben.page.getByRole('button', { name: 'Make captain' }).click();
+    const refused = ben.page.getByText(/^Cannot make .* captain/).first();
+    await expect(captainOf(ben).and(ben.page.getByTestId(id)).or(refused).first()).toBeVisible();
+    if (!await refused.isVisible()) { chosen = id; break; }
+    expect(matchesOn, 'only a player who has started is refused').toBe(true);
+    await openTeam(ben); // his card is still open
+  }
+  if (!matchesOn) expect(chosen).not.toBe(before);
+  await openTeam(ben);
+  await expect(captainOf(ben)).toHaveCount(1);
+  expect(await idsOf(captainOf(ben))).toEqual([chosen]);
+});
+
+test('Ben brings his other goalkeeper on, and the eleven is still that after a reload', async () => {
+  // A goalkeeper for a goalkeeper: that fits every formation. On the bench he is the one marked GK.
+  const eleven = await idsOf(onPitch(ben));
+  await team(ben).getByRole('button', { name: /(^|\s|\d)GK/ }).filter({ visible: true }).last().click();
+  await ben.page.getByRole('button', { name: 'Sub in', exact: true }).click();
+  await team(ben).locator('[data-position="GK"]').filter({ visible: true }).first().click();
+  const costs = ben.page.getByRole('button', { name: /^Confirm \(-/ });
+  const refused = ben.page.getByText(/^Cannot sub in|already subbed out/).first();
+  if (matchesOn) {
+    // The one going off may have scored already, and the one coming on may have played.
+    await expect.poll(async () => await costs.isVisible() || await refused.isVisible() || String(await idsOf(onPitch(ben))) !== String(eleven)).toBe(true);
+    if (await costs.isVisible()) await costs.click();
+    if (await refused.isVisible()) return;
+  }
+  await expect.poll(async () => (await idsOf(onPitch(ben))).filter(id => !eleven.includes(id)).length).toBe(1);
+  const after = await idsOf(onPitch(ben));
+  await openTeam(ben);
+  expect(await idsOf(onPitch(ben))).toEqual(after);
 });
 
 test('both people are in the league table', async () => {

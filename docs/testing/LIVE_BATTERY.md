@@ -9,11 +9,13 @@ Automated tests that play a small season the way people do: the real site, the r
 3. Ana and Ben sign in through the login page.
 4. Ana makes a league. Ben finds it in the Clubhouse and joins.
 5. Ben signs fifteen players, free of charge. They are still there after a reload.
-6. Ben swaps one player for another. While matches are on, it checks that the market refuses instead.
-7. Both are in the league table.
-8. A Room message reaches the other person live, then is deleted for both.
-9. A bet is offered, taken, declared and confirmed, and the coins move, fee included.
-10. Nothing crashed and no database call was refused on the way.
+6. Ben swaps one player for another. While matches are on, it checks that the market is shut instead.
+7. Ben gives the armband to another player, and it is still his after a reload.
+8. Ben brings his other goalkeeper on, and the eleven is still that after a reload. While matches are on, players who have started are locked, and 7 and 8 check that.
+9. Both are in the league table.
+10. A Room message reaches the other person live, then is deleted for both.
+11. A bet is offered, taken, declared and confirmed, and the coins move, fee included.
+12. Nothing crashed and no database call was refused on the way.
 
 Not played on the live site: match scoring, draft leagues, Formula 1, tennis and sign-up. The season tests play those on a throwaway database (`e2e/season/`).
 
@@ -53,4 +55,4 @@ The job's log names the step. A `500` from a database call usually means the dat
 
 ---
 
-Last Updated: 2026-12-27
+Last Updated: 2026-12-30
