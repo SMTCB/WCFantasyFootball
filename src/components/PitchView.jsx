@@ -35,7 +35,7 @@ function HybridToken({ player, no, x, y, slot = 100, isCaptain, onClick, isSelec
       : 'var(--pos-fwd)';
     return (
       <div role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (() => onClick(player))(e); } }}
-        data-testid={`token-${player.id}`}
+        data-testid={`token-${player.id}`} data-position={player.position}
         onClick={() => onClick(player)}
         style={{
           position:    'absolute',
@@ -109,7 +109,7 @@ function HybridToken({ player, no, x, y, slot = 100, isCaptain, onClick, isSelec
 
   return (
     <div role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (() => onClick(player))(e); } }}
-      data-testid={`token-${player.id}`}
+      data-testid={`token-${player.id}`} data-position={player.position}
       onClick={() => onClick(player)}
       style={{
         position:       'absolute',

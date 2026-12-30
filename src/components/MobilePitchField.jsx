@@ -72,6 +72,7 @@ export default function MobilePitchField({ squad, onPlayerClick, selectedPlayerI
             <div role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (() => (onPlayerClick ?? (() => {}))(player))(e); } }}
               key={player.id}
               data-testid={`mobile-pitch-token-${player.id}`}
+              data-position={player.position}
               onClick={() => (onPlayerClick ?? (() => {}))(player)}
               style={{
                 position: 'absolute', left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)',

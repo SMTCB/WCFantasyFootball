@@ -601,6 +601,7 @@ test.describe('My team — substitutions and the list', () => {
     await openMyTeam(page, { next: ['Arsenal', 'Chelsea'] });
     await expect(page.getByTestId('token-p14')).toContainText(/eliminated/i, { timeout: 15000 }); // Manchester City
     await expect(page.getByTestId('token-p8')).not.toContainText(/eliminated/i); // Arsenal
+    await expect(page.getByTestId('token-p13')).not.toContainText(/eliminated/i); // Liverpool: no next match, but it lost no knockout tie
     await openMyTeam(page);
     await expect(page.getByTestId('token-p14')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(500); // the marks arrive after the team

@@ -17,7 +17,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
 | [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 7 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
-| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 206 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
+| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 207 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
 | [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 26 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 11 | **none** |
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 37 | platform |
@@ -470,4 +470,4 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `score-f1-race` | F1Admin |
 | `sync-tennis-results` | TennisAdmin |
 
-Last Updated: 2026-12-28
+Last Updated: 2026-12-30

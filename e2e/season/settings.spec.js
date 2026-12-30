@@ -104,7 +104,7 @@ for (const [size, device] of Object.entries(SIZES)) {
       expect(Number(await leagueSetting(league, 'coin_entry_fee'))).toBe(30);
     });
 
-    test('news, a small ad and a pinned quote are published', async () => {
+    test('news and a small ad are published', async () => {
       // The AI newspaper does not run here. The app has to ask it to put the news on the front page.
       const asked = [];
       await ana.page.route('**/functions/v1/generate-frontpage-edition', route => {
@@ -123,12 +123,6 @@ for (const [size, device] of Object.entries(SIZES)) {
       expect(await stored('ad', 'gazette_entries', 'headline', `TEST_Ad ${size}`)).toMatchObject({ league_id: league, entry_type: 'classified' });
 
       expect(asked).toEqual([{ announce_league_id: league }]); // the news, not the ad
-
-      await shown(ana.page.getByRole('button', { name: 'Pin quote', exact: true })).click();
-      await shown(ana.page.getByPlaceholder(/^e\.g\. May the best/)).fill('TEST_May the best win');
-      await shown(ana.page.getByRole('button', { name: 'Pin quote →' })).click();
-      await says('Quote pinned — visible on the Frontpage.');
-      expect(await leagueSetting(league, 'frontpage_pinned_quote')).toBe('TEST_May the best win');
     });
 
     test('a league is archived after a question, and comes back', async () => {

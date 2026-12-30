@@ -125,19 +125,19 @@
       "importance": "high",
       "what": "The 15 players a manager owns, who starts, who sits on the bench and who is captain.",
       "ifBreaks": "Managers cannot set their team before the deadline, or their choices are lost.",
-      "code": ["screens/SquadScreen", "components/PitchView", "components/MobilePitchField", "components/PlayerCard", "components/PlayerRow", "components/PositionChip", "components/CaptainPill", "components/AvailabilityBadge", "components/FormStrip", "components/PlayerStatsPanel", "components/player/*", "components/squad/PlayerActionSheet", "components/squad/PhoneTop", "components/squad/PhonePitch", "components/squad/PhoneSquadList", "components/squad/DesktopBench", "components/squad/DesktopSquadList", "components/squad/SideColumn", "components/squad/PlayerStatusList", "components/squad/SwapBanner", "components/squad/EmptySquad", "components/squad/IncompleteBanner", "hooks/useMySquad", "hooks/useLineup", "lib/mySquad", "lib/formations", "lib/pitchLayout", "lib/players", "lib/intelligence", "hooks/usePlayerStats", "hooks/usePlayerFullStats", "hooks/usePlayerCards", "hooks/useAvailabilityFlag"],
+      "code": ["screens/SquadScreen", "lib/clubsOut", "components/PitchView", "components/MobilePitchField", "components/PlayerCard", "components/PlayerRow", "components/PositionChip", "components/CaptainPill", "components/AvailabilityBadge", "components/FormStrip", "components/PlayerStatsPanel", "components/player/*", "components/squad/PlayerActionSheet", "components/squad/PhoneTop", "components/squad/PhonePitch", "components/squad/PhoneSquadList", "components/squad/DesktopBench", "components/squad/DesktopSquadList", "components/squad/SideColumn", "components/squad/PlayerStatusList", "components/squad/SwapBanner", "components/squad/EmptySquad", "components/squad/IncompleteBanner", "hooks/useMySquad", "hooks/useLineup", "lib/mySquad", "lib/formations", "lib/pitchLayout", "lib/players", "lib/intelligence", "hooks/usePlayerStats", "hooks/usePlayerFullStats", "hooks/usePlayerCards", "hooks/useAvailabilityFlag"],
       "programs": [],
       "db": ["set_lineup", "set_captain", "sanitize_starting_xi", "lock_lineups_for_fixture", "guard_squad_protected_columns", "snapshot_squads_for_matchday", "keep_team_of_finished_round", "trg_fn_snapshot_squads_on_kickoff", "sync_squad_matchdays", "get_snapshot_bench", "_log_squad_event", "preserve_manual_matchday_id"],
       "tables": ["squads", "squad_matchday_snapshots", "squad_events", "player_availability_flags", "projection_snapshots"],
       "jobs": ["sync-squad-matchdays"],
-      "tests": ["lineup", "own-team", "formations", "mySquad", "platform: taking off a player who scored", "platform: a refused substitution", "platform: a player taken off this round", "platform: a substitution that breaks", "platform: a red card counts", "platform: desktop — clubs that are out", "platform: a team that could not be loaded", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
+      "tests": ["season: Ben gives the armband", "season: Ben brings his other", "clubsOut", "lineup", "own-team", "formations", "mySquad", "platform: taking off a player who scored", "platform: a refused substitution", "platform: a player taken off this round", "platform: a substitution that breaks", "platform: a red card counts", "platform: desktop — clubs that are out", "platform: a team that could not be loaded", "platform: /squad", "platform: league opens on My team", "platform: mobile — needs-attention", "platform: mobile — make a player captain", "platform: desktop — My team renders", "platform: desktop — side column", "platform: desktop — Player status", "platform: desktop — sub out", "platform: 5 midfielders", "platform: mobile — no Sell"],
       "promises": [
         {"text": "A new team starts with the players I bought first who fit, and I see the same eleven every time.", "tests": ["platform: a new team starts with the players bought first", "mySquad: is repaired when it breaks", "mySquad: has a goalkeeper, also when"]},
-        {"text": "My captain choice is saved.", "tests": ["round: they pick a captain"]},
+        {"text": "My captain choice is saved.", "tests": ["round: they pick a captain", "season: Ben gives the armband"]},
         {"text": "The armband moves only when my choice is really saved.", "tests": ["round: the armband moves only"]},
         {"text": "Once a round has started, my line-up changes only by the substitution rules, also for someone going around the app.", "tests": ["own-team: once the round has started, nobody", "round: while matches are on"]},
         {"text": "A player whose match has started cannot be made captain.", "tests": ["round: at kick-off the market shuts"]},
-        {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player"]},
+        {"text": "I can swap a bench player into the team.", "tests": ["lineup: swaps a bench player", "season: Ben brings his other goalkeeper"]},
         {"text": "A player taken off during their match cannot come back that round.", "tests": ["lineup: locks a player subbed out", "platform: a player taken off this round"]},
         {"text": "Benching a player costs only the points that player had.", "tests": ["lineup: benching a player costs only"]},
         {"text": "Before I take off a player who scored, I am told how many points it costs.", "tests": ["platform: taking off a player who scored"]},
@@ -146,7 +146,7 @@
         {"text": "The team and captain I had when the round ended are the ones that are scored, substitutions included, whatever I pick for the next round.", "tests": ["round: after the last match", "round: a player whose match is still to come"]},
         {"text": "Injured or suspended players are marked.", "tests": ["round: injured players are marked"]},
         {"text": "A red card marks a player for the next match only.", "tests": ["platform: a red card counts for the next match only"]},
-        {"text": "Players whose club is out are marked, and nobody is while the next match is not known.", "tests": ["platform: desktop — clubs that are out"]},
+        {"text": "Players whose club is out are marked: it lost a knockout tie, or did not get through the group or the league table. A club that only waits for the next draw is not.", "tests": ["clubsOut: leaves the best eight alone", "clubsOut: counts both legs", "clubsOut: marks the clubs that did not get through", "clubsOut: after penalties", "clubsOut: nobody is out while no next match", "platform: desktop — clubs that are out"]},
         {"text": "If my team cannot be loaded I am told so and can try again. I am never told I have no team.", "tests": ["platform: a team that could not be loaded"]}
       ],
       "rules": [
@@ -782,7 +782,7 @@
         {"text": "Earlier editions open from a list. A paper that cannot be read is not called unpublished.", "tests": ["platform-clubhouse: an earlier edition", "platform-clubhouse: a paper that cannot be read"]},
         {"text": "The morning after a match day there is a new edition, once, and none when nothing was played.", "tests": ["paper: no paper on a day", "paper: the morning after a match"]},
         {"text": "The standings, moves and points in it are the real ones.", "tests": ["paper: the morning after a match"]},
-        {"text": "News, a small ad or a quote from the league admin is published, and news asks for a new front page.", "tests": ["settings: news, a small ad"]}
+        {"text": "News or a small ad from the league admin is published, and news asks for a new front page.", "tests": ["settings: news and a small ad"]}
       ],
       "rules": [
         {"text": "A recap edition at 05:00 and a preview at 08:00 (UTC).", "where": ["generate-frontpage-editions", "generate-frontpage-editions-preview"]},

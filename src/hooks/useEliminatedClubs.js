@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { clubsOut } from '../lib/clubsOut';
 
 /**
  * Returns the Set of eliminated club names for this league.
@@ -11,13 +12,8 @@ import { supabase } from '../lib/supabase';
  * the race condition where sync_cup_eliminations runs before the next-round
  * fixture schedule is published by Forza's sync cron.
  *
- * Classic leagues have no cup_active_clubs pool at all, so elimination is
- * derived live from the tournament's fixtures: a club with zero fixtures
- * remaining (status != 'finished' AND kickoff_at > NOW()) is eliminated.
- * Same definition sync_cup_eliminations uses, just computed on read instead
- * of persisted — classic leagues never restrict the transfer market by club,
- * so there's nothing to self-heal here. A club that waits for the next draw while others
- * play is marked too: see ELIM-1 in BACKLOG.md.
+ * Classic leagues have no list, so it is worked out from the matches: src/lib/clubsOut.js.
+ * There a club that waits for the next draw does not count as out.
  */
 export function useEliminatedClubs(leagueId, tournamentId) {
   const [eliminatedClubs, setEliminatedClubs] = useState(new Set());
@@ -66,26 +62,9 @@ export function useEliminatedClubs(leagueId, tournamentId) {
 
     const { data: fixtures } = await supabase
       .from('fixtures')
-      .select('home_team, away_team, status, kickoff_at')
+      .select('home_team, away_team, home_score, away_score, round_number, status, kickoff_at')
       .eq('tournament_id', tournamentId);
-
-    if (!fixtures) { setEliminatedClubs(new Set()); return; }
-
-    const now = Date.now();
-    const hasFuture = new Set();
-    const allClubs   = new Set();
-    fixtures.forEach(f => {
-      [f.home_team, f.away_team].forEach(team => {
-        if (!team) return;
-        allClubs.add(team);
-        if (f.status !== 'finished' && new Date(f.kickoff_at).getTime() > now) {
-          hasFuture.add(team);
-        }
-      });
-    });
-    // Between two rounds, before the draw, no club has a match: then nobody is known to be out.
-    if (hasFuture.size === 0) { setEliminatedClubs(new Set()); return; }
-    setEliminatedClubs(new Set([...allClubs].filter(c => !hasFuture.has(c))));
+    setEliminatedClubs(clubsOut(fixtures ?? []));
   }, [leagueId, tournamentId]);
 
   useEffect(() => { load(); }, [load]);

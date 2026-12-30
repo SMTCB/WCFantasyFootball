@@ -69,9 +69,11 @@ function tables({ draft = false, xi = XI, backwards = false, owned = PLAYERS.map
       { player_id: 'p14', fantasy_points: 9, fixture_id: 'F2' },
     ],
     fixtures: [
-      { id: 'F1', matchday_id: 'M1', status: 'finished', home_team: 'Chelsea', away_team: 'Arsenal', home_score: 1, away_score: 1, kickoff_at: '2026-11-20T15:00:00Z', tournament_id: 'T1' },
-      { id: 'F2', matchday_id: 'M1', status: 'finished', home_team: 'Manchester City', away_team: 'Liverpool', home_score: 2, away_score: 0, kickoff_at: '2026-11-20T17:30:00Z', tournament_id: 'T1' },
-      ...(next ? [{ id: 'F3', matchday_id: 'M2', status: 'scheduled', home_team: next[0], away_team: next[1], home_score: null, away_score: null, kickoff_at: future(9), tournament_id: 'T1' }] : []),
+      { id: 'F1', round_number: 1, matchday_id: 'M1', status: 'finished', home_team: 'Chelsea', away_team: 'Arsenal', home_score: 1, away_score: 1, kickoff_at: '2026-11-20T15:00:00Z', tournament_id: 'T1' },
+      { id: 'F2', round_number: 1, matchday_id: 'M1', status: 'finished', home_team: 'Manchester City', away_team: 'Liverpool', home_score: 2, away_score: 0, kickoff_at: '2026-11-20T17:30:00Z', tournament_id: 'T1' },
+      // Manchester City lost to the first of the two in the round before.
+      ...(next ? [{ id: 'F2b', round_number: 2, matchday_id: 'M1b', status: 'finished', home_team: next[0], away_team: 'Manchester City', home_score: 1, away_score: 0, kickoff_at: '2026-11-24T20:00:00Z', tournament_id: 'T1' },
+        { id: 'F3', round_number: 3, matchday_id: 'M2', status: 'scheduled', home_team: next[0], away_team: next[1], home_score: null, away_score: null, kickoff_at: future(9), tournament_id: 'T1' }] : []),
     ],
     auction_listings: auctions.map(a => ({ status: 'open', league_id: MOCK_LEAGUE_ID, seller_id: 'TEST_S1', starting_bid: 5, current_bid: 5, highest_bidder_id: null, deadline_at: future(1), ...a })),
     matchday_deadlines: [{ deadline_at: future(2), matchday_id: 'M1', tournament_id: 'T1' }],
