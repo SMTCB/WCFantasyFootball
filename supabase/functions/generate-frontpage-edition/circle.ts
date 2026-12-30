@@ -47,7 +47,7 @@ export async function collectCircleData(sb: ReturnType<typeof createClient>, cir
   }
 
   // Market activity across all linked leagues, last 7 days — mirrors the league-level
-  // pipeline (collectLeagueData) so Clubhouse editions can reference real transfers too;
+  // pipeline, so Clubhouse editions can reference real transfers too;
   // previously this was never collected at all, so circle editions had no market content.
   const leagueIds = leagues.map(l => l.id);
   const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();

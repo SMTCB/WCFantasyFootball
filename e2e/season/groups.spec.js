@@ -73,3 +73,33 @@ test('a tennis group made with the plus button opens by itself', async () => {
   await form.getByRole('button', { name: /create competition/i }).click();
   await expect(ben.page.getByRole('button', { name: 'Switch league' })).toContainText('TEST_Tennis_plus');
 });
+
+// A group of the shared Clubhouse that Ana made for this season, and Ben is not in.
+const offersToJoin = async (sport, name) => {
+  const group = await made.openGroup(sport, name);
+  const page = ben.page;
+  await page.goto(`/clubhouse/${group.club}`);
+  await page.getByText(name, { exact: true }).filter({ visible: true }).first().click();
+  await expect(page.getByText(name)).toBeVisible();
+  expect(await group.members()).toBe(1); // looking is not joining
+  await page.getByRole('button', { name: 'Join this league' }).click();
+  await expect(page.getByRole('button', { name: 'Switch league' })).toContainText(name);
+  expect(await group.members()).toBe(2);
+  await expect(page.getByText(/· 2 members/).filter({ visible: true }).first()).toBeVisible();
+  if (sport === 'f1') await expect(page.getByText('TEST_Ana').filter({ visible: true }).first()).toBeVisible(); // its table; tennis has none before the first points
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Switch league' })).toContainText(name);
+};
+test('tennis: a group I am not in yet offers to join, and leaves my own as they are', () => offersToJoin('tennis', 'TEST_Tennis_open'));
+test('Formula 1: a group I am not in yet offers to join, and leaves my own as they are', () => offersToJoin('f1', 'TEST_F1_open'));
+
+test('a group whose season is over says so instead of letting me in', async () => {
+  const group = await made.openGroup('tennis', 'TEST_Tennis_over', true);
+  await ben.page.goto(`/clubhouse/${group.club}`);
+  await ben.page.getByText('TEST_Tennis_over', { exact: true }).filter({ visible: true }).first().click();
+  await ben.page.getByRole('button', { name: 'Join this league' }).click();
+  await expect(ben.page.getByText(/season is over/)).toBeVisible();
+  expect(await group.members()).toBe(1);
+  await ben.page.getByRole('button', { name: /Back to the Clubhouse/ }).click();
+  await expect(ben.page).toHaveURL(new RegExp(`/clubhouse/${group.club}`));
+});

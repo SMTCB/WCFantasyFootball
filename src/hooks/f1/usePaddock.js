@@ -60,12 +60,15 @@ export function usePaddock() {
     return data;
   }, [fetchMyPaddocks, setActivePaddockId]);
 
+  // A group of one of my Clubhouses that I am not in: a link leads to it, and then it can be joined.
+  const toJoin = id => (loading || myPaddocks.some(p => p.paddock_id === id) ? undefined : links.find(l => l.paddock_id === id));
   const activePaddock = myPaddocks.find(p => p.paddock_id === activePaddockId) ?? null;
 
   return {
     myPaddocks,
     here: groupsHere(myPaddocks, 'paddock_id', links, activeCircleId, activePaddockId),
     activeCircleId,
+    toJoin,
     activePaddock,
     activePaddockId,
     setActivePaddockId,

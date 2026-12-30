@@ -11,6 +11,7 @@ import { gpCode, picksLockAt, picksLocked, useNow, formatWhen, formatDay } from 
 import { useShowArchived } from '../../hooks/useShowArchived';
 import { ArchivedBadge } from '../../components/league/LeagueBadges';
 import CompetitionSettingsModal from '../../components/shared/CompetitionSettingsModal';
+import JoinGroup from '../../components/shared/JoinGroup';
 import NextSeason from '../../components/shared/NextSeason';
 import {
   F1Header, GearIcon, CircuitWatermark, StartLights, MemberRow,
@@ -64,10 +65,11 @@ export default function F1HomeScreen() {
   const { user } = useAuth();
   const isAppAdmin = useIsAppAdmin();
   const { setActivePaddockId } = useSport();
-  const { myPaddocks, here, activePaddock, setActivePaddockId: switchPaddock, loading: loadingPaddocks, refresh: refreshPaddocks } = usePaddock();
+  const { myPaddocks, here, toJoin, activePaddock, setActivePaddockId: switchPaddock, loading: loadingPaddocks, refresh: refreshPaddocks } = usePaddock();
   const season = useSeason('f1', (paddockId ? myPaddocks.find(p => p.paddock_id === paddockId) : activePaddock)?.season, loadingPaddocks);
   const current = useSeason('f1');
   const now = useNow(30000);
+  const isMember = myPaddocks.some(p => p.paddock_id === paddockId);
 
   const [races, setRaces] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
@@ -108,7 +110,7 @@ export default function F1HomeScreen() {
     }
     load();
     return () => { cancelled = true; };
-  }, [paddockId, user?.id, season]);
+  }, [paddockId, user?.id, season, isMember]); // the table opens on joining
 
   const nextRace = races.find(r => r.status !== 'finished' && raceEnd(r) >= now) ?? races[races.length - 1];
   const selected = races.find(r => r.round_number === selectedRound) ?? nextRace;
@@ -121,6 +123,9 @@ export default function F1HomeScreen() {
     const offset = tile.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
     strip.scrollTo({ left: offset - strip.clientWidth / 2 + tile.clientWidth / 2, behavior: 'smooth' });
   }, [selected?.round_number, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const group = toJoin(paddockId);
+  if (group) return <JoinGroup sport="f1" id={paddockId} circleId={group.circle_id} onJoined={() => { switchPaddock(paddockId); return refreshPaddocks(); }} />;
 
   if (loading) {
     return (

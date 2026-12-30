@@ -9,6 +9,7 @@ import { useTennisLeaderboard } from '../../hooks/tennis/useTennisLeaderboard';
 import { useTennisTournament } from '../../hooks/tennis/useTennisTournament';
 import { useShowArchived } from '../../hooks/useShowArchived';
 import CompetitionSettingsModal from '../../components/shared/CompetitionSettingsModal';
+import JoinGroup from '../../components/shared/JoinGroup';
 import NextSeason from '../../components/shared/NextSeason';
 import {
   TenHeader, Countdown, SquadSlots, StandRow, GearIcon, ChevronRight,
@@ -24,7 +25,7 @@ export default function TennisHomeScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const now = useNow();
-  const { myBoxes, here, activeBox, setActivePlayerBoxId, loading: boxLoading, refresh: refreshBoxes } = usePlayerBox();
+  const { myBoxes, here, toJoin, activeBox, setActivePlayerBoxId, loading: boxLoading, refresh: refreshBoxes } = usePlayerBox({ joinable: true });
   const season = useSeason('tennis', activeBox?.season_year, boxLoading);
   const current = useSeason('tennis');
   const { tournaments, activeOrNext, loading: calLoading } = useTennisCalendar(season);
@@ -32,6 +33,8 @@ export default function TennisHomeScreen() {
   const [showArchived, setShowArchived] = useShowArchived('ffl_show_archived_player_boxes');
   const [showSettings, setShowSettings] = useState(false);
   const [showSelector, setShowSelector] = useState(false);
+
+  if (toJoin) return <JoinGroup sport="tennis" id={toJoin.player_box_id} circleId={toJoin.circle_id} onJoined={refreshBoxes} />;
 
   const noBox = !boxLoading && myBoxes.length === 0;
   const archivedBoxCount = here.filter(b => b.archived).length;

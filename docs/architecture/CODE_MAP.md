@@ -28,12 +28,12 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [BetsScreen](#betsscreen) | `/bets` | 46 | platform |
 | [MyBetsScreen](#mybetsscreen) | `/my-bets` | 13 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 24 | f1-screens, platform |
-| [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 27 | f1-screens, platform |
+| [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 30 | f1-screens, platform |
 | [F1SeasonBetsScreen](#f1seasonbetsscreen) | `/f1/:paddockId/season` | 13 | f1-screens |
 | [F1StandingsScreen](#f1standingsscreen) | `/f1/:paddockId/standings` | 12 | f1-screens |
 | [F1ReportScreen](#f1reportscreen) | `/f1/:paddockId/report` | 13 | f1-screens |
 | [F1AdminScreen](#f1adminscreen) | `/f1/:paddockId/admin` | 13 | f1-screens |
-| [TennisHomeScreen](#tennishomescreen) | `/tennis` | 26 | platform, tennis-screens |
+| [TennisHomeScreen](#tennishomescreen) | `/tennis` | 29 | platform, tennis-screens |
 | [PlayerBoxScreen](#playerboxscreen) | `/tennis/box` | 20 | platform, tennis-screens |
 | [TennisTournamentScreen](#tennistournamentscreen) | `/tennis/tournament/:id` | 9 | tennis-screens |
 | [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 12 | platform, tennis-screens |
@@ -181,7 +181,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 - **Hooks:** `useAuth`, `useCompetitionArchive`, `useConfirmDialog`, `useIsAppAdmin`, `usePaddock`, `useSeason`, `useShowArchived`
 - **Tables:** `circle_paddocks`, `f1_bets_race`, `f1_races`, `f1_scores`, `users`
-- **Database functions:** `create_paddock`, `current_season`, `get_my_paddocks`, `get_paddock_leaderboard`, `join_paddock_by_code`, `set_competition_archived`
+- **Database functions:** `create_paddock`, `current_season`, `get_clubhouse_competitions`, `get_my_paddocks`, `get_paddock_leaderboard`, `join_clubhouse_group`, `join_league_by_code`, `join_paddock_by_code`, `set_competition_archived`
 - **Edge Functions:** none
 
 ### F1SeasonBetsScreen
@@ -226,7 +226,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 - **Hooks:** `useAuth`, `useCompetitionArchive`, `useConfirmDialog`, `usePlayerBox`, `useSeason`, `useShowArchived`, `useTennisCalendar`, `useTennisLeaderboard`, `useTennisTournament`
 - **Tables:** `circle_player_boxes`
-- **Database functions:** `create_player_box`, `current_season`, `get_my_player_boxes`, `get_player_box_leaderboard`, `get_tennis_season_summary`, `get_tennis_tournament_for_user`, `get_tennis_tournament_list`, `join_player_box_by_code`, `set_competition_archived`, `set_tennis_qf_captain`, `submit_tennis_roster`
+- **Database functions:** `create_player_box`, `current_season`, `get_clubhouse_competitions`, `get_my_player_boxes`, `get_player_box_leaderboard`, `get_tennis_season_summary`, `get_tennis_tournament_for_user`, `get_tennis_tournament_list`, `join_clubhouse_group`, `join_league_by_code`, `join_player_box_by_code`, `set_competition_archived`, `set_tennis_qf_captain`, `submit_tennis_roster`
 - **Edge Functions:** none
 
 ### PlayerBoxScreen
@@ -404,7 +404,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `get_bet_invite_preview` | BetInvite |
 | `get_club_cap` | League |
 | `get_clubhouse_bets` | Bets, Clubhouse, HomeDashboard |
-| `get_clubhouse_competitions` | Bets, HomeDashboard |
+| `get_clubhouse_competitions` | Bets, F1Home, TennisHome, HomeDashboard |
 | `get_coin_economy_stats` | Wallet |
 | `get_cup_available_players` | Draft, DraftRecovery |
 | `get_h2h_standings` | League |
@@ -429,7 +429,8 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `get_unread_notification_count` | League |
 | `get_wishlist_draft_status` | League, WishlistDraft |
 | `get_wishlist_next_draft` | League |
-| `join_league_by_code` | League |
+| `join_clubhouse_group` | F1Home, TennisHome |
+| `join_league_by_code` | League, F1Home, TennisHome |
 | `join_p2p_bet` | BetInvite, Bets, Clubhouse |
 | `join_paddock_by_code` | PaddockLobby, F1Home, F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `join_player_box_by_code` | TennisHome, PlayerBox, TennisLeaderboard, TennisAtpFinals |

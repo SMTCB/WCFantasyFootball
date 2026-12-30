@@ -275,6 +275,8 @@ Always create a new file — never modify existing migrations.
 | 349 | `349_owner_not_in_bet.sql` | A Clubhouse owner with coins in a disputed bet cannot settle it (`arbitrate_bet_outcome`, `arbitrate_freeform_result`) and is not asked to (`dispute_bet_outcome`, `dispute_freeform_result`). No data changed. Applied 2026-12-26. |
 | 350 | `350_tennis_calendar_2027.sql` | The tennis season of 2027 and its 14 tournaments, each with its number in the results feed. Applied 2026-12-27, with new versions of `sync-tennis-results` and `score-tennis-tournament`. |
 | 351 | `351_f1_season_2027.sql` | The Formula 1 season of 2027: its 24 races with start times and special questions, and an empty row for the season answers. Goes with a new version of `sync-f1-race-results`, which knows the new driver. Applied 2026-12-28; the program was deployed the same day (version 8). |
+| 352 | `352_join_a_group_of_my_clubhouse.sql` | `join_clubhouse_group`: a member of a Clubhouse can join its tennis and Formula 1 groups without the code, as with its football leagues. Applied 2026-12-30. |
+| 353 | `353_no_papers_nobody_can_open.sql` | Switches off the two timed jobs that wrote a newspaper per football league, which no page shows. Goes before the version of `generate-frontpage-edition` without that part. Applied 2026-12-30; the program was deployed the same day (version 34). |
 
 **Next migration**: `344_` (single canonical numbering on `main`; rows 216–294 completed 2026-10-03 — older gaps such as 182, 186–189, 193–196, 202–214 predate this update)
 
@@ -523,4 +525,4 @@ Always create a new file — never modify existing migrations.
 
 ---
 
-Last Updated: 2026-12-28
+Last Updated: 2026-12-30
