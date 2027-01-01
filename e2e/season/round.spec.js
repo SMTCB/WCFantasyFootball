@@ -30,6 +30,7 @@ test.afterEach(async ({}, info) => {
   for (const p of [ana, ben]) if (p) await p.page.screenshot({ path: info.outputPath(`${p.name}.png`) });
 });
 test.afterAll(async () => {
+  await oneTapInTestLeague(false);
   await ana?.context.close();
   await ben?.context.close();
 });
@@ -253,7 +254,10 @@ test('Ana puts who scores most on the table, and Ben is in with one tap', async 
   await oneTapInTestLeague(true);
   const had = { ana: (await coinsOf('TEST_Ana')).balance, ben: (await coinsOf('TEST_Ben')).balance };
   await ana.page.goto('/bets');
-  await ana.page.getByRole('region', { name: 'New bet' }).getByRole('button', { name: /^Who scores most in GW2\?( TEST_League)?$/ }).click();
+  const form = ana.page.getByRole('region', { name: 'New bet' });
+  const clubhouse = form.getByRole('combobox', { name: 'Clubhouse' }); // there when other tests put her in more of them
+  if (await form.waitFor().then(() => clubhouse.count())) await clubhouse.selectOption({ label: 'TEST_Clubhouse' });
+  await form.getByRole('button', { name: /^Who scores most in GW2\?( TEST_League)?$/ }).click();
   await ana.page.getByRole('button', { name: '10', exact: true }).click();
   await ana.page.getByRole('button', { name: "I'm in", exact: true }).click();
   await expect(roundBet(ana)).toContainText('you are in · 1 in');
@@ -399,7 +403,6 @@ test('the app pays who scored most, and tells the Clubhouse', async () => {
   await ben.page.goto('/bets');
   await expect(roundBet(ben)).toContainText('You scored most');
   await expect(roundBet(ben)).toContainText('you 48 · TEST_Ana 33');
-  await oneTapInTestLeague(false);
 });
 
 test('the better team wins the duel and gets the five points', async () => {
