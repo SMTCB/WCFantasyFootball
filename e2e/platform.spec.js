@@ -1697,6 +1697,22 @@ test.describe('Bets — what is waiting, in play and settled', () => {
     await expect(page.getByText(/50 from Tom · 50 from you · winner gets 100/)).toBeVisible();
   });
 
+  test('phone — far down the page, a conversation still fills the screen and can be closed, and the New bet button floats', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await open(page);
+    await page.locator('#main-content').evaluate(async el => {
+      await Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished));
+      el.scrollTop = el.scrollHeight;
+    });
+    const newBet = page.getByRole('button', { name: '+ New bet' });
+    await expect.poll(async () => { const b = await newBet.boundingBox(); return b.y > 600 && b.y + b.height < 812; }).toBe(true);
+    await part(page, 'Settled').getByRole('button', { name: /^Open the conversation/ }).first().click();
+    const talk = page.getByRole('dialog', { name: 'Bet conversation' });
+    await expect.poll(() => talk.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 812 });
+    await talk.getByRole('button', { name: 'Close' }).click();
+    await expect(talk).toHaveCount(0);
+  });
+
   test('desktop — the first open bet has its conversation next to the lists, until I pick another', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page);
@@ -1802,6 +1818,52 @@ test.describe('Bets — in one tap', () => {
     await tap(form, 'Save');
     await expect(form).toHaveCount(0);
     expect(sent('change_p2p_bet')).toEqual([{ p_bet_id: 'g1', p_question: 'Is Dan very late?', p_my_answer: 'Yes', p_options: ['Yes', 'No'], p_typed: false, p_stake_coins: 50, p_target_user_ids: null, p_ends_at: '2099-01-01T20:00:00.000Z' }]);
+  });
+
+  test('a settled bet opens again with everything it had', async ({ page }) => {
+    const settled = ours('g1', 'Who wins the quiz?', { status: 'resolved', can_take: false, is_participant: true, target_mode: 'selected_users', stake_coins: 100,
+      options: [{ id: 'a', label: 'Tom' }, { id: 'b', label: 'Me' }], resolved_at: '2026-12-20T12:00:00Z' });
+    const { sent } = await start(page, { groups: { [CLUB]: [settled] }, rows: { p2p_bet_targets: [{ bet_id: 'g1', user_id: 'u3' }] } });
+    await tap(part(page, 'Settled').getByRole('group', { name: 'Who wins the quiz?', exact: true }), 'Rematch');
+    const form = page.getByRole('dialog');
+    await expect(form.getByRole('button', { name: /^Tom ·/ })).toContainText('Tom · 2 answers · 100 coins · closes in 24 hours');
+    await tap(form, 'Put it on the table');
+    await expect(form).toHaveCount(0);
+    expect(sent('put_p2p_bet')).toMatchObject([{ p_circle_id: CLUB, p_question: 'Who wins the quiz?', p_options: ['Tom', 'Me'], p_stake_coins: 100, p_target_user_ids: ['u3'] }]);
+  });
+
+  test('from the People tab a bet is for that one friend, and from the Clubhouse it is for everyone', async ({ page }) => {
+    const { sent } = await start(page);
+    await page.goto(`/bets?circle=${CLUB}&opponent=u3`);
+    const form = part(page, 'New bet');
+    await expect(form.getByRole('button', { name: /^Tom · yes or no/ })).toBeVisible();
+    await form.getByLabel('What the bet is').fill('Is Tom late?');
+    await tap(form, 'Put it on the table');
+    await page.goto(`/bets?circle=${CLUB}&new=1`);
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('What the bet is').fill('Is Dan late?');
+    await tap(sheet, 'Put it on the table');
+    await expect.poll(() => sent('put_p2p_bet').map(a => [a.p_question, a.p_target_user_ids])).toEqual([['Is Tom late?', ['u3']], ['Is Dan late?', null]]);
+  });
+
+  test('I can pass on a bet, and call mine off after I am asked if I am sure', async ({ page }) => {
+    const { sent } = await start(page, { groups: { [CLUB]: [ours('g1', 'Is Dan late?'), ours('g2', 'Is Ana late?', { creator_id: ME, can_take: false, is_participant: true, my_answer: 'Yes' })] } });
+    await tap(part(page, 'Waiting on you').getByRole('group', { name: 'Is Dan late?', exact: true }), 'Pass');
+    await expect.poll(() => sent('decline_p2p_bet')).toEqual([{ p_bet_id: 'g1' }]);
+    await tap(part(page, 'Live now').getByRole('group', { name: 'Is Ana late?', exact: true }), 'Cancel');
+    expect(sent('cancel_p2p_bet')).toEqual([]);
+    await tap(page, 'Cancel bet');
+    await expect.poll(() => sent('cancel_p2p_bet')).toEqual([{ p_bet_id: 'g2' }]);
+  });
+
+  test('a duel with one friend on the points of a round is still there', async ({ page }) => {
+    const { sent } = await start(page, { rows: { leagues: [{ id: 'L1', tournament_id: '1593' }], matchday_deadlines: [{ tournament_id: '1593', matchday_id: '1593-r7', deadline_at: '2099-01-01T00:00:00Z' }] } });
+    await tap(part(page, 'New bet'), 'I outscore a friend this round');
+    const form = page.getByRole('dialog');
+    await form.getByRole('button', { name: /Priya/ }).click();
+    await form.getByRole('button', { name: 'TEST_Sunday' }).click();
+    await form.getByRole('button', { name: /^Send/ }).click();
+    await expect.poll(() => sent('create_p2p_challenge').map(a => [a.p_opponent_id, a.p_matchday_id])).toEqual([['u2', '1593-r7']]);
   });
 
   test('in a Clubhouse without it, the forms are the ones of before', async ({ page }) => {

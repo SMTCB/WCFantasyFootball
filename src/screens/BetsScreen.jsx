@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useBetActions } from '../hooks/useBetActions';
@@ -173,7 +174,7 @@ export default function BetsScreen() {
         )}
       </div>
 
-      {isMobile && (
+      {isMobile && createPortal(
         <button type="button"
           onClick={() => {
             composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -181,7 +182,7 @@ export default function BetsScreen() {
           }}
           style={{ position: 'fixed', right: 16, bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))', zIndex: 40, minHeight: 48, padding: '0 18px', borderRadius: 100, border: 'none', background: 'var(--gold)', color: 'var(--on-accent)', fontWeight: 700, fontSize: 'var(--fs-body)', boxShadow: '0 6px 20px rgba(0,0,0,.18)', cursor: 'pointer' }}>
           + New bet
-        </button>
+        </button>, document.body,
       )}
       {isMobile && threadOpen && thread && <BetThread key={selected.key} {...thread} onClose={() => setThreadOpen(false)} />}
 

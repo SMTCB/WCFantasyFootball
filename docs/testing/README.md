@@ -15,14 +15,16 @@ The approach, the rules and what runs when: [TESTING_STRATEGY.md](TESTING_STRATE
 
 | File | What is played |
 |---|---|
-| `round` | One whole round, from building a team to the settled table |
+| `round` | One whole round, from building a team to the settled table, with a bet on who scores most |
 | `settling` | Settling a round: substitutions, paid transfers, changes at the last moment |
 | `draft` | A draft league: lists, the draft, trades |
 | `settings` | Every setting of the league admin, on a computer and on a phone |
 | `picks` | Picks close in time and stay private until then |
 | `race`, `tennis`, `seasons` | A Formula 1 race, a tennis tournament, the change to a new season |
 | `trophies` | The end of a season |
-| `wagers`, `free-coins` | Bets between friends; coins cannot be made up |
+| `wagersOneTap` | Bets between friends as every Clubhouse has them: one sentence, a tap to join, a dispute, a link |
+| `wagers` | The forms of before, until they are taken out (BETS-6), and duels |
+| `free-coins` | Coins cannot be made up |
 | `newcomer` | From an invite link to the first coins |
 | `room`, `notices`, `home`, `updates` | The chat, the bell, Home, and screens that refresh by themselves |
 | `paper` | The daily newspaper |

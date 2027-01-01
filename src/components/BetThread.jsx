@@ -7,6 +7,7 @@
  * column instead of covering the screen.
  */
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { scrollInside } from '../lib/scrollInside';
 import { IconClose } from './UiIcons';
@@ -93,11 +94,11 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
     addMessage(data); // the live connection may be down
   }
 
-  return (
+  const thread = (
     <div role={variant === 'panel' ? 'region' : 'dialog'} aria-label="Bet conversation"
       style={variant === 'panel'
         ? { background: 'var(--card)', border: '1px solid var(--rule)', borderRadius: 'var(--radius)', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'hidden' }
-        : { position: 'fixed', inset: 0, zIndex: 60, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
+        : { position: 'fixed', inset: 0, zIndex: 60, background: 'var(--bg)', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: 'env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)' }}>
       <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...BODY, fontSize: 'var(--fs-body)', fontWeight: 600, color: 'var(--paper)' }}>{betRef.question}</div>
@@ -138,4 +139,6 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
       </form>
     </div>
   );
+  // Outside the page: in it, `fixed` follows the page (it slides in) and not the screen.
+  return variant === 'panel' ? thread : createPortal(thread, document.body);
 }

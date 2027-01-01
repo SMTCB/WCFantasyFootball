@@ -37,6 +37,7 @@ Written from what the code does today. The checks in `eslint.config.js` and in t
 | Status icons | `src/components/UiIcons.jsx`; emoji only for sports and chat |
 | A small button | Add the class `hit-44`, so a finger can hit it |
 | Something you can tap that is not a button | `role="button"`, `tabIndex={0}` and Enter and Space, or better: a button |
+| Something that must stay on the screen (a layer over the page, a floating button) | `createPortal(…, document.body)`. Inside a page `position: fixed` follows the page, because the page slides in |
 | Messages | Toasts: `role=status`, errors `role=alert` |
 | The name of the app | `PLATFORM_NAME` in `src/lib/brand.js` |
 
@@ -62,4 +63,4 @@ Everything has to work on a screen 375 pixels wide and on iOS 15.
 - Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:` or `chore:` and one sentence.
 - One subject per pull request. Code, test, blueprint and backlog move together.
 
-Last Updated: 2026-12-27
+Last Updated: 2027-01-01

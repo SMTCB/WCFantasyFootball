@@ -28,6 +28,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 |---|---|
 | `src/` | React app: screens, components (`components/f1/` and `components/tennis/` hold the shared F1 and tennis parts, with their data helpers in `lib/f1/` and `lib/tennis/`), hooks, lib |
 | `supabase/migrations/` | SQL migrations (append-only, numbered; `ls` is the source of truth for the next number) |
+| [supabase/policies.md](supabase/policies.md) | Who may read and change what in the database, and what a new table needs |
 | `supabase/functions/` | Deno Edge Functions (not auto-deployed; `_shared/` is helper code) |
 | `e2e/`, `tests/` | Playwright end-to-end tests (`e2e/`), database unit tests (`tests/unit/`, `npm run test:unit`) and React component tests (`tests/components/`, Vitest, `npm run test:components`) |
 | `ios/`, `android/` | Capacitor native projects |
@@ -78,4 +79,4 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 5. Superseded docs move to `docs/archive/`, they are not left in place.
 6. Link with relative paths.
 
-Last Updated: **2026-12-30**
+Last Updated: **2027-01-01**
