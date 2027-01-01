@@ -39,6 +39,7 @@ Then the tests near the change: `npm run test:unit`, `npm run test:e2e:local -- 
 - **code or a test that belongs to no feature, or a promise whose test is gone;**
 - **an app change without any test.** When none is needed, say why in a commit message: `No test needed: <why>`;
 - **a new migration that is not in the test list or the migration log;**
+- **a change to the league bets, until the Champions League season is over.** A bug in them can be fixed with the owner's yes: `League bets may change: <why>` in a commit message;
 - **a document that is not in [DOCS_MAP.md](../../DOCS_MAP.md), or a link that leads nowhere;**
 - **generated pages that are out of date** (blueprint, code map, backlog page, map page).
 
@@ -61,4 +62,4 @@ The app goes live by itself, and a small season is played on the live site. By h
 - When the Notion board is connected, move its card to Done. BACKLOG.md decides when they differ.
 - Tell the owner in a few plain sentences: what is different, what is left, what they need to decide.
 
-Last Updated: 2026-12-27
+Last Updated: 2027-01-01
