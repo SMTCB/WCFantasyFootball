@@ -87,8 +87,9 @@ Members of a Clubhouse can bet virtual coins against each other on anything.
 
 1. Somebody asks a question or challenges one person, and puts in 10 to 500 coins.
 2. The others take the bet. Their coins are set aside.
-3. When it is over, the person who made the bet gives the result, and the others can object.
-4. The winners get the coins, less 5% of the pot.
+3. When it closes, everybody sees the answers. Who joined but gave none gets the coins back.
+4. When it is over, the person who made the bet gives the result. The others agree or object.
+5. The winners share the whole pot, as soon as everybody agrees or after a day without objections.
 
 If people disagree, the owner of the Clubhouse decides, but never about a bet they are in themselves. If nobody decides or no result comes, everybody gets their coins back.
 

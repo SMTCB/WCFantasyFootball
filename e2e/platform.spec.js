@@ -1481,8 +1481,8 @@ test.describe('Bets — what is waiting, in play and settled', () => {
     await expect(result).toContainText(/Ramos starts.*Disputed/s);
     await expect(result).toContainText(/Arsenal win the cup.*waiting for Priya to take it/s);
     await expect(result).toContainText(/First red card.*betting closed/s);
-    await expect(part(page, 'Settled')).toContainText(/Priya scores more.*Won.*\+45.*Tom cooks.*Lost.*-50.*Who scores more.*Returned/s);
-    await expect(page.getByTestId('main-content')).toContainText(/In play\s*2.*On the table\s*120.*Duels, last 30 days\s*-5.*Duels won\s*1 of 2/s);
+    await expect(part(page, 'Settled')).toContainText(/Priya scores more.*Won.*\+50.*Tom cooks.*Lost.*-50.*Who scores more.*Returned/s);
+    await expect(page.getByTestId('main-content')).toContainText(/In play\s*2.*On the table\s*120.*Duels, last 30 days\s*0.*Duels won\s*1 of 2/s);
   });
 
   for (const [where, question, button, call, args, said] of [
@@ -1506,6 +1506,43 @@ test.describe('Bets — what is waiting, in play and settled', () => {
       expect(sent(call)).toEqual([args]);
     });
   }
+
+  for (const [paid, said] of [[true, 'coins settled'], [false, 'as soon as everyone agrees']]) {
+    test(`the result of a group bet is on the card, and "That's right" says ${paid ? 'that it is paid' : 'that it waits for the others'}`, async ({ page }) => {
+      const given = group('g5', 'First red card', { status: 'closed', is_participant: true, declared_at: new Date().toISOString(), answer_mode: 'freeform_text', declared: 'Tom' });
+      const { sent } = await open(page, { duels: [], groups: { [CLUB]: [given] }, answers: { confirm_p2p_bet: { paid, waiting_for: paid ? 0 : 1 } } });
+      await expect(part(page, 'Waiting on you')).toContainText(/The result: Tom had it right.*First red card/s);
+      await act(page, 'Waiting on you', "That's right");
+      await toast(page, said);
+      expect(sent('confirm_p2p_bet')).toEqual([{ p_bet_id: 'g5' }]);
+    });
+  }
+
+  test('who scores more is about the next round only', async ({ page }) => {
+    const rows = { leagues: [{ id: 'L1', tournament_id: '1593' }], matchday_deadlines: [{ tournament_id: '1593', matchday_id: '1593-r7', deadline_at: '2099-01-01T00:00:00Z' }] };
+    const { sent } = await open(page, { duels: [], groups: {}, rows });
+    await act(page, 'New bet', 'Who scores more this matchweek?');
+    const form = page.getByRole('dialog');
+    await form.getByRole('button', { name: /Priya/ }).click();
+    await form.getByRole('button', { name: 'TEST_Sunday' }).click();
+    await expect(form.getByText('Next · GW7')).toBeVisible();
+    await form.getByRole('button', { name: /^Send/ }).click();
+    await expect.poll(() => sent('create_p2p_challenge').map(a => [a.p_league_id, a.p_matchday_id])).toEqual([['L1', '1593-r7']]);
+  });
+
+  test('a new group bet says when it closes, and takes one answer', async ({ page }) => {
+    const { sent } = await open(page, { duels: [], groups: {} });
+    await act(page, 'New bet', 'Ask the whole clubhouse');
+    const form = page.getByRole('dialog');
+    await form.getByPlaceholder('Benfica beat Porto').fill('Who wins?');
+    await form.getByRole('button', { name: /^More options/ }).click();
+    await form.getByLabel(/^Closes/).fill('');
+    await form.getByRole('button', { name: 'Create bet' }).click();
+    await expect(form).toContainText('Say until when people can join');
+    await form.getByLabel(/^Closes/).fill('2099-01-01T20:00');
+    await form.getByRole('button', { name: 'Create bet' }).click();
+    await expect.poll(() => sent('create_p2p_bet').map(a => [a.p_starts_at, a.p_ends_at?.slice(0, 4), a.p_allow_multiple_answers])).toEqual([[null, '2099', false]]);
+  });
 
   for (const [code, words] of [
     ['INSUFFICIENT_BALANCE', /not enough coins/i],
@@ -1658,7 +1695,7 @@ test.describe('Bets — what is waiting, in play and settled', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await open(page);
     await part(page, 'Live now').getByRole('button', { name: /Tom is late on Sunday/ }).click();
-    await expect(page.getByText(/50 from Tom · 50 from you · winner gets 95/)).toBeVisible();
+    await expect(page.getByText(/50 from Tom · 50 from you · winner gets 100/)).toBeVisible();
   });
 
   test('desktop — the first open bet has its conversation next to the lists, until I pick another', async ({ page }) => {

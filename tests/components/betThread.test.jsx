@@ -14,13 +14,14 @@ const table = (rows) => {
 };
 const channel = { on: () => channel, subscribe: () => channel };
 vi.mock('../../src/lib/supabase', () => ({
-  supabase: { from: (name) => table(name === 'clubhouse_messages' ? stored : []), channel: () => channel, removeChannel: () => {} },
+  supabase: { from: (name) => table(name === 'clubhouse_messages' ? stored : []), rpc: async () => ({ data: [{ user_id: 'u2', username: 'Ben' }], error: null }), channel: () => channel, removeChannel: () => {} },
 }));
 const { default: BetThread } = await import('../../src/components/BetThread');
 
 it('shows the newest messages, and what I send at once', async () => {
   render(<BetThread channelId="room" userId="u1" betRef={{ ref_kind: 'bet', ref_id: 'b1', question: 'Who wins?', stake_coins: 10 }} />);
   await screen.findByText('message 205');
+  await screen.findByText(/10 coins on the table · Ben/);
   expect(screen.getAllByText(/^message \d+$/).at(-1).textContent).toBe('message 205');
   fireEvent.change(screen.getByLabelText('Message about this bet'), { target: { value: 'I do' } });
   fireEvent.submit(screen.getByLabelText('Message about this bet').closest('form'));

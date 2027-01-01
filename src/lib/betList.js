@@ -1,6 +1,6 @@
 // Puts every bet in one of the four lists of the Bets screen: waiting on me, live, waiting for a
 // result, settled. An entry's actions say what they do by name (`does`); useBetActions carries it out.
-import { gwLabel, timeUntil, winnerTakes } from './betText';
+import { gwLabel, timeUntil } from './betText';
 
 const day = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const settledAt = x => new Date(x.resolved_at ?? x.updated_at ?? x.created_at).getTime();
@@ -76,11 +76,18 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
   }
   for (const it of bets.awaitingOutcome) {
     const mine = it.creator_id === userId;
-    const actions = it.declared_at
-      ? (mine ? [] : [{ label: 'Dispute', kind: 'danger', does: 'disputeGroup' }])
-      : (mine ? [{ label: 'Declare result', kind: 'gold', does: 'declareGroup' }] : []);
+    const said = `The result: ${it.declared ?? 'nobody'}${it.answer_mode === 'multiple_choice' ? '' : ' had it right'}`;
+    const object = { label: 'Dispute', kind: 'danger', does: 'disputeGroup' };
+    // Everyone in it but the person who gave the result is asked whether it is right.
+    if (it.declared_at && !mine && it.is_participant && !it.i_confirmed) {
+      waiting.push({ ...group(it), lead: said, from: it.declared_at, deadline: it.objection_deadline,
+        actions: [{ label: "That's right", kind: 'gold', does: 'confirmGroup' }, object] });
+      continue;
+    }
+    const declare = (label, kind) => ({ label, kind, does: 'declareGroup' });
+    const actions = mine ? [it.declared_at ? declare('Correct it', 'ghost') : declare('Declare result', 'gold')] : it.i_confirmed ? [object] : [];
     result.push({ ...group(it), actions,
-      sub: it.declared_at ? 'result declared · open to objections' : mine ? 'betting closed' : 'the creator declares the result' });
+      sub: it.declared_at ? `${said} · waiting for the others` : mine ? 'betting closed' : 'the creator declares the result' });
   }
   for (const it of bets.disputedBets) {
     const decides = isOwnerOf(it.circle_id) && !it.is_participant; // nobody decides about their own coins
@@ -104,7 +111,7 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
     const lost = it.status === 'resolved' && !!it.winner_id && !won;
     settled.push({ ...duel(it), actions: it.opponent_id ? [again] : [], sub: `vs ${other(it)} · ${day(settledAt(it))}`,
       tag: won ? { tone: 'won', label: 'Won' } : lost ? { tone: 'lost', label: 'Lost' } : { tone: 'returned', label: it.status === 'declined' ? 'Passed' : 'Returned' },
-      amount: won ? winnerTakes(it.stake_coins) - it.stake_coins : lost ? -it.stake_coins : null,
+      amount: won ? it.stake_coins : lost ? -it.stake_coins : null,
       totals: it.bet_type === 'gw_total' ? totals.get(it.id) ?? null : null });
   }
 
@@ -118,6 +125,6 @@ export function duelRecord(history, userId) {
   return {
     played: decided.length,
     won: won.length,
-    net: decided.reduce((sum, c) => sum + (c.winner_id === userId ? winnerTakes(c.stake_coins) - c.stake_coins : -c.stake_coins), 0),
+    net: decided.reduce((sum, c) => sum + (c.winner_id === userId ? c.stake_coins : -c.stake_coins), 0),
   };
 }

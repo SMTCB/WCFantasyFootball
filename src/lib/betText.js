@@ -1,10 +1,5 @@
 // What the bets screens say: names of rounds, times, and the server's refusals in words.
 
-const RAKE_KEEP = 0.95; // 5% of the pot is removed when there is a winner
-
-/** What the winner of a duel gets back, their own stake included. */
-export const winnerTakes = stake => Math.floor(stake * 2 * RAKE_KEEP);
-
 export function timeAgo(dateStr) {
   const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
   if (diff < 60)    return `${diff}s ago`;
@@ -62,6 +57,7 @@ const REFUSALS = {
   BET_NOT_FOUND:               'This bet no longer exists',
   CHALLENGE_NOT_PENDING:       'This bet is no longer open',
   CHALLENGE_EXPIRED:           'This bet has expired',
+  ROUND_STARTED:               'That round has already started',
   BET_NOT_OPEN:                'This bet is no longer open',
   BET_NOT_FOUND_OR_NOT_OPEN:   'This bet is no longer open',
   CANNOT_CANCEL:               'This bet can no longer be cancelled',

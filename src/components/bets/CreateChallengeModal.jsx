@@ -5,7 +5,7 @@ import { Icon } from '../UiIcons';
 import { HEAD } from './look';
 import { betError, gwLabel } from '../../lib/betText';
 import { BetSheet, MemberAvatar, RadioDot, PickerRow, Chip } from './parts';
-import { useGameweekOptions } from './useGameweekOptions';
+import { useNextRound } from './useNextRound';
 
 // ── Create challenge drawer (slide-in via createPortal) ───────────────────────
 export function CreateChallengeModal({
@@ -21,7 +21,6 @@ export function CreateChallengeModal({
   const [opponentId, setOpponentId] = useState(initialOpponentId ?? null);
   const [isOpenChallenge, setIsOpenChallenge] = useState(false);
   const [leagueId, setLeagueId]     = useState(null);
-  const [gw, setGw]                 = useState(null); // 'current' | 'next'
   const [question, setQuestion]     = useState(initialQuestion ?? '');
   const [stakeCoins, setStakeCoins] = useState(initialStakeCoins ?? 100);
   const [message, setMessage]       = useState('');
@@ -30,12 +29,9 @@ export function CreateChallengeModal({
   const [showInfo, setShowInfo]     = useState(false);
 
   const isFreeform = betType === 'freeform';
-  const { current, next, loading: gwLoading } = useGameweekOptions(isFreeform ? null : leagueId);
-  const matchdayId = gw === 'current' ? current?.matchday_id : gw === 'next' ? next?.matchday_id : null;
+  const { round: matchdayId, loading: gwLoading } = useNextRound(isFreeform ? null : leagueId);
 
   const balance    = wallet?.balance; // unknown while it cannot be read; the server checks too
-  const prizePool  = Math.floor(stakeCoins * 2 * 0.95);
-  const netWin     = Math.max(0, prizePool - stakeCoins);
   const overBudget = balance != null && stakeCoins > balance;
 
   async function handleSubmit() {
@@ -45,7 +41,7 @@ export function CreateChallengeModal({
       if (question.trim().length > 140) { setError('Question is too long'); return; }
     } else {
       if (!leagueId)   { setError('Pick a competition'); return; }
-      if (!matchdayId) { setError('Pick a gameweek'); return; }
+      if (!matchdayId) { setError('No round is coming up in that league'); return; }
     }
     if (stakeCoins < 10) { setError('Minimum stake is 10 coins'); return; }
     if (overBudget)  { setError('Not enough coins'); return; }
@@ -104,9 +100,9 @@ export function CreateChallengeModal({
 
         {showInfo && (
           <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, background: 'var(--elev)', border: '1px solid var(--rule)', fontSize: 'var(--fs-body)', color: 'var(--text2)', lineHeight: 1.55 }}>
-            <div style={{ marginBottom: 6 }}><strong style={{ color: 'var(--text)' }}>Football GW</strong> — football only: bet against another manager on who scores more fantasy football points in a gameweek. Resolves automatically once the gameweek closes. Only shown when this Clubhouse has a linked football competition.</div>
+            <div style={{ marginBottom: 6 }}><strong style={{ color: 'var(--text)' }}>Football GW</strong> — football only: bet against another manager on who scores more fantasy football points in the next gameweek, taken before it starts. Resolves automatically once the gameweek closes. Only shown when this Clubhouse has a linked football competition.</div>
             <div style={{ marginBottom: 6 }}><strong style={{ color: 'var(--text)' }}>Freeform</strong> — bet on anything, settled by agreement. After the event, either side declares a winner (or a push); the other confirms. If you disagree, either side can dispute and the Clubhouse owner arbitrates.</div>
-            <div>Your stake goes on the table when you send the bet and is only released once the bet resolves. The winner gets both stakes minus a 5% rake.</div>
+            <div>Your stake goes on the table when you send the bet and is only released once the bet resolves. The winner gets both stakes.</div>
           </div>
         )}
 
@@ -206,7 +202,7 @@ export function CreateChallengeModal({
                   <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', display: 'block', marginBottom: 6 }}>League</span>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {footballLeagues.map(l => (
-                      <Chip key={l.id} selected={leagueId === l.id} onClick={() => { setLeagueId(l.id); setGw(null); }}>{l.name}</Chip>
+                      <Chip key={l.id} selected={leagueId === l.id} onClick={() => setLeagueId(l.id)}>{l.name}</Chip>
                     ))}
                   </div>
                 </div>
@@ -217,13 +213,10 @@ export function CreateChallengeModal({
                     <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', display: 'block', marginBottom: 6 }}>Gameweek</span>
                     {gwLoading ? (
                       <LoadingRows rows={3} />
-                    ) : !current && !next ? (
+                    ) : !matchdayId ? (
                       <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>No upcoming gameweeks found.</div>
                     ) : (
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        {current && <Chip selected={gw === 'current'} onClick={() => setGw('current')}>Current · {gwLabel(current.matchday_id)}</Chip>}
-                        {next    && <Chip selected={gw === 'next'}    onClick={() => setGw('next')}>Next · {gwLabel(next.matchday_id)}</Chip>}
-                      </div>
+                      <div style={{ fontSize: 'var(--fs-body)', fontWeight: 600, color: 'var(--text)' }}>Next · {gwLabel(matchdayId)}</div>
                     )}
                   </div>
                 )}
@@ -252,7 +245,7 @@ export function CreateChallengeModal({
                 className="ffl-input" aria-invalid={overBudget || undefined} style={{ color: overBudget ? 'var(--neg)' : undefined }}
               />
               <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginTop: 5 }}>
-                Net win if you win: <span style={{ color: 'var(--pos)' }}>{netWin.toLocaleString()} coins</span> after 5% rake
+                If you win: <span style={{ color: 'var(--pos)' }}>+{stakeCoins.toLocaleString()} coins</span>, both stakes are yours
               </div>
             </div>
 

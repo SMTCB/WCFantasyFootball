@@ -97,7 +97,7 @@ test('Ana closes the bet and says Blue won; Ben objects; she owns the Clubhouse 
   await act(ana, WHO, 'Declare result');
   await sheet(ana).getByText('Blue', { exact: true }).click();
   await sheet(ana).getByRole('button', { name: 'Declare Outcome' }).click();
-  await says(ana, 'everyone has 24 hours to object');
+  await says(ana, 'it pays when everyone agrees');
   expect(await coins(ana)).toBe(before.ana - 50); // nothing is paid yet
 
   await openBets(ben);
@@ -142,7 +142,7 @@ test('for a typed answer, Ben sees who said what before he names the winner; Cle
   await expect(sheet(ben).getByRole('button', { name: /TEST_Cleo.*Three/ })).toBeVisible();
   await sheet(ben).getByRole('button', { name: /TEST_Ben.*Seven/ }).click();
   await sheet(ben).getByRole('button', { name: 'Declare Outcome' }).click();
-  await says(ben, 'everyone has 24 hours to object');
+  await says(ben, 'it pays when everyone agrees');
   await call('dispute_bet_outcome');
 
   await openBets(ana);
@@ -151,7 +151,39 @@ test('for a typed answer, Ben sees who said what before he names the winner; Cle
   await sheet(ana).getByRole('button', { name: 'Arbitrate & Pay Out' }).click();
   await says(ana, 'Decided — coins settled.');
   await openBets(ben);
-  await expect.poll(() => coins(ben)).toBe(before.ben + 45); // 100 in the pot, 5 are the cut, 50 were his own
+  await expect.poll(() => coins(ben)).toBe(before.ben + 50); // 100 in the pot, 50 were his own
+});
+
+test('everyone agrees with the result, so it pays at once; what the others answered shows when it is closed', async () => {
+  const RED = 'TEST_Who is first';
+  before = { ana: await coins(ana), ben: await coins(ben) };
+  const ids = await Promise.all([signedIn('TEST_Cleo'), stored('clubhouse', 'circles', 'name', 'TEST_Clubhouse')]);
+  const call = async (fn, args) => {
+    const { data, error } = await ids[0].client.rpc(fn, args);
+    expect(error).toBeNull();
+    return data;
+  };
+  const p_bet_id = await call('create_p2p_bet', { p_circle_id: ids[1].id, p_question: RED, p_answer_mode: 'freeform_text', p_allow_multiple_answers: false, p_target_mode: 'whole_clubhouse', p_target_user_ids: null, p_options: null, p_stake_coins: 20, p_starts_at: null, p_ends_at: null });
+  await call('submit_bet_answer', { p_bet_id, p_answer_text: 'TEST_Cleo' });
+  for (const [p, answer] of [[ben, 'TEST_Ben'], [ana, null]]) { // Ana joins and forgets to answer
+    await openBets(p);
+    await act(p, RED, 'Join');
+    await says(p, 'Joined');
+    if (!answer) continue;
+    await act(p, RED, 'Answer');
+    await sheet(p).getByPlaceholder('Your answer…').fill(answer);
+    await sheet(p).getByRole('button', { name: 'Submit Answer' }).click();
+    await says(p, 'Answer in.');
+  }
+  await call('close_p2p_bet', { p_bet_id });
+  await openBets(ana);
+  await expect.poll(() => coins(ana)).toBe(before.ana);
+  await call('declare_bet_outcome', { p_bet_id, p_winning_option_ids: null, p_winning_user_ids: [(await signedIn('TEST_Ben')).id] });
+  await openBets(ben);
+  await expect(card(ben, RED).getByText('The result: TEST_Ben had it right')).toBeVisible();
+  await act(ben, RED, "That's right");
+  await says(ben, 'Everyone agrees');
+  await expect.poll(() => coins(ben)).toBe(before.ben + 20);
 });
 
 test('Ben objects in a duel with Ana: the owner cannot decide her own bet, and in the end both get their coins back', async () => {
@@ -206,7 +238,7 @@ test('Ben and Cleo disagree, and the owner decides who is paid', async () => {
   await sheet(ana).getByRole('button', { name: 'Award TEST_Ben' }).click();
   await says(ana, 'Decided — coins settled.');
   await openBets(ben);
-  await expect.poll(() => coins(ben)).toBe(before.ben + 18); // 40 in the pot, 2 are the cut, 20 were his own
+  await expect.poll(() => coins(ben)).toBe(before.ben + 20); // 40 in the pot, 20 were his own
 });
 
 test('a settled bet can be played again with one tap, and the page keeps the score', async () => {

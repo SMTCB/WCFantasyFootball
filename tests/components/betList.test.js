@@ -16,6 +16,14 @@ describe('where a bet is listed, and what I can do with it', () => {
     expect(result.map(e => e.sub)).toEqual(['waiting for You to confirm']);
   });
 
+  it('the result of a group bet waits for everyone in it but the person who gave it', () => {
+    const said = more => group({ status: 'closed', declared_at: '2026-12-01', declared: 'Home', answer_mode: 'multiple_choice', is_participant: true, ...more });
+    const { waiting, result } = lists({ awaitingOutcome: [said(), said({ i_confirmed: true }), said({ creator_id: 'me' }), said({ is_participant: false }), said({ answer_mode: 'freeform_text', declared: 'Ben', i_confirmed: true })] });
+    expect(waiting.map(e => [e.lead, does(e)])).toEqual([['The result: Home', ['confirmGroup', 'disputeGroup']]]);
+    expect(result.map(does)).toEqual([['disputeGroup'], ['declareGroup'], [], ['disputeGroup']]);
+    expect(result.at(-1).sub).toBe('The result: Ben had it right · waiting for the others');
+  });
+
   it('only the person who made a group bet can close, cancel or share it', () => {
     const { live } = lists({ live: [group(), group({ creator_id: 'me' })] });
     expect(live.map(does)).toEqual([['answer'], ['answer', 'share', 'close', 'cancelGroup']]);
@@ -31,8 +39,8 @@ describe('where a bet is listed, and what I can do with it', () => {
   it('settled bets come newest first, with what I won or lost', () => {
     const on = resolved_at => ({ status: 'resolved', resolved_at });
     const history = [duel({ ...on('2026-12-01'), winner_id: 'me' }), duel({ ...on('2026-12-03'), winner_id: 'you' }), duel({ ...on('2026-12-02'), winner_id: null }), duel({ status: 'declined', updated_at: '2026-11-30' })];
-    expect(lists({ history }).settled.map(e => [e.tag.label, e.amount])).toEqual([['Lost', -50], ['Returned', null], ['Won', 45], ['Passed', null]]);
-    expect(duelRecord([...history, group({ status: 'resolved' })], 'me')).toEqual({ played: 2, won: 1, net: -5 });
+    expect(lists({ history }).settled.map(e => [e.tag.label, e.amount])).toEqual([['Lost', -50], ['Returned', null], ['Won', 50], ['Passed', null]]);
+    expect(duelRecord([...history, group({ status: 'resolved' })], 'me')).toEqual({ played: 2, won: 1, net: 0 });
   });
 });
 

@@ -23,8 +23,6 @@ const ROUND = 'TEST_429-r6';
 
 /** What a bet between friends is allowed to write: itself, coins, the Room and notices of the Clubhouse. */
 const MAY_CHANGE = /^(p2p_(bets|bet_\w+|challenges)|coin_(wallets|transactions)|clubhouse_(messages|notifications))$/;
-/** A settled round bet still puts one line in the league's news. It leaves with step 1 of the plan. */
-const ONE_NEWS_LINE = `gazette_entries WHERE entry_type <> 'p2p_result'`;
 
 const FRIENDS = `(p.proname ~ '(p2p|challenge|freeform|bet_outcome|bet_answer|bet_invite|settle_bet|(stale|expired|declared)_(bets?|disputes))' AND p.prosrc !~ 'bet_instances')`;
 const LEAGUE_BETS = `p.prosrc ~ '\\m(bet_instances|bet_submissions|bet_templates)\\M'`;
@@ -35,8 +33,7 @@ const NOT_A_BET = ['delete_user_data', 'export_user_data', 'update_p2p_config'];
 async function leagues() {
   const tables = (await query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`)).map((t) => t.tablename);
   const look = tables.filter((t) => !MAY_CHANGE.test(t)).map((t) =>
-    `SELECT '${t}' AS t, count(*) || ' rows ' || md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) AS f
-     FROM (SELECT * FROM ${t === 'gazette_entries' ? ONE_NEWS_LINE : `"${t}"`}) x`);
+    `SELECT '${t}' AS t, count(*) || ' rows ' || md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) AS f FROM "${t}" x`);
   return Object.fromEntries((await query(look.join(' UNION ALL '))).map((r) => [r.t, r.f]));
 }
 
@@ -111,6 +108,10 @@ describe('bets between friends leave the leagues alone', () => {
     await nightly('finalize_declared_bets');
     assert.equal(await status('p2p_bets', paid.bet), 'resolved');
 
+    const agreedByAll = await declared();
+    await call(BEN, 'confirm_p2p_bet', { p_bet_id: agreedByAll.bet });
+    assert.equal(await status('p2p_bets', agreedByAll.bet), 'resolved');
+
     const decided = await declared();
     await call(BEN, 'dispute_bet_outcome', { p_bet_id: decided.bet });
     await call(OWNER, 'arbitrate_bet_outcome', { p_bet_id: decided.bet, p_winning_option_ids: [decided.options.Away] });
@@ -126,9 +127,14 @@ describe('bets between friends leave the leagues alone', () => {
     await call(ANA, 'accept_bet_invite', { p_bet_id: typed.bet });
     await call(ANA, 'join_p2p_bet', { p_bet_id: typed.bet });
     await answer(ANA, typed.bet, { p_answer_text: '2-1' });
+    await answer(BEN, typed.bet, { p_answer_text: '0-0' });
     await query(`UPDATE p2p_bets SET starts_at = now() - interval '2 days', ends_at = now() - interval '1 day' WHERE id = $1`, [typed.bet]);
     await nightly('auto_close_expired_bets');
     await call(BEN, 'declare_bet_outcome', { p_bet_id: typed.bet, p_winning_user_ids: [ANA] });
+
+    const alone = await ask(OWNER);
+    await call(OWNER, 'close_p2p_bet', { p_bet_id: alone.bet });
+    assert.equal(await status('p2p_bets', alone.bet), 'cancelled');
 
     const refused = await ask(OWNER, { to: [BEN] });
     await call(BEN, 'decline_p2p_bet', { p_bet_id: refused.bet });

@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { HEAD } from './look';
 import { betError } from '../../lib/betText';
-import { BetSheet, CheckDot, RadioDot, PickerRow } from './parts';
+import { BetSheet, RadioDot, PickerRow } from './parts';
 
 // ── Submit answer drawer ───────────────────────────────────────────────────────
 export function SubmitAnswerModal({ bet, onClose, onSubmit, fetchAnswers, userId }) {
@@ -24,14 +24,6 @@ export function SubmitAnswerModal({ bet, onClose, onSubmit, fetchAnswers, userId
     })();
     return () => { cancelled = true; };
   }, [bet.id, fetchAnswers, userId]);
-
-  function toggleOption(id) {
-    if (bet.allow_multiple_answers) {
-      setOptionIds(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
-    } else {
-      setOptionIds([id]);
-    }
-  }
 
   async function handleSubmit() {
     if (isMC && optionIds.length === 0) { setError('Pick an answer'); return; }
@@ -62,9 +54,9 @@ export function SubmitAnswerModal({ bet, onClose, onSubmit, fetchAnswers, userId
         {isMC ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
             {(bet.options ?? []).map(opt => (
-              <PickerRow key={opt.id} selected={optionIds.includes(opt.id)} onClick={() => toggleOption(opt.id)}>
+              <PickerRow key={opt.id} selected={optionIds.includes(opt.id)} onClick={() => setOptionIds([opt.id])}>
                 <span style={{ flex: 1, fontSize: 'var(--fs-body)', color: 'var(--text)', fontWeight: 600 }}>{opt.label}</span>
-                {bet.allow_multiple_answers ? <CheckDot selected={optionIds.includes(opt.id)} /> : <RadioDot selected={optionIds.includes(opt.id)} />}
+                <RadioDot selected={optionIds.includes(opt.id)} />
               </PickerRow>
             ))}
           </div>

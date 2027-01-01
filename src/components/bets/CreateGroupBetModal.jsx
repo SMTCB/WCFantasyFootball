@@ -14,7 +14,6 @@ export function CreateGroupBetModal({
 
   const [question, setQuestion]           = useState(initialQuestion ?? '');
   const [answerMode, setAnswerMode]       = useState(initialAnswerMode ?? 'freeform_text');
-  const [allowMultiple, setAllowMultiple] = useState(false);
   const [options, setOptions]             = useState(['', '']);
   const [targetMode, setTargetMode]       = useState(() => {
     if (initialTargetMode) return initialTargetMode;
@@ -27,8 +26,6 @@ export function CreateGroupBetModal({
   });
   const [targetIds, setTargetIds]         = useState(initialTargetIds ?? []);
   const [stakeCoins, setStakeCoins]       = useState(initialStakeCoins ?? 100);
-  const [startsAt, setStartsAt]           = useState(() => toLocalInput(Date.now() + 5 * 60000));
-  const [noEnd, setNoEnd]                 = useState(false);
   const [endsAt, setEndsAt]               = useState(() => toLocalInput(Date.now() + 24 * 60 * 60000));
   const [submitting, setSubmitting]       = useState(false);
   const [error, setError]                 = useState(null);
@@ -71,10 +68,8 @@ export function CreateGroupBetModal({
     }
     if (stakeCoins < 10 || stakeCoins > 500) { setError('Stake must be between 10 and 500 coins'); return; }
     if (overBudget) { setError('Not enough coins'); return; }
-    if (!startsAt) { setError('Pick a start time'); return; }
-    const startsIso = new Date(startsAt).toISOString();
-    const endsIso = noEnd || !endsAt ? null : new Date(endsAt).toISOString();
-    if (endsIso && endsIso <= startsIso) { setError('End time must be after the start time'); return; }
+    if (!endsAt) { setError('Say until when people can join'); return; }
+    if (new Date(endsAt) <= new Date()) { setError('That time has passed already'); return; }
 
     setSubmitting(true); setError(null);
     try {
@@ -82,13 +77,11 @@ export function CreateGroupBetModal({
         circleId,
         question: trimmedQuestion,
         answerMode,
-        allowMultipleAnswers: isMC ? allowMultiple : false,
         targetMode: targetMode === 'one_person' ? 'selected_users' : targetMode,
         targetUserIds: (targetMode === 'selected_users' || targetMode === 'one_person') ? targetIds : null,
         options: isMC ? cleanOptions : null,
         stakeCoins,
-        startsAt: startsIso,
-        endsAt: endsIso,
+        endsAt: new Date(endsAt).toISOString(),
       });
       try { localStorage.setItem(`bet_target_pref:${circleId}:${currentUserId}`, targetMode); } catch { /* non-fatal */ }
       onClose();
@@ -227,12 +220,6 @@ export function CreateGroupBetModal({
                     style={{ padding: '7px 12px', borderRadius: 'var(--radius)', border: '1px dashed var(--rule)', background: 'transparent', cursor: 'pointer', fontSize: 'var(--fs-label)', color: 'var(--mute)' }}
                   >+ Add option</button>
                 )}
-                <label role="checkbox" aria-checked={allowMultiple} tabIndex={0} onClick={() => setAllowMultiple(v => !v)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAllowMultiple(v => !v); } }} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, cursor: 'pointer' }}>
-                  <CheckDot selected={allowMultiple} />
-                  <span
-                    style={{ fontSize: 'var(--fs-body)', color: 'var(--text2)' }}
-                  >Allow participants to pick multiple answers</span>
-                </label>
               </div>
             )}
 
@@ -307,25 +294,12 @@ export function CreateGroupBetModal({
             </div>
 
             {/* Timing */}
-            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-              <label style={{ flex: 1, display: 'block' }}>
-                <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', display: 'block', marginBottom: 6 }}>Starts</span>
-                <input
-                  type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)}
-                  className="ffl-input ffl-input--sm"
-                />
-              </label>
-              <label style={{ flex: 1, display: 'block' }}>
-                <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', display: 'block', marginBottom: 6 }}>Ends</span>
-                <input
-                  type="datetime-local" value={endsAt} disabled={noEnd} onChange={e => setEndsAt(e.target.value)}
-                  className="ffl-input ffl-input--sm" style={{ color: noEnd ? 'var(--mute)' : 'var(--text)', opacity: noEnd ? 0.5 : 1 }}
-                />
-              </label>
-            </div>
-            <label role="checkbox" aria-checked={noEnd} tabIndex={0} onClick={() => setNoEnd(v => !v)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setNoEnd(v => !v); } }} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, marginTop: -8, cursor: 'pointer' }}>
-              <CheckDot selected={noEnd} />
-              <span style={{ fontSize: 'var(--fs-body)', color: 'var(--text2)' }}>No fixed end time</span>
+            <label style={{ display: 'block', marginBottom: 16 }}>
+              <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', display: 'block', marginBottom: 6 }}>Closes (who gave no answer by then gets their coins back)</span>
+              <input
+                type="datetime-local" value={endsAt} onChange={e => setEndsAt(e.target.value)}
+                className="ffl-input ffl-input--sm"
+              />
             </label>
 
             </>)}
