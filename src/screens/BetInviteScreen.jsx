@@ -27,6 +27,7 @@ export default function BetInviteScreen({ onTaken }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [joined, setJoined] = useState(false); // in the Clubhouse, but the bet itself was refused
+  const [picked, setPicked] = useState(null); // the answer a visitor tapped, before signing in
   const autoTried = useRef(false);
 
   useEffect(() => {
@@ -37,7 +38,8 @@ export default function BetInviteScreen({ onTaken }) {
     return () => { alive = false; };
   }, [betId]);
 
-  const take = async () => {
+  // `answer` is the option they tapped; without one they are in first and answer on the next screen.
+  const take = async answer => {
     setBusy(true); setError('');
     const { data, error: err } = await supabase.rpc('accept_bet_invite', { p_bet_id: betId });
     if (err || data?.error) {
@@ -45,7 +47,9 @@ export default function BetInviteScreen({ onTaken }) {
       setBusy(false);
       return;
     }
-    const { error: refused } = await supabase.rpc('join_p2p_bet', { p_bet_id: betId });
+    const { error: refused } = answer
+      ? await supabase.rpc('answer_p2p_bet', { p_bet_id: betId, p_option_id: answer })
+      : await supabase.rpc('join_p2p_bet', { p_bet_id: betId });
     await refresh(); // the new Clubhouse, or the next screen says I have none
     setActiveCircleId(data.circle_id);
     onTaken?.('bet_link');
@@ -55,20 +59,21 @@ export default function BetInviteScreen({ onTaken }) {
       setBusy(false);
       return;
     }
-    navigate(`/bets?bet=${betId}`, { replace: true });
+    navigate(answer ? '/bets' : `/bets?bet=${betId}`, { replace: true });
   };
 
   const signIn = tab => {
-    sessionStorage.setItem(CHOSEN, betId);
+    sessionStorage.setItem(CHOSEN, [betId, picked].filter(Boolean).join(' '));
     navigate(`/auth?${tab}redirect=${encodeURIComponent(`/bet/${betId}`)}`);
   };
 
   // Back from sign-in/sign-up: take it, as they asked.
   useEffect(() => {
-    if (autoTried.current || authLoading || !user || !bet?.question || sessionStorage.getItem(CHOSEN) !== betId) return;
+    const chosen = sessionStorage.getItem(CHOSEN)?.split(' ');
+    if (autoTried.current || authLoading || !user || !bet?.question || !chosen || chosen[0] !== betId) return;
     autoTried.current = true;
     sessionStorage.removeItem(CHOSEN);
-    take();
+    take(chosen[1]);
   }, [authLoading, user, bet]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -95,18 +100,26 @@ export default function BetInviteScreen({ onTaken }) {
             </div>
             <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: 'var(--fs-body)', lineHeight: 1.4 }}>{bet.question}</div>
             <div style={{ color: 'var(--text2)', fontSize: 'var(--fs-label)' }}>
-              {bet.stake_coins} coins to take it
+              {bet.stake_coins ? `${bet.stake_coins} coins to take it` : 'No coins, just to be right'}
               {bet.ends_at ? ` · closes ${new Date(bet.ends_at).toLocaleString()}` : ''}
             </div>
             {error && <div role="alert" style={{ color: 'var(--neg)', fontSize: 'var(--fs-label)' }}>{error}</div>}
-            {!user && !authLoading && (
+            {bet.options && !joined && !authLoading && (
+              <div role="group" aria-label="Your answer" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {bet.options.map(o => (
+                  <button key={o.id} aria-pressed={user ? undefined : picked === o.id} disabled={busy} onClick={() => (user ? take(o.id) : setPicked(o.id))}
+                    style={{ ...(user || picked === o.id ? goldButton : button), flex: 1, minWidth: 90, padding: '0 14px' }}>{o.label}</button>
+                ))}
+              </div>
+            )}
+            {!user && !authLoading && (!bet.options || picked) && (
               <>
                 <div style={{ color: 'var(--text2)', fontSize: 'var(--fs-label)' }}>New here? You start with 500 free coins.</div>
                 <button onClick={() => signIn('tab=signup&')} style={goldButton}>Create an account and take the bet</button>
                 <button onClick={() => signIn('')} style={button}>I have an account</button>
               </>
             )}
-            {user && !joined && <button onClick={take} disabled={busy} style={{ ...goldButton, opacity: busy ? 0.6 : 1 }}>{busy ? 'Taking the bet…' : 'Take the bet'}</button>}
+            {user && !joined && !bet.options && <button onClick={() => take()} disabled={busy} style={{ ...goldButton, opacity: busy ? 0.6 : 1 }}>{busy ? 'Taking the bet…' : 'Take the bet'}</button>}
             {joined && <button onClick={() => navigate('/bets', { replace: true })} style={button}>See the bets in {bet.clubhouse}</button>}
           </>
         )}

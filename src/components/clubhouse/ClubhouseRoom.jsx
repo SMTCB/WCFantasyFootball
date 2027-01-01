@@ -20,6 +20,7 @@ import OpenBets from './room/OpenBets';
 import RoomComposer from './room/RoomComposer';
 
 // The create-a-bet sheet lives in the shared bet kit; load it only when someone taps the dice.
+const SubmitAnswerModal = lazyPage(() => import('../bets/SubmitAnswerModal').then(m => ({ default: m.SubmitAnswerModal })));
 const NewBetModal = lazyPage(() => import('../bets/NewBetModal').then(m => ({ default: m.NewBetModal })));
 
 const BODY = { fontFamily: 'Archivo, sans-serif' };
@@ -175,12 +176,18 @@ export default function ClubhouseRoom({ circleId, members, activeCircle, feed = 
       {threadRef && (
         <BetThread channelId={channelId} userId={user?.id} betRef={threadRef} onClose={() => setThreadRef(null)} />
       )}
+      {bets.answering && (
+        <Suspense fallback={null}>
+          <SubmitAnswerModal bet={bets.answering} onClose={bets.stopAnswering} onSubmit={bets.answer} />
+        </Suspense>
+      )}
       {showBet && (
         <Suspense fallback={null}>
           <NewBetModal
             onClose={() => setShowBet(false)}
             onCreateChallenge={bets.createChallenge}
             onCreateBet={bets.createBet}
+            onPutBet={bets.byAnswer ? bets.putBet : null}
             wallet={wallet}
             circleId={circleId}
             circleName={activeCircle?.name}

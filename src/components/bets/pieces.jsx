@@ -22,6 +22,16 @@ export function Btn({ kind = 'ghost', onClick, disabled, children, small }) {
   );
 }
 
+/** A ready-made bet. */
+export function Chip({ onClick, children }) {
+  return (
+    <button type="button" onClick={onClick} className="hit-44"
+      style={{ minHeight: 32, padding: '0 11px', borderRadius: 100, border: '1px solid var(--rule)', background: 'var(--elev)', color: 'var(--text2)', fontSize: 'var(--fs-micro)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+      {children}
+    </button>
+  );
+}
+
 export function SectionHead({ title, count, tone }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 9px' }}>

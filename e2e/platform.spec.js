@@ -7,7 +7,7 @@ import { openReport } from './fixtures/reportMock.js';
 import { openStats } from './fixtures/statsMock.js';
 import { openTransfers } from './fixtures/transfersMock.js';
 import { mockMyTeam, MOCK_LEAGUE_ID } from './fixtures/myTeamMock.js';
-import { mockClubhouse, CLUB } from './fixtures/clubhouseMock.js';
+import { mockClubhouse, CLUB, ME } from './fixtures/clubhouseMock.js';
 import { mockBets, duel, group } from './fixtures/betsMock.js';
 
 const ROUTES = [
@@ -1456,7 +1456,6 @@ async function openRoom(page, on = '') {
 
 // ── 3c. The Bets screen (fixed answers) ───────────────────────────────────────
 test.describe('Bets — what is waiting, in play and settled', () => {
-  const ME = '00000000-0000-0000-0000-000000000000';
   const open = async (page, opts, at = '') => {
     const bets = await mockBets(page, opts);
     await skipOnboarding(page);
@@ -1706,6 +1705,111 @@ test.describe('Bets — what is waiting, in play and settled', () => {
     await part(page, 'Live now').getByRole('button', { name: /Tom is late on Sunday/ }).click();
     await expect(side).toContainText('Tom is late on Sunday');
     await expect(side.getByRole('button', { name: 'Declare result' })).toBeVisible();
+  });
+});
+
+// A Clubhouse where a bet is one sentence and an answer is how you join.
+test.describe('Bets — in one tap', () => {
+  const YN = [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }];
+  const ours = (id, question, more) => group(id, question, { answer_mode: 'multiple_choice', options: YN, stake_coins: 50, participant_count: 1, can_take: true, ...more });
+  const part = (page, name) => page.getByRole('region', { name, exact: true });
+  const tap = (where, name) => where.getByRole('button', { name, exact: true }).click();
+  const start = async (page, { rows, ...more } = {}) => {
+    const bets = await mockBets(page, { duels: [], groups: {}, rows: { p2p_bet_circles: [{ circle_id: CLUB }], ...rows }, ...more });
+    await skipOnboarding(page);
+    await page.goto('/bets');
+    await expect(part(page, 'New bet').getByRole('button', { name: 'Put it on the table' })).toBeVisible({ timeout: 15000 });
+    return bets;
+  };
+
+  test('one sentence and one button: the rest has a default', async ({ page }) => {
+    let no = 'DAILY_LIMIT_REACHED (limit=5)';
+    const { sent } = await start(page, { refuse: name => name === 'put_p2p_bet' && no });
+    const form = part(page, 'New bet');
+    await tap(form, 'Put it on the table');
+    await expect(form.getByRole('alert')).toHaveText('Say what the bet is');
+    await form.getByLabel('What the bet is').fill('Does Dan arrive on time?');
+    await expect(form.getByRole('button', { name: /^Everyone/ })).toContainText('Everyone · yes or no · 50 coins · closes in 24 hours');
+    await tap(form, 'Put it on the table');
+    await expect(form.getByRole('alert')).toContainText('the most bets allowed today');
+    await expect(form.getByLabel('What the bet is')).toHaveValue('Does Dan arrive on time?');
+    no = false;
+    await tap(form, 'Put it on the table');
+    await expect(page.getByRole('status').filter({ hasText: 'On the table.' })).toBeVisible();
+    await expect(form.getByLabel('What the bet is')).toHaveValue('');
+    expect(sent('put_p2p_bet').at(-1)).toMatchObject({ p_circle_id: CLUB, p_question: 'Does Dan arrive on time?', p_my_answer: null, p_options: ['Yes', 'No'], p_typed: false, p_stake_coins: 50, p_target_user_ids: null });
+  });
+
+  test('what I typed stays when my friends arrive later, and the button is on the first screen of a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    let wait = false, go;
+    const held = new Promise(ok => { go = ok; });
+    await start(page);
+    await page.route(/circle_members.*joined_at/, async route => { if (wait) await held; await route.fallback(); });
+    wait = true;
+    await page.reload();
+    const form = part(page, 'New bet');
+    await form.getByLabel('What the bet is').fill('Does Dan arrive on time?');
+    await expect(form.getByRole('button', { name: 'Put it on the table' })).toBeInViewport({ ratio: 1 });
+    go();
+    await form.getByRole('button', { name: /^Everyone/ }).click();
+    await expect(form.getByRole('button', { name: 'Some friends, or one' })).toBeVisible();
+    await expect(form.getByLabel('What the bet is')).toHaveValue('Does Dan arrive on time?');
+  });
+
+  test('everything can be changed: for whom, the answers, the coins and when it closes', async ({ page }) => {
+    const { sent } = await start(page, { rows: { leagues: [{ tournament_id: '1593', circle_id: CLUB }], fixtures: [{ kickoff_at: '2099-01-01T20:00:00Z' }] } });
+    const form = part(page, 'New bet');
+    await form.getByLabel('What the bet is').fill('Who wins the quiz?');
+    await form.getByRole('button', { name: /^Everyone/ }).click();
+    await tap(form, 'Some friends, or one');
+    await form.getByRole('button', { name: /Tom/ }).click();
+    await tap(form, 'Your own');
+    await form.getByLabel('Answer 1').fill('Tom');
+    await form.getByLabel('Answer 2').fill('Me');
+    await tap(form, '+ Another answer');
+    await form.getByLabel('Answer 3').fill('Nobody');
+    await tap(form, 'None, just to be right');
+    await tap(form, 'At the next kick-off');
+    await tap(form.getByRole('group', { name: /^Your answer/ }), 'Me');
+    await expect(form.getByRole('button', { name: /^Tom ·/ })).toContainText('Tom · 3 answers · just to be right · closes at kick-off');
+    await tap(form, 'Put it on the table');
+    await expect.poll(() => sent('put_p2p_bet')).toEqual([{ p_circle_id: CLUB, p_question: 'Who wins the quiz?', p_my_answer: 'Me', p_options: ['Tom', 'Me', 'Nobody'], p_typed: false, p_stake_coins: 0, p_target_user_ids: ['u3'], p_ends_at: '2099-01-01T20:00:00.000Z' }]);
+  });
+
+  test('a tap on an answer is how I join, and a typed answer too', async ({ page }) => {
+    const { sent } = await start(page, { groups: { [CLUB]: [ours('g1', 'Is Dan late?'), ours('g2', 'What will Dan say?', { answer_mode: 'freeform_text', options: null })] } });
+    const card = text => part(page, 'Waiting on you').getByRole('group', { name: text, exact: true });
+    await tap(card('Is Dan late?'), 'No');
+    await expect(page.getByRole('status').filter({ hasText: 'You are in: 50 coins.' })).toBeVisible();
+    await tap(card('What will Dan say?'), 'Answer');
+    await page.getByRole('dialog').getByRole('textbox').fill('Traffic');
+    await page.getByRole('dialog').getByRole('button', { name: /submit|send|save/i }).click();
+    await expect.poll(() => sent('answer_p2p_bet')).toEqual([{ p_bet_id: 'g1', p_option_id: 'n', p_answer_text: null }, { p_bet_id: 'g2', p_option_id: null, p_answer_text: 'Traffic' }]);
+    expect(sent('join_p2p_bet')).toEqual([]);
+  });
+
+  test('my own bet can be changed until a friend is in', async ({ page }) => {
+    const mine = more => ({ creator_id: ME, can_take: false, is_participant: true, my_answer: 'Yes', ends_at: '2099-01-01T20:00:00Z', ...more });
+    const { sent } = await start(page, { groups: { [CLUB]: [ours('g1', 'Is Dan late?', mine({ can_change: true })), ours('g2', 'Is Ana late?', mine({ can_change: false, participant_count: 2 }))] } });
+    const card = text => part(page, 'Live now').getByRole('group', { name: text, exact: true });
+    await expect(card('Is Ana late?')).toContainText('you said Yes · 2 in');
+    await expect(card('Is Ana late?').getByRole('button', { name: 'Change bet' })).toHaveCount(0);
+    await tap(card('Is Dan late?'), 'Change bet');
+    const form = page.getByRole('dialog');
+    await expect(form.getByRole('button', { name: 'Yes', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await form.getByLabel('What the bet is').fill('Is Dan very late?');
+    await tap(form, 'Save');
+    await expect(form).toHaveCount(0);
+    expect(sent('change_p2p_bet')).toEqual([{ p_bet_id: 'g1', p_question: 'Is Dan very late?', p_my_answer: 'Yes', p_options: ['Yes', 'No'], p_typed: false, p_stake_coins: 50, p_target_user_ids: null, p_ends_at: '2099-01-01T20:00:00.000Z' }]);
+  });
+
+  test('in a Clubhouse without it, the forms are the ones of before', async ({ page }) => {
+    await start(page, { clubs: [['TEST_C2', 'TEST_Other']] });
+    const form = part(page, 'New bet');
+    await form.getByRole('combobox', { name: 'Clubhouse' }).selectOption({ label: 'TEST_Other' });
+    await expect(form.getByRole('button', { name: 'Open it to anyone' })).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Put it on the table' })).toHaveCount(0);
   });
 });
 

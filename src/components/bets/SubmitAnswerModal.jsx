@@ -13,6 +13,7 @@ export function SubmitAnswerModal({ bet, onClose, onSubmit, fetchAnswers, userId
   const [error, setError]             = useState(null);
 
   useEffect(() => {
+    if (!fetchAnswers) return undefined; // not in it yet, so no answer either
     let cancelled = false;
     (async () => {
       const { data } = await fetchAnswers(bet.id);

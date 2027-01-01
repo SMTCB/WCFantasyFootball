@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { betError } from '../lib/betText';
+import { betError, stakeWords } from '../lib/betText';
 import { readClubhousePeople } from './useClubhousePeople';
 import { useToast } from './useToast';
 
@@ -42,18 +42,27 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
     }
   }, [show]);
 
+  // Who a bet is for, when that is not the whole Clubhouse. Null = could not be read.
+  const peopleOf = async it => {
+    if (it.target_mode !== 'selected_users') return [];
+    const { data, error } = await supabase.from('p2p_bet_targets').select('user_id').eq('bet_id', it.id);
+    return error ? null : data.map(t => t.user_id);
+  };
+
+  const change = async it => {
+    const targetIds = await peopleOf(it);
+    if (!targetIds) return show('Could not open the bet', 'error');
+    return openNew('change', { circleId: it.circle_id, bet: it, targetIds });
+  };
+
   const rematch = async it => {
     if (it.kind === 'challenge') {
       return openNew('duel', { betType: it.bet_type, circleId: it.circle_id, stakeCoins: it.stake_coins, question: it.question ?? '',
         opponentId: it.challenger_id === userId ? it.opponent_id : it.challenger_id });
     }
-    let targetIds = [];
-    if (it.target_mode === 'selected_users') {
-      const { data, error } = await supabase.from('p2p_bet_targets').select('user_id').eq('bet_id', it.id);
-      if (error) return show('Could not open the old bet', 'error');
-      targetIds = data.map(t => t.user_id);
-    }
-    return openNew('group', { circleId: it.circle_id, question: it.question, answerMode: it.answer_mode, stakeCoins: it.stake_coins, targetMode: it.target_mode, targetIds });
+    const targetIds = await peopleOf(it);
+    if (!targetIds) return show('Could not open the old bet', 'error');
+    return openNew('group', { circleId: it.circle_id, question: it.question, answerMode: it.answer_mode, stakeCoins: it.stake_coins, targetMode: it.target_mode, targetIds, options: it.options?.map(o => o.label) });
   };
 
   // The invite link of a bet: whoever opens it can take the bet and joins the clubhouse with it.
@@ -63,6 +72,13 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
       if (navigator.share) await navigator.share({ title: 'Take my bet', url });
       else { await navigator.clipboard.writeText(url); show('Link copied.', 'success'); }
     } catch { /* share sheet dismissed */ }
+  };
+
+  /** For forms that show a refusal themselves: throws it. */
+  const submit = async (work, done) => {
+    await work();
+    if (done) show(done, 'success');
+    refetchWallet();
   };
 
   const ask = name => item => setForm({ name, item });
@@ -76,6 +92,7 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
     declare:      ask('declare'),
     decide:       ask('decide'),
     join:         it => run(() => groups.joinBet(it.id), 'Joined — your coins are on the table.'),
+    tap:          (it, optionId) => run(() => groups.answerBet(it.id, { optionId }), it.is_participant ? 'Answer changed.' : `You are in: ${stakeWords(it.stake_coins)}.`),
     passGroup:    it => run(() => groups.declineBet(it.id), 'Passed.'),
     close:        it => run(() => groups.closeBet(it.id), 'Betting closed — now declare the result.'),
     confirmGroup: it => run(() => groups.confirmOutcome(it.id), gave => (gave.paid ? 'Everyone agrees — coins settled.' : 'Thanks. It pays as soon as everyone agrees.')),
@@ -85,13 +102,14 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
     cancelGroup:  ask('cancelGroup'),
     disputeGroup: ask('disputeGroup'),
     share,
+    change,
     rematch,
   };
 
   return {
     busy, form, openNew,
     closeForm: useCallback(() => setForm(null), []),
-    act: (does, item) => ACTIONS[does](item),
+    act: (does, item, chosen) => ACTIONS[does](item, chosen),
     /** A new duel from the composer. True when it was sent. */
     put: ({ circleId, opponentId, stakeCoins, question }) => run(
       () => duels.createChallenge({ circleId, betType: 'freeform', opponentId, stakeCoins, question }),
@@ -99,11 +117,7 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
     ),
     cancelGroup:  it => run(() => groups.cancelBet(it.id), 'Cancelled — coins returned.'),
     disputeGroup: it => run(() => groups.disputeOutcome(it.id), DISPUTED),
-    /** For forms that show a refusal themselves: throws it. */
-    submit: async (work, done) => {
-      await work();
-      if (done) show(done, 'success');
-      refetchWallet();
-    },
+    submit,
+    putOnTable: (circleId, bet) => submit(() => groups.putBet(circleId, bet), 'On the table.'),
   };
 }

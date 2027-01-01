@@ -6,6 +6,7 @@ import { Icon } from '../UiIcons';
 import { HEAD } from './look';
 import { BetSheet } from './parts';
 import { CreateGroupBetModal } from './CreateGroupBetModal';
+import OneTapSheet from './OneTapSheet';
 import { CreateChallengeModal } from './CreateChallengeModal';
 
 // ── Unified "New Bet" entry point ──────────────────────────────────────────────
@@ -73,7 +74,7 @@ export function NoClubhousePrompt({ onClose }) {
 
 // Exported so the Room can open it in place (lazy-loaded there).
 export function NewBetModal({
-  onClose, onCreateChallenge, onCreateBet, wallet, circleId, circleName,
+  onClose, onCreateChallenge, onCreateBet, onPutBet, wallet, circleId, circleName,
   currentUserId, members, footballLeagues, betsEnabled,
 }) {
   const hasCompetitions = (footballLeagues ?? []).length > 0;
@@ -110,6 +111,10 @@ export function NewBetModal({
         forcedBetType="freeform"
       />
     );
+  }
+
+  if (onPutBet) {
+    return <OneTapSheet onClose={onClose} onPut={onPutBet} circleId={circleId} people={members ?? []} userId={currentUserId} balance={wallet?.balance} />;
   }
 
   return (

@@ -25,8 +25,8 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
 | [SettingsScreen](#settingsscreen) | `/settings` | 10 | platform, settings-screen |
 | [WalletScreen](#walletscreen) | `/wallet` | 7 | platform, wallet-screen |
-| [BetsScreen](#betsscreen) | `/bets` | 46 | platform |
-| [MyBetsScreen](#mybetsscreen) | `/my-bets` | 13 | platform |
+| [BetsScreen](#betsscreen) | `/bets` | 51 | platform |
+| [MyBetsScreen](#mybetsscreen) | `/my-bets` | 14 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 24 | f1-screens, platform |
 | [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 30 | f1-screens, platform |
 | [F1SeasonBetsScreen](#f1seasonbetsscreen) | `/f1/:paddockId/season` | 13 | f1-screens |
@@ -39,8 +39,8 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [TennisLeaderboardScreen](#tennisleaderboardscreen) | `/tennis/leaderboard` | 12 | platform, tennis-screens |
 | [TennisAtpFinalsScreen](#tennisatpfinalsscreen) | `/tennis/finals` | 10 | platform, tennis-screens |
 | [TennisAdminScreen](#tennisadminscreen) | `/tennis/admin` | 11 | tennis-screens |
-| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 85 | platform, platform-clubhouse, platform-digest |
-| [HomeDashboardScreen](#homedashboardscreen) | `/home` | 36 | platform, platform-clubhouse |
+| [ClubhouseScreen](#clubhousescreen) | `/clubhouse`, `/clubhouse/:circleId` | 93 | platform, platform-clubhouse, platform-digest |
+| [HomeDashboardScreen](#homedashboardscreen) | `/home` | 37 | platform, platform-clubhouse |
 | [TrophyCabinetScreen](#trophycabinetscreen) | `/trophy` | 8 | platform, trophy-cabinet-screen |
 
 "Parts" is how many other files the screen pulls in.
@@ -64,7 +64,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 - **Hooks:** `useAuth`
 - **Tables:** none
-- **Database functions:** `accept_bet_invite`, `get_bet_invite_preview`, `join_p2p_bet`
+- **Database functions:** `accept_bet_invite`, `answer_p2p_bet`, `get_bet_invite_preview`, `join_p2p_bet`
 - **Edge Functions:** none
 
 ### DesignKitScreen
@@ -152,9 +152,9 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/BetsScreen.jsx](../../src/screens/BetsScreen.jsx)
 
-- **Hooks:** `useAllBets`, `useAuth`, `useBetActions`, `useBetsScreen`, `useChallengeLiveTotals`, `useChallenges`, `useClubhousePeople`, `useGroupBets`, `useLiveUpdates`, `useP2PStreak`, `useToast`, `useViewport`, `useWallet`
-- **Tables:** `circle_members`, `clubhouse_channels`, `clubhouse_messages`, `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `p2p_bet_targets`, `users`
-- **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `confirm_p2p_bet`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_clubhouse_competitions`, `get_live_league_table`, `get_my_challenges`, `get_my_p2p_streak`, `get_my_wallet`, `get_open_challenges`, `join_p2p_bet`, `p2p_bet_people`, `submit_bet_answer`
+- **Hooks:** `useAllBets`, `useAuth`, `useBetActions`, `useBetsScreen`, `useChallengeLiveTotals`, `useChallenges`, `useClubhousePeople`, `useGroupBets`, `useLiveUpdates`, `useNextKickOff`, `useOneTap`, `useP2PStreak`, `useToast`, `useViewport`, `useWallet`
+- **Tables:** `circle_members`, `clubhouse_channels`, `clubhouse_messages`, `fixtures`, `leagues`, `matchday_deadlines`, `p2p_bet_circles`, `p2p_bet_participants`, `p2p_bet_targets`, `users`
+- **Database functions:** `accept_p2p_challenge`, `answer_p2p_bet`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `change_p2p_bet`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `confirm_p2p_bet`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_clubhouse_competitions`, `get_live_league_table`, `get_my_challenges`, `get_my_p2p_streak`, `get_my_wallet`, `get_open_challenges`, `join_p2p_bet`, `p2p_bet_people`, `put_p2p_bet`, `submit_bet_answer`
 - **Edge Functions:** none
 
 ### MyBetsScreen
@@ -278,9 +278,9 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 
 [src/screens/ClubhouseScreen.jsx](../../src/screens/ClubhouseScreen.jsx)
 
-- **Hooks:** `useAuth`, `useBetRecords`, `useChallenges`, `useClubhouseChat`, `useClubhouseFrontpage`, `useConfirmDialog`, `useGroupBets`, `useHereNow`, `useLiveUpdates`, `useLoaded`, `useMyLeaguePositions`, `useRoomBets`, `useRoomChannel`, `useRoomHeight`, `useRoomPulse`, `useRoomReactions`, `useViewport`, `useWallet`, `useYourMove`
-- **Tables:** `clubhouse_channels`, `clubhouse_messages`, `clubhouse_reactions`, `fixtures`, `frontpage_comments`, `frontpage_editions`, `frontpage_reactions`, `league_members`, `leagues`, `matchday_deadlines`, `p2p_bet_participants`, `squads`, `users`
-- **Database functions:** `accept_p2p_challenge`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `confirm_p2p_bet`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_my_challenges`, `get_my_wallet`, `get_open_challenges`, `get_paddock_leaderboard`, `get_player_box_leaderboard`, `join_p2p_bet`, `p2p_bet_people`, `submit_bet_answer`
+- **Hooks:** `useAuth`, `useBetRecords`, `useChallenges`, `useClubhouseChat`, `useClubhouseFrontpage`, `useConfirmDialog`, `useGroupBets`, `useHereNow`, `useLiveUpdates`, `useLoaded`, `useMyLeaguePositions`, `useNextKickOff`, `useOneTap`, `useRoomBets`, `useRoomChannel`, `useRoomHeight`, `useRoomPulse`, `useRoomReactions`, `useViewport`, `useWallet`, `useYourMove`
+- **Tables:** `clubhouse_channels`, `clubhouse_messages`, `clubhouse_reactions`, `fixtures`, `frontpage_comments`, `frontpage_editions`, `frontpage_reactions`, `league_members`, `leagues`, `matchday_deadlines`, `p2p_bet_circles`, `p2p_bet_participants`, `squads`, `users`
+- **Database functions:** `accept_p2p_challenge`, `answer_p2p_bet`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `change_p2p_bet`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `confirm_p2p_bet`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_my_challenges`, `get_my_wallet`, `get_open_challenges`, `get_paddock_leaderboard`, `get_player_box_leaderboard`, `join_p2p_bet`, `p2p_bet_people`, `put_p2p_bet`, `submit_bet_answer`
 - **Edge Functions:** `generate-frontpage-edition`
 
 ### HomeDashboardScreen
@@ -330,7 +330,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `f1_scores` | F1Home, F1Report |
 | `f1_year_results` | F1SeasonBets, F1Standings, F1Report, F1Admin |
 | `fantasy_points` | League, Recap, HomeDashboard |
-| `fixtures` | League, WishlistDraft, Recap, Bracket, Clubhouse, HomeDashboard |
+| `fixtures` | League, WishlistDraft, Recap, Bracket, Bets, Clubhouse, HomeDashboard |
 | `frontpage_comments` | Clubhouse |
 | `frontpage_editions` | Clubhouse |
 | `frontpage_reactions` | Clubhouse |
@@ -342,6 +342,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `league_notifications` | League |
 | `leagues` | League, Draft, DraftRecovery, WishlistDraft, Bets, Clubhouse |
 | `matchday_deadlines` | League, Recap, Bets, Clubhouse, HomeDashboard |
+| `p2p_bet_circles` | Bets, Clubhouse |
 | `p2p_bet_participants` | Bets, Clubhouse |
 | `p2p_bet_targets` | Bets |
 | `player_availability_flags` | League |
@@ -374,6 +375,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `accept_p2p_challenge` | Bets, Clubhouse |
 | `accept_trade_proposal` | League |
 | `activate_chip` | League |
+| `answer_p2p_bet` | BetInvite, Bets, Clubhouse |
 | `arbitrate_bet_outcome` | Bets, Clubhouse |
 | `arbitrate_freeform_result` | Bets, Clubhouse |
 | `bet_pick_counts` | League |
@@ -381,6 +383,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `cancel_p2p_bet` | Bets, Clubhouse |
 | `cancel_p2p_challenge` | Bets, Clubhouse |
 | `cancel_trade_proposal` | League |
+| `change_p2p_bet` | Bets, Clubhouse |
 | `claim_draft_player` | DraftRecovery |
 | `claim_p2p_challenge` | Bets, Clubhouse |
 | `clear_joker` | League |
@@ -439,6 +442,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `mark_notification_read` | League |
 | `p2p_bet_people` | Bets, Clubhouse |
 | `place_bid` | League |
+| `put_p2p_bet` | Bets, Clubhouse |
 | `reject_trade_proposal` | League |
 | `reopen_wishlist_draft` | League |
 | `resolve_bet` | League |
