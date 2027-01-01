@@ -718,8 +718,9 @@
         {"text": "With more Clubhouses I can look at the bets of one, and a new bet goes there.", "tests": ["platform: with more Clubhouses I can look"]},
         {"text": "My bets lists the group bets I am in from every Clubhouse, and a tap opens the bet's Clubhouse.", "tests": ["platform: each is listed by where it stands"]},
         {"text": "Tapping a bet opens the conversation about it.", "tests": ["platform: phone — tapping a bet", "platform: desktop — the first open bet"]},
-        {"text": "Where it is switched on, a new bet is one sentence and one button. Everybody, yes or no, 50 coins and 24 hours are filled in, and I can change each of them.", "tests": ["oneTapBet: needs nothing but the sentence", "platform: one sentence and one button", "platform: everything can be changed", "wagersOneTap: Ana writes one sentence"]},
-        {"text": "There, a tap on an answer is how I join. I can change my answer until the bet closes.", "tests": ["platform: a tap on an answer is how I join", "wagersOneTap: Ben taps an answer"]},
+        {"text": "A new bet is one sentence and one button. Everybody, yes or no, 50 coins and 24 hours are filled in, and I can change each of them.", "tests": ["oneTapBet: needs nothing but the sentence", "platform: one sentence and one button", "platform: everything can be changed", "wagersOneTap: Ana writes one sentence"]},
+        {"text": "A new Clubhouse has these bets from the start.", "tests": ["bet-in-one-tap: a new Clubhouse"]},
+        {"text": "A tap on an answer is how I join. I can change my answer until the bet closes.", "tests": ["platform: a tap on an answer is how I join", "wagersOneTap: Ben taps an answer"]},
         {"text": "I can change my bet until the first friend is in. After that it is fixed.", "tests": ["platform: my own bet can be changed", "wagersOneTap: Ben taps an answer", "betList: says what I said"]},
         {"text": "A bet can be for no coins, just to be right. Then nobody's coins move.", "tests": ["wagersOneTap: in the Room", "leagues-untouched: every kind of bet"]},
         {"text": "Somebody new who taps an answer on a bet link is in the bet with that answer after making an account.", "tests": ["betInvite: somebody new taps an answer", "wagersOneTap: somebody new opens"]},
@@ -731,7 +732,7 @@
         {"text": "Round-total duels are paid by themselves after the round.", "tests": ["p2p-challenges: win/loss: winner nets"]}
       ],
       "rules": [
-        {"text": "Stake: 10 to 500 coins, or none where bets are made in one tap. A league can set other limits for duels.", "where": ["create_p2p_bet", "create_p2p_challenge"]},
+        {"text": "Stake: 10 to 500 coins, or none at all. A league can set other limits for duels.", "where": ["create_p2p_bet", "create_p2p_challenge"]},
         {"text": "At most 5 new bets a day per person and Clubhouse.", "where": ["create_p2p_bet", "create_p2p_challenge"]},
         {"text": "The whole pot goes to the winners. A coin that cannot be shared goes to who joined first.", "where": ["settle_bet_coins", "resolve_p2p_challenge", "settle_freeform_challenge"]},
         {"text": "A group bet always closes, after 24 hours unless another time was given. Who gave no answer by then gets the coins back; with fewer than two answers everyone does.", "where": ["create_p2p_bet", "_close_p2p_bet"]},

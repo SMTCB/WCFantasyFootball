@@ -4,7 +4,7 @@
 // This file runs last: it spends coins and bets of the day that other tests count.
 import { test, expect, devices } from '@playwright/test';
 import { coins, openBrowserFor, requireSettings, signIn } from '../live/people.js';
-import { aNewBettingDay, coinsOf, disputeTimeIsUp, signedIn, stored } from './football.js';
+import { aNewBettingDay, coinsOf, disputeTimeIsUp, oneTap, signedIn, stored } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -16,6 +16,7 @@ const screen = (device, info) => {
 test.beforeAll(async ({ browser }, info) => {
   requireSettings();
   await aNewBettingDay();
+  await oneTap(false); // the forms of before, until they are gone
   ana = await openBrowserFor(browser, 'TEST_Ana', { ...screen('Desktop Chrome', info), timezoneId: 'Asia/Tokyo' });
   ben = await openBrowserFor(browser, 'TEST_Ben', { ...screen('Pixel 7', info), timezoneId: 'Europe/London' });
   await Promise.all([signIn(ana), signIn(ben)]);
@@ -25,6 +26,7 @@ test.afterEach(async ({}, info) => {
   for (const p of [ana, ben]) if (p) await p.page.screenshot({ path: info.outputPath(`${p.name}.png`) });
 });
 test.afterAll(async () => {
+  await oneTap(true);
   await ana?.context.close();
   await ben?.context.close();
 });
@@ -278,6 +280,7 @@ test('someone alone in a Clubhouse makes a bet and shares its link, and it opens
   const LONELY = 'TEST_Who comes first';
   const { client } = await signedIn('TEST_Ben');
   const { data } = await client.rpc('create_circle', { p_name: 'TEST_Just Ben' });
+  await oneTap(false, data.circle_id);
   await ben.page.goto(`/clubhouse/${data.circle_id}`);
   await ben.page.getByRole('button', { name: 'Invite with a bet' }).click();
   await sheet(ben).getByPlaceholder('Benfica beat Porto').fill(LONELY);

@@ -187,7 +187,6 @@ describe('a bet in one tap', () => {
   });
 
   it('only people in a Clubhouse see that it has this, nobody can switch it on, and the inner functions are closed', async () => {
-    await query('INSERT INTO p2p_bet_circles (circle_id) VALUES ($1)', [CIRCLE]);
     assert.equal((await as(ANA, 'SELECT circle_id FROM p2p_bet_circles')).length, 1);
     const stranger = await queryOne('SELECT id FROM users u WHERE NOT EXISTS (SELECT 1 FROM circle_members m WHERE m.circle_id = $1 AND m.user_id = u.id) LIMIT 1', [CIRCLE]);
     if (stranger) assert.equal((await as(stranger.id, 'SELECT circle_id FROM p2p_bet_circles')).length, 0);
@@ -199,7 +198,13 @@ describe('a bet in one tap', () => {
     }
   });
 
+  it('a new Clubhouse has it from the start', async () => {
+    const { circle_id } = await call(ANA, 'create_circle', { p_name: 'TEST_New' });
+    assert.ok(await queryOne('SELECT 1 FROM p2p_bet_circles WHERE circle_id = $1', [circle_id]));
+  });
+
   it('the page behind a bet link has the answers to tap, only where the Clubhouse has this', async () => {
+    await query('DELETE FROM p2p_bet_circles');
     const bet = await put();
     const options = async () => (await call(null, 'get_bet_invite_preview', { p_bet_id: bet })).options?.map((o) => o.label) ?? null;
     assert.equal(await options(), null);

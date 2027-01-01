@@ -394,10 +394,10 @@ export async function tournamentIsOver(league_id) {
 export async function aNewBettingDay() {
   for (const table of ['p2p_bets', 'p2p_challenges']) await must(table, db.from(table).update({ created_at: inHours(-25) }).gt('created_at', inHours(-24)));
 }
-/** Whether the Clubhouse of TEST_League makes bets in one tap. The other tests there use the forms of before. */
-export async function oneTapInTestLeague(on) {
-  const circle_id = await testClubhouse();
-  await must('one tap', on ? db.from('p2p_bet_circles').insert({ circle_id }) : db.from('p2p_bet_circles').delete().eq('circle_id', circle_id));
+/** Everybody makes bets in one tap. The tests of the forms of before switch it off in their Clubhouse: that of TEST_League, or another. */
+export async function oneTap(on, circle_id) {
+  circle_id ??= await testClubhouse();
+  await must('one tap', on ? db.from('p2p_bet_circles').upsert({ circle_id }) : db.from('p2p_bet_circles').delete().eq('circle_id', circle_id));
 }
 /** The job that runs every five minutes: it closes the bets on a round that started, and pays the ones that are settled. */
 export const settleRoundBets = () => must('round bets', db.rpc('settle_round_p2p_bets'));

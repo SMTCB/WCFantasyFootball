@@ -2,7 +2,7 @@
 // Ana and Ben play it from start to payout, in the Room, and with somebody new who comes in through the link.
 import { test, expect, devices } from '@playwright/test';
 import { coins, openBrowserFor, requireSettings, signIn } from '../live/people.js';
-import { aNewBettingDay, add, coinsOf, signedIn, stored } from './football.js';
+import { aNewBettingDay, coinsOf, signedIn, stored } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -19,7 +19,6 @@ test.beforeAll(async ({ browser }, info) => {
   const [owner, member] = await Promise.all(['TEST_Ana', 'TEST_Ben'].map(signedIn));
   const { data } = await owner.client.rpc('create_circle', { p_name: CLUB });
   await member.client.rpc('join_circle_by_code', { p_code: data.invite_code });
-  await add('p2p_bet_circles', { circle_id: data.circle_id });
   club = data.circle_id;
   ana = await openBrowserFor(browser, 'TEST_Ana', screen('Desktop Chrome', info));
   ben = await openBrowserFor(browser, 'TEST_Ben', screen('Pixel 7', info));

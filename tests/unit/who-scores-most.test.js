@@ -18,7 +18,6 @@ describe('who scores most this round', () => {
   beforeEach(async () => {
     await beginTx();
     await query(`INSERT INTO clubhouse_channels (circle_id, name, is_default, created_by) VALUES ($1, 'TEST_Room', true, $2)`, [CIRCLE, OWNER]);
-    await query('INSERT INTO p2p_bet_circles (circle_id) VALUES ($1)', [CIRCLE]);
     await query('ALTER TABLE fantasy_points DROP CONSTRAINT IF EXISTS fantasy_points_matchday_id_format');
     had = await coins();
   });

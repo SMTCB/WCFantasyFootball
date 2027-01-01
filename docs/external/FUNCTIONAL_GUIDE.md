@@ -91,9 +91,9 @@ Members of a Clubhouse can bet virtual coins against each other on anything.
 4. When it is over, the person who made the bet gives the result. The others agree or object.
 5. The winners share the whole pot, as soon as everybody agrees or after a day without objections.
 
-**In one tap (being tried out, one Clubhouse at a time).** A new bet is one sentence and one button: everybody, yes or no, 50 coins, open for 24 hours. Each of these can be changed, and the coins can be left out, just to be right. Friends join by tapping an answer. Whoever made the bet can change it until the first friend is in.
+**In one tap.** A new bet is one sentence and one button: everybody, yes or no, 50 coins, open for 24 hours. Each of these can be changed, and the coins can be left out, just to be right. Friends join by tapping an answer. Whoever made the bet can change it until the first friend is in.
 
-**Who scores most (in the same Clubhouses).** One tap puts it on the table for the next round of a football league, one tap joins it. Everybody plays with the team they have in that league. It closes when the round starts. While the round is played the card shows who is ahead, and when the round is settled the app pays the highest score by itself. Level at the top: they share. Nobody gives the result. The league admin's limits for duels count here too, and nothing in the league changes.
+**Who scores most.** One tap puts it on the table for the next round of a football league, one tap joins it. Everybody plays with the team they have in that league. It closes when the round starts. While the round is played the card shows who is ahead, and when the round is settled the app pays the highest score by itself. Level at the top: they share. Nobody gives the result. The league admin's limits for duels count here too, and nothing in the league changes.
 
 If people disagree, the owner of the Clubhouse decides, but never about a bet they are in themselves. If nobody decides or no result comes, everybody gets their coins back.
 
