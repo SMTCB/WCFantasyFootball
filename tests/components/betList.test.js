@@ -93,3 +93,34 @@ describe('why a bet was refused', () => {
     expect([...codes].filter(c => !NOT_FOR_PEOPLE.includes(c) && /did not work/.test(betError(c)))).toEqual([]);
   });
 });
+
+describe('who scores most this round', () => {
+  const people = [{ user_id: 'tom', username: 'Tom', points: null }, { user_id: 'me', username: 'Me', points: null }];
+  const round = more => group({ status: 'open', matchday_id: '1-r19', league_id: 'L', people, participant_count: 2, stake_coins: 50, ends_at: '2099-01-01', ...more });
+  const all = (bets, more) => lists(bets, { oneTap: () => true, ...more });
+
+  it('one tap and I am in; who made it can only cancel it', () => {
+    const { waiting, live } = all({ incoming: [round()], live: [round(), round({ creator_id: 'me' })] });
+    expect([waiting[0].lead, waiting[0].actions.map(a => [a.label, a.does])]).toEqual(['2 in so far · your own team plays', [["I'm in", 'join'], ['Pass', 'passGroup']]]);
+    expect(live.map(does)).toEqual([[], ['cancelGroup']]);
+  });
+
+  it('while the round is played it is live with the points of now, and nobody is asked for a result', () => {
+    const played = { awaitingOutcome: [round({ status: 'closed', creator_id: 'me' })] };
+    const { live, result, waiting } = all(played, { points: { 'L:1-r19': new Map([['tom', 12], ['me', 31.5]]) } });
+    expect([live.map(e => e.sub), live[0].actions, result, waiting]).toEqual([['you 31.5 · Tom 12'], undefined, [], []]);
+    expect(all(played).live[0].sub).toBe('the round is being played');
+  });
+
+  it('shows the best three and me', () => {
+    const many = ['A', 'B', 'C', 'D', 'me', 'E'].map((n, i) => ({ user_id: n, username: n, points: 60 - i }));
+    const { settled } = all({ history: [round({ status: 'resolved', declared_at: '2026-12-01', resolved_at: '2026-12-01', people: many })] });
+    expect(settled[0].sub).toMatch(/^A 60 · B 59 · C 58 · you 56 · /);
+  });
+
+  it('afterwards it says whether I scored most, or that the coins came back', () => {
+    const over = more => round({ status: 'resolved', declared_at: '2026-12-01', resolved_at: '2026-12-01', ...more });
+    const { settled } = all({ history: [over({ i_was_right: true }), over(), over({ declared_at: null }), over({ declared_at: null, stake_coins: 0 })] });
+    expect(settled.map(e => e.tag.label)).toEqual(['You scored most', 'Settled', 'Returned', 'Cancelled']);
+  });
+});

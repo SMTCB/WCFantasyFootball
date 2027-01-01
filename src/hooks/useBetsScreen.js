@@ -5,7 +5,9 @@ import { useChallengeLiveTotals } from './useChallengeLiveTotals';
 import { useChallenges } from './useChallenges';
 import { useGroupBets } from './useGroupBets';
 import { useOneTap } from './useOneTap';
+import { useRoundPoints } from './useRoundPoints';
 import { betLists, duelRecord } from '../lib/betList';
+import { roundKey } from '../lib/betText';
 
 // Every bet of mine, in all my Clubhouses, sorted into the lists of the Bets screen.
 export function useBetsScreen(user) {
@@ -22,12 +24,14 @@ export function useBetsScreen(user) {
   const all = useAllBets(duels, groups, { isOwner: isOwnerOf, userId });
   const { has: oneTap, ready: oneTapReady } = useOneTap(userId);
   const { totals } = useChallengeLiveTotals(duels.challenges, userId);
+  const played = useMemo(() => [...new Set(groups.bets.filter(b => b.matchday_id && b.league_id && b.status === 'closed').map(roundKey))].sort().join('|'), [groups.bets]);
+  const { points } = useRoundPoints(played);
   const myName = user?.user_metadata?.username;
 
   return {
     circles, bettingIds, clubName, duels, groups, totals,
     activeCircleId: club.activeCircleId,
-    lists: useMemo(() => betLists(all, { userId, myName, totals, clubName, isOwnerOf, oneTap }), [all, userId, myName, totals, clubName, isOwnerOf, oneTap]),
+    lists: useMemo(() => betLists(all, { userId, myName, totals, clubName, isOwnerOf, oneTap, points }), [all, userId, myName, totals, clubName, isOwnerOf, oneTap, points]),
     oneTap, oneTapReady,
     record: useMemo(() => duelRecord(all.history, userId), [all.history, userId]),
     clubs: { loading: club.loading, failed: !!club.error && !circles.length, retry: club.refresh },

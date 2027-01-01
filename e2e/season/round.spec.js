@@ -6,7 +6,7 @@
 //   two saves 1, yellow card -1, red card -3, for a defender half a point off per goal let in after the first. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { deadlinePasses, fullTime, injured, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, signedIn } from './football.js';
+import { coinsOf, deadlinePasses, fullTime, injured, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, oneTapInTestLeague, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, settleRoundBets, signedIn, stored } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -247,6 +247,22 @@ test('a bet on the whole round closes before its first match', async () => {
   await expect(shown(ana.page.getByText(/^✓ "Top Scorer" created with 2 options/))).toBeVisible();
 });
 
+const mostPoints = 'Who scores most in GW2? TEST_League';
+const roundBet = p => p.page.getByRole('group', { name: mostPoints, exact: true });
+test('Ana puts who scores most on the table, and Ben is in with one tap', async () => {
+  await oneTapInTestLeague(true);
+  const had = { ana: (await coinsOf('TEST_Ana')).balance, ben: (await coinsOf('TEST_Ben')).balance };
+  await ana.page.goto('/bets');
+  await ana.page.getByRole('region', { name: 'New bet' }).getByRole('button', { name: /^Who scores most in GW2\?( TEST_League)?$/ }).click();
+  await ana.page.getByRole('button', { name: '10', exact: true }).click();
+  await ana.page.getByRole('button', { name: "I'm in", exact: true }).click();
+  await expect(roundBet(ana)).toContainText('you are in · 1 in');
+  await ben.page.goto('/bets');
+  await roundBet(ben).getByRole('button', { name: "I'm in", exact: true }).click();
+  await expect(roundBet(ben)).toContainText('you are in · 2 in');
+  expect([(await coinsOf('TEST_Ana')).balance, (await coinsOf('TEST_Ben')).balance]).toEqual([had.ana - 10, had.ben - 10]);
+});
+
 test('the league admin makes the calendar for the duels', async () => {
   await makeDuelLeague('TEST_DuelLeague', 'TEST_Ana', 'TEST_Ben');
   duels = await leaguePath('TEST_DuelLeague');
@@ -371,6 +387,19 @@ test('after the last match the round is settled with the right points', async ()
     await openWeekTable(p);
     await expectTable(p, [[p === ben ? 'You' : 'TEST_Ben', 48, 48], ['TEST_Cleo', 46, 46], [p === ana ? 'You' : 'TEST_Ana', 33, 33]]);
   }
+});
+
+test('the app pays who scored most, and tells the Clubhouse', async () => {
+  const had = (await coinsOf('TEST_Ben')).balance;
+  await settleRoundBets();
+  expect((await stored('bet', 'p2p_bets', 'question', mostPoints)).status).toBe('resolved');
+  const { balance, history } = await coinsOf('TEST_Ben');
+  expect(balance).toBe(had + 20);
+  expect(history).toBe(balance);
+  await ben.page.goto('/bets');
+  await expect(roundBet(ben)).toContainText('You scored most');
+  await expect(roundBet(ben)).toContainText('you 48 · TEST_Ana 33');
+  await oneTapInTestLeague(false);
 });
 
 test('the better team wins the duel and gets the five points', async () => {

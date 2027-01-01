@@ -24,6 +24,7 @@
   {"name": "resolve-expired-auctions", "schedule": "*/5 * * * *", "active": true, "sql": "SELECT public.process_auction_deadlines();"},
   {"name": "resolve-finished-bets", "schedule": "*/15 * * * *", "active": true, "program": "resolve-bets"},
   {"name": "resolve-p2p-challenges", "schedule": "*/5 * * * *", "active": true, "sql": "SELECT auto_resolve_p2p_challenges();"},
+  {"name": "settle-round-p2p-bets", "schedule": "*/5 * * * *", "active": true, "sql": "SELECT settle_round_p2p_bets();"},
   {"name": "run-draft-lottery", "schedule": "*/5 * * * *", "active": false, "program": "run-draft-lottery"},
   {"name": "run-reverse-standings-draft", "schedule": "*/5 * * * *", "active": false, "program": "run-reverse-standings-draft"},
   {"name": "run-wishlist-draft", "schedule": "*/15 * * * *", "active": true, "program": "run-wishlist-draft"},

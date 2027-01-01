@@ -188,6 +188,7 @@ export default function ClubhouseRoom({ circleId, members, activeCircle, feed = 
             onCreateChallenge={bets.createChallenge}
             onCreateBet={bets.createBet}
             onPutBet={bets.byAnswer ? bets.putBet : null}
+            onPutRound={bets.putRound}
             wallet={wallet}
             circleId={circleId}
             circleName={activeCircle?.name}
