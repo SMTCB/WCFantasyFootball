@@ -14,7 +14,7 @@ Automated tests that play a small season the way people do: the real site, the r
 8. Ben brings his other goalkeeper on, and the eleven is still that after a reload. While matches are on, players who have started are locked, and 7 and 8 check that.
 9. Both are in the league table.
 10. A Room message reaches the other person live, then is deleted for both.
-11. A bet is made with one sentence, answered with one tap, declared and agreed, and the winner gets both stakes.
+11. A bet is made with one sentence, answered with one tap, declared and agreed, and the winner gets both stakes. While it is open, its link shows the bet and its picture to WhatsApp, and the app to people. Once it has paid, the app shows the picture of the result.
 12. Who scores most this round: both are in with one tap, and the coins come back when it is called off. What it pays is for the season tests, because a real round takes days. Without a round to come in the calendar it checks that the bet is not offered.
 13. Nothing crashed and no database call was refused on the way.
 
@@ -52,7 +52,7 @@ Steps 1 and 2 change production and need the owner's approval each time (CLAUDE.
 
 ## When it fails
 
-The job's log names the step. A `500` from a database call usually means the database was too busy to answer in time: see whether something heavy was running against production at that moment before looking for a bug (on 2026-12-26 it was a second test run). Pictures of both screens are attached to the run for 7 days. The repo is public, so there are no traces or page dumps.
+The job's log names the step. Nothing in the app is wrong when the database stood still for a moment: then `cron.job_run_details` says `job startup timeout` in the same minute (DB-STALL-1 in [BACKLOG.md](../../BACKLOG.md)). Run the job again, once. A `500` from a database call usually means the database was too busy to answer in time: see whether something heavy was running against production at that moment before looking for a bug (on 2026-12-26 it was a second test run). Pictures of both screens are attached to the run for 7 days. The repo is public, so there are no traces or page dumps.
 
 ---
 

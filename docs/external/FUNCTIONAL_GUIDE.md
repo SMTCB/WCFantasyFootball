@@ -97,6 +97,8 @@ Members of a Clubhouse can bet virtual coins against each other on anything.
 
 **The ending as a picture.** When a bet has paid, the app asks whether to tell the group. It makes a picture with what the bet was, how it ended and who was right, and the phone's own menu sends it to a chat. There are never coins on it, and nothing is sent by itself. The settled bets have the same button, and so does every finished round of a football league, with everybody's points.
 
+![A result before it is sent, and a bet and a result as friends see them in their own chat](images/sharing.png)
+
 **Who scores most.** One tap puts it on the table for the next round of a football league, one tap joins it. Everybody plays with the team they have in that league. It closes when the round starts. While the round is played the card shows who is ahead, and when the round is settled the app pays the highest score by itself. Level at the top: they share. Nobody gives the result. The league admin's limits for duels count here too, and nothing in the league changes.
 
 **One against one.** Two friends can also bet on who of them scores more in a round. That pays by itself too.

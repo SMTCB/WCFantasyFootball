@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>96</strong><span>open</span></div>
+      <div class="total-pill"><strong>97</strong><span>open</span></div>
       <div class="total-pill"><strong>2</strong><span>closed</span></div>
     </div>
   </div>
@@ -170,7 +170,7 @@
   </div>
   <div class="filter-chips" id="open-chips">
     <span class="chip active" data-filter-priority="all">All priorities</span>
-    <span class="chip" data-filter-priority="p1">P1 — HIGH (14)</span>
+    <span class="chip" data-filter-priority="p1">P1 — HIGH (15)</span>
 <span class="chip" data-filter-priority="p2">P2 — MEDIUM (46)</span>
 <span class="chip" data-filter-priority="p3">P3 — LOW (36)</span>
   </div>
@@ -185,12 +185,12 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">96</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">97</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">2</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
-      <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">14</span></div>
+      <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">15</span></div>
 <div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">46</span></div>
 <div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">36</span></div>
     </div>
@@ -243,7 +243,7 @@
 <hr></section>
       
     <section class="item-group" id="group-p1" data-group="p1">
-      <h2 class="group-title" style="--tab-color:#b23b3b">P1 — HIGH <span class="group-count">14</span></h2>
+      <h2 class="group-title" style="--tab-color:#b23b3b">P1 — HIGH <span class="group-count">15</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="club-bet-1 move betting to clubhouse level — design decision, then build **update 2026-11-13: the owner confirmed betting moves to the clubhouse (c-20) but league-level bets (a below) stay as they are for now, at least until the end of this season, because users are used to them. option (i) below fits this: (a) is left alone.** raised by the user 2026-08-22: *&quot;my idea is to have the betting at clubhouse level (and not on a specific league level)&quot;*. **half of this already exists.** there are two unrelated betting systems and they sit at different levels: **(a) league bets** — `bet_instances` + 26 `bet_templates`, commissioner-created, **`league_id`-scoped**, every template football-specific (goals/corners/cards/clean sheet/motm), reward is **fantasy points or budget, never coins**; 39 instances exist in prod. **(b) p2p coin challenges** — `p2p_challenges`, real coin stakes with escrow and 5% rake, **already `circle_id`-scoped** since migration 237, two bet types: `gw_total` (auto-resolved from squad points, **football-only** — requires `league_id` + `matchday_id`) and `freeform` (≤140-char question, any sport, human-settled). 0 exist in prod. **so system (b) already is the clubhouse-level betting the user is describing** — the gap is that its only *auto-resolving* type is football. **the decision to make**: (i) leave (a) league-scoped as a football league-flavour feature and put all cross-sport betting in (b); (ii) re-scope (a) to `circle_id` and write f1/tennis templates; or (iii) both. **recommendation: (i)** — (a) pays in fantasy points, which are per-competition and per-sport and therefore cannot settle a clubhouse-wide bet without inventing a cross-sport point scale (see `club-score-1`), whereas coins are already the one currency that is cross-sport, circle-scoped and escrowed. the concrete work under (i) is adding auto-resolving `p2p_challenges` bet types for f1 (settle on `f1_scores`) and tennis (settle on `tennis_tournament_scores`), so f1/tennis bets stop de" style="--tab-color:#b23b3b" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-feature">FEATURE</span></div>
@@ -307,6 +307,23 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>⚠️ VERIFY (cold-start walkthrough; J-04/J-05/J-06 fixed 2026-11-13, walkthrough still needed) — **[TECH DEBT] The new-tester cold-start path has never been walked end-to-end with real credentials</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p><strong>34 of 75 users are in no Clubhouse and no league</strong> — which is precisely the state every newly-onboarded tester will be in on first login. <code>/</code> redirects to <code>/clubhouse</code>, and the empty state *is* implemented (<code>ClubhouseLobby</code> at <code>src/screens/ClubhouseScreen.jsx:32</code>, rendered at <code>:1084</code>, exposing <code>createCircle</code> and <code>joinCircleByCode</code>). So the path exists in code and <code>platform.spec.js</code> loads the route without crashing — but <strong>no one has ever logged in as a brand-new user and actually completed signup → clubhouse → create-or-join → competition → squad</strong>. Every UI verification note in the last several sessions carries the same caveat ("not exercised in a live browser session — no pilot login credentials available"). Before inviting real people, walk the funnel once with a genuinely fresh account. This is also the natural place to first-run the three never-exercised surfaces in <code>DD-P2-3</code>.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P1 — HIGH</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p1" data-kind="none" data-search="db-stall-1 the live database is very slow for a few seconds to half a minute now and then on 2027-01-01 four times (13:00, 14:00, 17:34 and 17:55 utc), each time with more people or tests than usual; in the three weeks before only on 14, 26 (twice) and 28 december. requests succeed but take seconds, two were cancelled. somebody who opens a page just then waits, or sees &quot;could not load&quot;. it also turned two checks of pull requests red. **what is known:** the database is on the smallest size. the table with answers of outgoing calls (`net._http_response`) takes 56 mb for 75 rows, and its own clean-up reads all of it each time: 267 ms on average, 50,000 times, up to 26 s. **first step:** make that table small again (a maintenance command on the live database, so ask the owner), and compare. only then think about a larger size, which costs money. open backlog — prioritised p1 — high" style="--tab-color:#b23b3b" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+        <h3 class="card-title">The live database is very slow for a few seconds to half a minute now and then</h3>
+        <p class="card-summary">On 2027-01-01 four times (13:00, 14:00, 17:34 and 17:55 UTC), each time with more people or tests than usual; in the three weeks before only on 14, 26 (twice) and 28 December. Requests succeed but take seconds, two were cancelled. Somebody who opens a page just then waits, or sees "could not load". It also turned two checks of pull requests red. <strong>What is known:</strong> the database is on the smallest size. The table with answers of outgoing calls (<code>net._http_response</code>) takes 56 MB for 75 rows, and its own clean-up reads all of it each time: 267 ms on average, 50,000 times, up to 26 s. <strong>First step:</strong> make that table small again (a maintenance command on the live database, so ask the owner), and compare. Only then think about a larger size, which costs money.</p>
+        <div class="card-foot"><span class="foot-id">DB-STALL-1</span><span class="foot-effort">~1 h for the first step (owner's yes), then watch for two weeks</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p1">P1 — HIGH</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
+      <h2 class="drawer-title">The live database is very slow for a few seconds to half a minute now and then</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>The live database is very slow for a few seconds to half a minute now and then</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>On 2027-01-01 four times (13:00, 14:00, 17:34 and 17:55 UTC), each time with more people or tests than usual; in the three weeks before only on 14, 26 (twice) and 28 December. Requests succeed but take seconds, two were cancelled. Somebody who opens a page just then waits, or sees "could not load". It also turned two checks of pull requests red. <strong>What is known:</strong> the database is on the smallest size. The table with answers of outgoing calls (<code>net._http_response</code>) takes 56 MB for 75 rows, and its own clean-up reads all of it each time: 267 ms on average, 50,000 times, up to 26 s. <strong>First step:</strong> make that table small again (a maintenance command on the live database, so ask the owner), and compare. Only then think about a larger size, which costs money.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P1 — HIGH</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

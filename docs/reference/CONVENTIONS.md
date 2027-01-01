@@ -10,6 +10,7 @@ Written from what the code does today. The checks in `eslint.config.js` and in t
 | `src/components/<feature>/` | A part of a page | `components/market/` |
 | `src/hooks/` | Reading, saving and live updates of data | `useMarket.js` |
 | `src/lib/` | Rules and calculations: no database, no screen, so easy to test | `marketRules.js` |
+| `api/`, `middleware.js` | What Vercel does before the app opens: the maintenance page, and what a chat shows of a bet link. They only read what a person without an account may read | `bet-picture.js` |
 | `supabase/functions/<name>/` | A server program. `index` answers the request, rules in a file next to it | `calculate-scores/` |
 | `supabase/functions/_shared/` | Used by several server programs | `auth.ts` |
 

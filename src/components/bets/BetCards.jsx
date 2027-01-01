@@ -5,8 +5,10 @@ import { Stake } from './parts';
 import { Btn, DeadlineBar, Empty, Faces, ScoreLine, Tag } from './pieces';
 
 function BetRow({ entry, circleName, showCircle, selected, busy, onOpen, onAct }) {
+  const buttons = entry.actions?.map(a => <Btn key={a.label} kind={a.kind} small onClick={() => onAct(a.does, entry.item, a.chosen)} disabled={busy}>{a.label}</Btn>);
+  const many = buttons?.length > 1; // on a phone they get their own line: next to the bet they leave it no room
   return (
-    <div role="group" aria-label={entry.sentence} style={{
+    <div role="group" aria-label={entry.sentence} className="flex-wrap sm:flex-nowrap" style={{
       display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 14px',
       borderTop: '1px solid var(--rule)', background: selected ? 'var(--gbg)' : 'transparent',
     }}>
@@ -28,8 +30,9 @@ function BetRow({ entry, circleName, showCircle, selected, busy, onOpen, onAct }
             {entry.amount > 0 ? '+' : ''}{entry.amount}
           </span>
         )}
-        {entry.actions?.map(a => <Btn key={a.label} kind={a.kind} small onClick={() => onAct(a.does, entry.item, a.chosen)} disabled={busy}>{a.label}</Btn>)}
+        {!many && buttons}
       </div>
+      {many && <div className="basis-full sm:basis-auto sm:max-w-[45%]" style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{buttons}</div>}
     </div>
   );
 }

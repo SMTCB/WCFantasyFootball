@@ -144,7 +144,8 @@ async function betPage(request) {
   try {
     const [open, page] = await Promise.all([
       readOpenBet(bet, { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_ANON_KEY, signal }),
-      fetch(new URL('/index.html', request.url), { signal }),
+      // With the cookie, because a preview of the site asks for a login, also here.
+      fetch(new URL('/index.html', request.url), { signal, headers: { cookie: request.headers.get('cookie') ?? '' } }),
     ]);
     if (!open || !page.ok) return undefined;
     return new Response(withBet(await page.text(), open, request.url), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
