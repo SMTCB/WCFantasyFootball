@@ -35,7 +35,7 @@ export function migrationsLeftOut(added, testList, log) {
   });
 }
 
-const APP = /^(src\/.*\.(jsx?|css)|supabase\/(functions\/.*\.(ts|js)|migrations\/.*\.sql))$/;
+const APP = /^(middleware\.js|api\/.*\.js|src\/.*\.(jsx?|css)|supabase\/(functions\/.*\.(ts|js)|migrations\/.*\.sql))$/;
 const TEST = /(^|\/)[^/]+\.(test|spec)\.jsx?$/;
 
 /** A change to the app brings a test along, or says why not in a commit message. */

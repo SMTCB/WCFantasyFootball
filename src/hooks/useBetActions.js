@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { betError, stakeWords } from '../lib/betText';
+import { track } from '../lib/analytics';
+import { betError, betMessage, stakeWords } from '../lib/betText';
 import { readClubhousePeople } from './useClubhousePeople';
 import { useToast } from './useToast';
 
@@ -68,9 +69,12 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
   // The invite link of a bet: whoever opens it can take the bet and joins the clubhouse with it.
   const share = async it => {
     const url = `${window.location.origin}/bet/${it.id}`;
+    const text = betMessage(it);
+    const how = navigator.share ? 'menu' : 'copied';
     try {
-      if (navigator.share) await navigator.share({ title: 'Take my bet', url });
-      else { await navigator.clipboard.writeText(url); show('Link copied.', 'success'); }
+      if (navigator.share) await navigator.share({ title: it.question, text, url });
+      else { await navigator.clipboard.writeText(`${text}\n${url}`); show('Bet and link copied.', 'success'); }
+      track('bet_link_shared', { how });
     } catch { /* share sheet dismissed */ }
   };
 

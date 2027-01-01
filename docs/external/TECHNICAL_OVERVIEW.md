@@ -26,7 +26,7 @@ Forza Football · OpenF1 · a tennis results feed              Groq (AI, the new
 | Part | Built with |
 |---|---|
 | App | React 19, Vite 8, Tailwind CSS 4, React Router 7; about 46,000 lines |
-| Hosting | Vercel |
+| Hosting | Vercel. Two small programs there make what a chat such as WhatsApp shows of a bet link |
 | Backend | Supabase: PostgreSQL, Auth, Realtime, Edge Functions (Deno) |
 | Phone apps | Capacitor 8 projects for iOS and Android, from the same code; not in the stores yet |
 | Tests | Playwright, Vitest, Node's own test runner, GitHub Actions |

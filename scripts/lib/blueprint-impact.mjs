@@ -5,7 +5,7 @@
 import { testFile } from './blueprint-tests.mjs';
 
 // Part of the app, but of no single feature.
-const EVERYTHING = /^(package(-lock)?\.json|index\.html|middleware\.js|vercel\.json|capacitor\.config|vite\.config|public\/|src\/|supabase\/(functions\/|config))/;
+const EVERYTHING = /^(package(-lock)?\.json|index\.html|middleware\.js|api\/|vercel\.json|capacitor\.config|vite\.config|public\/|src\/|supabase\/(functions\/|config))/;
 // How the app is tested, not the app.
 const MACHINERY = /^(\.github\/|(vitest|playwright|eslint)[\w.]*\.config|scripts\/|supabase\/(seed|schema)|e2e\/|tests\/)/;
 

@@ -9,6 +9,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useClubhouseContext } from '../context/ClubhouseContext';
+import { track } from '../lib/analytics';
 import { betError } from '../lib/betText';
 import BrandMark from '../components/BrandMark';
 
@@ -50,6 +51,7 @@ export default function BetInviteScreen({ onTaken }) {
     const { error: refused } = answer
       ? await supabase.rpc('answer_p2p_bet', { p_bet_id: betId, p_option_id: answer })
       : await supabase.rpc('join_p2p_bet', { p_bet_id: betId });
+    track('bet_link_taken', { signed_in_first: autoTried.current }); // joined with it, also when the bet itself is refused below
     await refresh(); // the new Clubhouse, or the next screen says I have none
     setActiveCircleId(data.circle_id);
     onTaken?.('bet_link');

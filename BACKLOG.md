@@ -115,7 +115,7 @@ All of these build on the Room and on working bets. Do not start before S13.
 
 | Session | Theme and why these belong together | Rows | Needs your yes | Test afterwards |
 |---|---|---|---|---|
-| **S25: Growth ideas** | Rivalries, awards, the weekly paper, match-day prompts, free picks, share cards, ready-made bets and the public front page all stack on the Room and on bets. | C-13, C-14, C-15, C-16, C-17, C-18, J-17, J-19 | Yes for most (new tables or jobs). | Decide per item when it is picked up. |
+| **S25: Growth ideas** | Rivalries, awards, the weekly paper, match-day prompts, free picks, share cards, ready-made bets and the public front page all stack on the Room and on bets. | C-13, C-14, C-15, C-16, C-17, C-18, J-17, J-19, WA-3, WA-4 | Yes for most (new tables or jobs). | Decide per item when it is picked up. |
 
 **Parked: no session until the owner asks**
 
@@ -241,6 +241,8 @@ All of these build on the Room and on working bets. Do not start before S13.
 | DRAFT-20 | **[FEATURE] Optional 20-player draft squads with a cap of 5 substitutions per matchday (the spec for FB-24)** | Very High, multi-week (same work as FB-24) | Football draft. Do together with FB-24: this is the written spec, FB-24 is the same ask raised from the source doc. Full spec in the "DRAFT-20" section below. **Approval needed** (schema). Touches the squad-size constant that scoring also uses, so schedule after the scoring session. |
 | SEASON-2 | **[TECH DEBT] Close last season's tournament when the next one is there** | ~1 h | Left over from SEASON-1 (2026-12-26). A new season now becomes a tournament of its own, but the old row keeps `status = 'active'` and stays open for new leagues until someone changes it (step R0 of the guide `ADDING_A_NEW_TOURNAMENT.md`). First due in summer 2027. |
 | KO-DRAFT-1 | **[TECH DEBT] Remove the server part of the second draft before the knockout rounds** | ~1 h, plus a migration and two deploys (approval needed) | The feature was dropped in June 2026 (B-03). The app no longer has it (2026-12-26). Left on the server: `submit_knockout_keeps`, the empty table `knockout_keep_submissions`, and the `knockout` phase in `run-draft-lottery` and `run-reverse-standings-draft`. |
+| WA-3 | **[FEATURE] A ready-made reminder for the group chat: when the round starts and who has no team yet** | M | Step 3 of the WhatsApp plan of 2027-01-01. The app sends no notices to a phone, so the group's own chat is the bell: one person taps and sends it. Ask the owner first. |
+| WA-4 | **[FEATURE] A Clubhouse remembers its WhatsApp group: "Talk about it" opens it** | S | Step 4 of the same plan. Our own chat can then move to the background: one person typed in a Clubhouse chat since it exists. Needs a new column with access for members only. Ask the owner first. |
 | LAYER-1 | **[BUG?] Check five layers over the page on a phone, opened far down** | S | The same cause as the bet's conversation of 2027-01-01 (`position: fixed` inside a page that slides in): the help of the league admin and of Trading, making a league, the market filters and the answers that are still to come. Not seen going wrong yet. The last one belongs to the league bets and waits for LEAGUE-LOCK-1. |
 | LEAGUE-API-1 | **[TECH DEBT] The old three-argument `create_league` always fails** | XS plus a migration (approval needed; the drop needs its own yes) | Found 2026-11-29. This older form inserts a league with no Clubhouse, which the required `circle_id` column rejects. The app calls the newer form with a tournament and a Clubhouse. Remove the old form. |
 

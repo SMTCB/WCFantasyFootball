@@ -84,6 +84,13 @@ const SECTIONS = [
   ['By league and round', `${BASE}
     select league, round, ${PEOPLE}
     from teams group by tournament_id, league, round order by tournament_id, league, round`],
+  // Shared to a chat or copied; which chat, and who saw it there, cannot be known.
+  ['Shared with friends, and bets taken through a link, by week', `${BASE}
+    select to_char(date_trunc('week', created_at at time zone 'utc'), 'YYYY-MM-DD') as week_of, event,
+           count(*) as times, count(distinct user_id) as people
+    from product_events
+    where event in ('bet_link_shared', 'bet_link_taken', 'result_shared') and user_id not in (select user_id from test_only)
+    group by 1, 2 order by 1, 2`],
 ];
 
 const dir = mkdtempSync(join(tmpdir(), 'engagement-'));

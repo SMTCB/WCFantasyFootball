@@ -55,8 +55,8 @@ export default defineConfig([
     },
   },
   {
-    // Vercel Edge Middleware — runs on Vercel's edge runtime, not the browser.
-    files: ['middleware.js'],
+    // Runs on Vercel, not in the browser.
+    files: ['middleware.js', 'api/**'],
     languageOptions: {
       globals: { ...globals.node, Response: 'readonly', Request: 'readonly', URL: 'readonly' },
     },
