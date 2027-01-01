@@ -187,7 +187,6 @@ describe('bets between friends leave the leagues alone', () => {
     assert.equal(await status('p2p_challenges', round), 'resolved');
 
     // Everybody, on the points of a round: the same, and the app settles it.
-    await query('INSERT INTO p2p_bet_circles (circle_id) VALUES ($1)', [CIRCLE]);
     for (const coins of [10, 0]) {
       const bet = await call(ANA, 'put_round_p2p_bet', { p_circle_id: CIRCLE, p_league_id: LEAGUE, p_stake_coins: coins });
       await call(BEN, 'join_p2p_bet', { p_bet_id: bet });
@@ -199,6 +198,12 @@ describe('bets between friends leave the leagues alone', () => {
       await nightly('settle_round_p2p_bets');
       assert.equal(await status('p2p_bets', bet), 'resolved');
     }
+
+    // A new Clubhouse has these bets too. Making it touches only itself.
+    const was = await leagues();
+    await callRpc('create_circle', { p_name: 'TEST_New' }, { actingUserId: ANA });
+    const is = await leagues();
+    assert.deepEqual(Object.keys(was).filter((t) => was[t] !== is[t] && !/^(circles|circle_members|clubhouse_channels|p2p_bet_circles)$/.test(t)), []);
 
     // Nothing was left out: every function of these bets that can write has run.
     const notPlayed = await query(`SELECT p.proname FROM pg_proc p LEFT JOIN pg_stat_xact_user_functions s ON s.funcid = p.oid

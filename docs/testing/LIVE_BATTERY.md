@@ -45,11 +45,10 @@ The accounts count in any statistic that counts all users.
 
 1. Apply migrations 328 and 357 and deploy `process-transfer`, which has to accept preview addresses.
 2. Make the accounts: `npm run test:league -- setup --tournament 1593 --yes`. It prints the password.
-3. Put `TEST_Clubhouse` in `p2p_bet_circles`: the battery plays the bets in one tap.
-4. In GitHub, Settings > Secrets and variables > Actions, add `TEST_PEOPLE_PASSWORD`.
-5. If Vercel asks for a login on previews, add `VERCEL_AUTOMATION_BYPASS_SECRET` too (Vercel > Settings > Deployment Protection > Protection Bypass for Automation).
+3. In GitHub, Settings > Secrets and variables > Actions, add `TEST_PEOPLE_PASSWORD`.
+4. If Vercel asks for a login on previews, add `VERCEL_AUTOMATION_BYPASS_SECRET` too (Vercel > Settings > Deployment Protection > Protection Bypass for Automation).
 
-Steps 1 to 3 change production and need the owner's approval each time (CLAUDE.md).
+Steps 1 and 2 change production and need the owner's approval each time (CLAUDE.md).
 
 ## When it fails
 
