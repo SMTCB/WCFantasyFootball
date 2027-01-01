@@ -10,7 +10,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { appWithoutTest, brokenLinks, migrationsLeftOut, notInTheMap, sendsToGitHub } from './lib/readiness.mjs';
+import { appWithoutTest, brokenLinks, leagueBetsTouched, migrationsLeftOut, notInTheMap, sendsToGitHub } from './lib/readiness.mjs';
 
 const args = process.argv.slice(2);
 const has = (flag) => args.includes(flag);
@@ -64,7 +64,12 @@ if (start) {
   const list = (...a) => git('diff', '--name-only', '-z', ...a, start).split('\0').filter(Boolean);
   const added = [...list('--diff-filter=A'), ...untracked];
   problems.push(...migrationsLeftOut(added, readFileSync('scripts/e2e-local.mjs', 'utf8'), readFileSync('docs/architecture/MIGRATION_LOG.md', 'utf8')));
-  problems.push(...appWithoutTest([...list(), ...untracked], git('log', '--format=%B', `${start}..HEAD`)));
+  const changed = [...list(), ...untracked];
+  const messages = git('log', '--format=%B', `${start}..HEAD`);
+  problems.push(...appWithoutTest(changed, messages));
+  // The blueprint from before this change: taking a file off its list must not open the lock.
+  const league = JSON.parse(git('show', `${start}:docs/blueprint/blueprint.json`)).features.find((f) => f.id === 'leaguebets');
+  problems.push(...leagueBetsTouched(changed, league, (f) => (existsSync(f) ? readFileSync(f, 'utf8') : ''), messages));
 }
 
 if (problems.length) {

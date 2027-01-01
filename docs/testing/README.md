@@ -40,10 +40,10 @@ Helpers: `screen.js` (opens a page, fails if it is empty or crashed), `member-se
 
 ## Database and calculations (`tests/unit/`)
 
-One file per subject, named after it: `transfer`, `auction`, `trades`, `scoring-logic`, `group-bets`, `private-lists` and so on.
+One file per subject, named after it: `transfer`, `auction`, `trades`, `scoring-logic`, `group-bets`, `private-lists` and so on. One of them looks across subjects: `leagues-untouched` plays every bet between friends and compares all other tables.
 
 ## Small parts (`tests/components/`)
 
 One file per part or rule: `mySquad`, `leagueBets`, `transferBasket`, `autoFill` and so on. Two look at all the code: `deadButtons` (a button without an action) and `oldIphones` (nothing that iOS 15 lacks).
 
-Last Updated: 2026-12-27
+Last Updated: 2027-01-01

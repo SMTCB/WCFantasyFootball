@@ -471,4 +471,4 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `score-f1-race` | F1Admin |
 | `sync-tennis-results` | TennisAdmin |
 
-Last Updated: 2026-12-30
+Last Updated: 2027-01-01

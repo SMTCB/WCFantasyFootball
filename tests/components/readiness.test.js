@@ -1,6 +1,7 @@
 // What `npm run ready` refuses: a change whose test, document or migration did not move along.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { appWithoutTest, brokenLinks, migrationsLeftOut, notInTheMap, sendsToGitHub } from '../../scripts/lib/readiness.mjs';
+import { appWithoutTest, brokenLinks, leagueBetsTouched, migrationsLeftOut, notInTheMap, sendsToGitHub } from '../../scripts/lib/readiness.mjs';
 
 describe('ready', () => {
   it('refuses an app change without a test, unless a commit says why', () => {
@@ -32,6 +33,23 @@ describe('ready', () => {
     const text = '[1](../b%20c.md#part) [2](https://x.y) [3](#here) `[4](no.md)`';
     expect(brokenLinks('docs/api/a.md', text, there)).toEqual([]);
     expect(brokenLinks('docs/api/a.md', '[1](b.md)', there)).toHaveLength(1);
+  });
+
+  it('refuses a change to the league bets, unless a commit names the yes of the owner', () => {
+    const league = JSON.parse(readFileSync('docs/blueprint/blueprint.json', 'utf8')).features.find((f) => f.id === 'leaguebets');
+    const files = ['src/hooks/useBets.js', 'src/components/league/BetCreatorPanel.jsx', 'src/components/league/admin/PendingBets.jsx', 'supabase/functions/resolve-bets/index.js'];
+    for (const file of files) {
+      expect(leagueBetsTouched([file], league, () => '', 'fix: bets'), file).toHaveLength(1);
+      expect(leagueBetsTouched([file], league, () => '', 'fix: bets\n\nLeague bets may change: the owner said yes, 5 January.')).toEqual([]);
+    }
+    const sql = (text) => leagueBetsTouched(['supabase/migrations/400_x.sql'], league, () => text, '');
+    for (const text of ['CREATE OR REPLACE FUNCTION public.resolve_bet(', 'ALTER TABLE "bet_instances" ADD', "SELECT cron.unschedule('auto-close-bets')"]) expect(sql(text), text).toHaveLength(1);
+    // Bets between friends are free, and so is a remark about league bets.
+    for (const text of ['CREATE FUNCTION submit_bet_answer(', 'ALTER TABLE p2p_bets ADD', "SELECT cron.unschedule('auto-close-expired-p2p-bets')", '-- like resolve_bet\nSELECT 1']) expect(sql(text), text).toEqual([]);
+    const page = (text) => leagueBetsTouched(['src/hooks/useX.js'], league, () => text, '');
+    expect(page("supabase.rpc('void_bet', x)")).toHaveLength(1);
+    expect(page("rpc('join_p2p_bet', x) // not void_bet")).toEqual([]);
+    expect(leagueBetsTouched(['src/hooks/useGroupBets.js', 'src/components/bets/NewBetModal.jsx'], league, () => '', '')).toEqual([]);
   });
 
   it('looks at a push to GitHub, and leaves other commands alone', () => {

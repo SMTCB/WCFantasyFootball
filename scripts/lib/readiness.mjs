@@ -45,6 +45,24 @@ export function appWithoutTest(changed, messages) {
   return ['The app changed and no test did. Add or change a test, or write a line "No test needed: <why>" in a commit message.'];
 }
 
+/**
+ * League bets stay as they are until the Champions League season is over (the owner, 2027-01-01).
+ * `league` is their entry in the blueprint; `read` gives the text of a file. A bug in them can still
+ * be fixed: with the owner's yes, which the commit message then names.
+ */
+export function leagueBetsTouched(changed, league, read, messages) {
+  if (/^League bets may change: \S.{9,}/m.test(messages)) return [];
+  const code = league.code.map((c) => new RegExp(`^src/${c.replace('*', '.*')}\\.jsx?$`));
+  const names = new RegExp(`\\b(${[...league.db, ...league.tables, ...league.jobs].join('|')})\\b`);
+  // A remark about them is no use of them.
+  const uses = (f) => names.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(f.endsWith('.sql') ? /--.*/g : /\/\/.*/g, ''));
+  return changed
+    .filter((f) => code.some((c) => c.test(f))
+      || league.programs.some((p) => f.startsWith(`supabase/functions/${p}/`))
+      || (/^(supabase\/migrations\/.*\.sql|src\/.*\.jsx?)$/.test(f) && uses(f)))
+    .map((f) => `${f} touches the league bets, which stay as they are until the Champions League season is over. With the owner's yes: write "League bets may change: <why>" in a commit message.`);
+}
+
 /** Is there a `git push` in this command? `git stash push` only sets work aside. */
 export function sendsToGitHub(command) {
   return /\bgit(\s+-\S+(\s+(?!push\b)[^\s-]\S*)?)*\s+push\b/.test(command);
