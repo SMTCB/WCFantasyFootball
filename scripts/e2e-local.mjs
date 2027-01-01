@@ -104,6 +104,7 @@ const PENDING_MIGRATIONS = [
   '352_join_a_group_of_my_clubhouse.sql',
   '353_no_papers_nobody_can_open.sql',
   '354_fair_bets_between_friends.sql',
+  '355_bet_in_one_tap.sql',
 ];
 
 async function applyPendingMigrations(client) {
