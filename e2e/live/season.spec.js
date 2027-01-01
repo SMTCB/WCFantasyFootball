@@ -2,7 +2,7 @@
 // join it, build a team, make a transfer, talk, bet, settle. No mocks, no skips: a step that cannot
 // be done is a failure. Steps depend on each other, so the first failure stops the run.
 import { test, expect } from '@playwright/test';
-import { CLUBHOUSE, HELLO, LEAGUE_PREFIX, coins, openBrowserFor, openSite, removeLeague, requireSettings, signIn, typeLogin } from './people.js';
+import { CLUBHOUSE, HELLO, LEAGUE_PREFIX, coins, openBrowserFor, openSite, removeLeague, requireSettings, roundToCome, signIn, typeLogin } from './people.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -47,8 +47,12 @@ const openMarket = async (p) => {
 const owned = market => market.getByTestId('market-row').filter({ hasText: 'OWNED' });
 const openBets = async (p) => {
   await p.page.goto('/bets');
-  await expect(p.page.getByLabel('Who you are betting').locator('option', { hasText: 'TEST_' }).first()).toBeAttached();
+  await expect(newBet(p).getByRole('button', { name: 'Put it on the table' })).toBeVisible();
 };
+const newBet = p => p.page.getByRole('region', { name: 'New bet' });
+const betCard = (p, question) => p.page.getByRole('group', { name: question, exact: true });
+const act = (p, question, name) => betCard(p, question).getByRole('button', { name, exact: true }).click();
+const sheet = p => p.page.getByRole('dialog');
 
 test('someone who is not signed in gets the login page', async () => {
   await openSite(ana);
@@ -224,7 +228,7 @@ test('a message in the Room reaches the other person without a reload', async ()
   await expect(ben.page.getByText(text)).toHaveCount(0);
 });
 
-test('a bet is offered, taken and settled, and the coins move', async () => {
+test('a bet is made with one sentence, answered with one tap and settled, and the coins move', async () => {
   const bet = `Test bet ${stamp}`;
   await openBets(ana);
   await openBets(ben);
@@ -232,34 +236,62 @@ test('a bet is offered, taken and settled, and the coins move', async () => {
   await expect.poll(() => coins(ben)).toBeGreaterThanOrEqual(STAKE);
   const before = { ana: await coins(ana), ben: await coins(ben) };
 
-  await ana.page.getByLabel('Who you are betting').selectOption({ label: 'TEST_Ben' });
-  await ana.page.getByLabel('Stake in coins').fill(String(STAKE));
-  await ana.page.getByLabel('What the bet is').fill(bet);
-  await ana.page.getByRole('button', { name: 'Put it to TEST_Ben' }).click();
-  await expect(ana.page.getByText('Bet sent.')).toBeVisible();
+  const form = newBet(ana);
+  await form.getByLabel('What the bet is').fill(bet);
+  await form.getByRole('button', { name: 'Yes', exact: true }).click();
+  await form.getByRole('button', { name: /Change$/ }).click();
+  await form.getByRole('button', { name: String(STAKE), exact: true }).click();
+  await form.getByRole('button', { name: 'Put it on the table' }).click();
+  await expect(betCard(ana, bet)).toContainText('you said Yes');
   await expect.poll(() => coins(ana)).toBe(before.ana - STAKE);
 
-  const card = p => p.page.getByText(bet).filter({ visible: true }).first()
-    .locator('xpath=ancestor::*[.//button[not(starts-with(@aria-label, "Open the conversation"))]][1]');
-  await ben.page.reload();
-  await card(ben).getByRole('button', { name: 'Take it' }).click();
+  await openBets(ben);
+  await act(ben, bet, 'No');
+  await expect(betCard(ben, bet)).toContainText('you said No');
   await expect.poll(() => coins(ben)).toBe(before.ben - STAKE);
 
   // Whoever has fewer coins wins, so the two never run out however often this is played.
   const anaWins = before.ana <= before.ben;
-  await ana.page.reload();
-  await card(ana).getByRole('button', { name: 'Declare result' }).click();
-  await ana.page.getByRole('button', { name: anaWins ? 'You won' : 'TEST_Ben won', exact: true }).click();
-  await ana.page.getByRole('button', { name: 'Declare Result', exact: true }).last().click();
-  await expect(ana.page.getByRole('button', { name: 'You won', exact: true })).toHaveCount(0);
+  await openBets(ana);
+  await act(ana, bet, 'Close');
+  await act(ana, bet, 'Declare result');
+  await sheet(ana).getByText(anaWins ? 'Yes' : 'No', { exact: true }).click();
+  await sheet(ana).getByRole('button', { name: 'Declare Outcome' }).click();
+  await expect(sheet(ana)).toHaveCount(0);
 
-  await ben.page.reload();
-  await card(ben).getByRole('button', { name: 'Confirm' }).click();
-  await expect(ben.page.getByText(/coins settled/)).toBeVisible();
-  await ana.page.reload();
-  await ben.page.reload();
+  await openBets(ben);
+  await act(ben, bet, "That's right");
+  await expect(betCard(ben, bet)).toContainText(anaWins ? 'Settled' : 'You were right');
+  await openBets(ana);
   await expect.poll(() => coins(ana)).toBe(before.ana + (anaWins ? WINNINGS : -STAKE));
+  await openBets(ben);
   await expect.poll(() => coins(ben)).toBe(before.ben + (anaWins ? -STAKE : WINNINGS));
+});
+
+test('who scores most this round: one tap each, and the coins come back when it is called off', async () => {
+  await openBets(ana);
+  const before = { ana: await coins(ana), ben: await coins(ben) };
+  const offer = newBet(ana).getByRole('button', { name: new RegExp(`^Who scores most in GW\\d+\\? ${league}$`) });
+  if (!await roundToCome(ana, league)) return expect(offer).toHaveCount(0);
+  await offer.click();
+  await newBet(ana).getByRole('button', { name: String(STAKE), exact: true }).click();
+  await newBet(ana).getByRole('button', { name: "I'm in", exact: true }).click();
+  const card = p => p.page.getByRole('group', { name: new RegExp(`^Who scores most in GW\\d+\\? ${league}$`) });
+  await expect(card(ana)).toContainText('you are in · 1 in');
+
+  await openBets(ben);
+  await card(ben).getByRole('button', { name: "I'm in", exact: true }).click();
+  await expect(card(ben)).toContainText('you are in · 2 in');
+  await expect.poll(() => coins(ben)).toBe(before.ben - STAKE);
+
+  // What it pays is played in the season tests: a real round takes days.
+  await openBets(ana);
+  await expect.poll(() => coins(ana)).toBe(before.ana - STAKE);
+  await card(ana).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await ana.page.getByRole('button', { name: 'Cancel bet' }).click();
+  await expect.poll(() => coins(ana)).toBe(before.ana);
+  await openBets(ben);
+  await expect.poll(() => coins(ben)).toBe(before.ben);
 });
 
 test('nothing crashed and no database call was refused along the way', async () => {

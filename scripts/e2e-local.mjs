@@ -106,6 +106,7 @@ const PENDING_MIGRATIONS = [
   '354_fair_bets_between_friends.sql',
   '355_bet_in_one_tap.sql',
   '356_who_scores_most.sql',
+  '357_clean_up_test_group_bets.sql',
 ];
 
 async function applyPendingMigrations(client) {

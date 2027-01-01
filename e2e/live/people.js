@@ -101,18 +101,31 @@ export async function coins(person) {
   return Number(text.match(/\d[\d.,]*/)[0].replace(/\D/g, ''));
 }
 
-// Removes this run's league, and any a crashed run left behind, through a database function that
-// only TEST_ accounts can use and only on TEST_auto_ leagues they made (migration 328).
-export async function removeLeague(ana, name) {
+// The database with Ana's own rights, as the app has them.
+async function databaseAs(ana) {
   const token = await ana.page.evaluate(() => {
     const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
     return key ? JSON.parse(localStorage.getItem(key)).access_token : null;
   });
-  if (!token || !ana.api) throw new Error('Ana is not signed in, so her test league cannot be removed');
-  const db = createClient(ana.api.url, ana.api.key, {
+  if (!token || !ana.api) throw new Error('Ana is not signed in');
+  return createClient(ana.api.url, ana.api.key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
+}
+
+// Whether the calendar has a round of this league that still has to start. Not between the last one and the next draw.
+export async function roundToCome(ana, league) {
+  const db = await databaseAs(ana);
+  const { data: [{ tournament_id }] } = await db.from('leagues').select('tournament_id').eq('name', league).throwOnError();
+  const { data } = await db.from('matchday_deadlines').select('matchday_id').eq('tournament_id', tournament_id).gt('deadline_at', new Date().toISOString()).throwOnError();
+  return data.length > 0;
+}
+
+// Removes this run's league, and any a crashed run left behind, through a database function that
+// only TEST_ accounts can use and only on TEST_auto_ leagues they made (migrations 328 and 357).
+export async function removeLeague(ana, name) {
+  const db = await databaseAs(ana);
   // A message is still there if the run failed before deleting it. The row rules only let her delete her own.
   const said = await db.from('clubhouse_messages').delete().like('content', `${HELLO}%`);
   const { data, error } = await db.rpc('clean_up_my_test_run', { p_name: name });

@@ -14,8 +14,9 @@ Automated tests that play a small season the way people do: the real site, the r
 8. Ben brings his other goalkeeper on, and the eleven is still that after a reload. While matches are on, players who have started are locked, and 7 and 8 check that.
 9. Both are in the league table.
 10. A Room message reaches the other person live, then is deleted for both.
-11. A bet is offered, taken, declared and confirmed, and the winner gets both stakes.
-12. Nothing crashed and no database call was refused on the way.
+11. A bet is made with one sentence, answered with one tap, declared and agreed, and the winner gets both stakes.
+12. Who scores most this round: both are in with one tap, and the coins come back when it is called off. What it pays is for the season tests, because a real round takes days. Without a round to come in the calendar it checks that the bet is not offered.
+13. Nothing crashed and no database call was refused on the way.
 
 Not played on the live site: match scoring, draft leagues, Formula 1, tennis and sign-up. The season tests play those on a throwaway database (`e2e/season/`).
 
@@ -35,19 +36,20 @@ There is one database, and previews use it too.
 
 - **It has no admin key.** It holds the password of the TEST_ people and nothing else, so the database's row rules give it the reach of any ordinary player.
 - **It stays in its own corner.** Everything happens in `TEST_Clubhouse`, in leagues named `TEST_auto_*`. Nobody outside that Clubhouse sees them.
-- **It cleans up.** Each run removes its league, its message and its finished bet, also after a failure. `clean_up_my_test_run` (migration 328) does this, and only for a TEST_ account: `TEST_auto_*` leagues it made with no real person in them, and its own finished "Test bet" bets against another TEST_ account. `tests/unit/clean-up-test-run.test.js` guards that. Leagues left by a crashed run go with the next one.
+- **It cleans up.** Each run removes its league, its message and its bets, also after a failure. `clean_up_my_test_run` (migrations 328 and 357) does this, and only for a TEST_ account: `TEST_auto_*` leagues it made with no real person in them, and its own "Test bet" and "Who scores most" bets with nobody but TEST_ accounts in them. A bet that a failed run left open is cancelled first, so the coins come back. `tests/unit/clean-up-test-run.test.js` guards that. Leagues left by a crashed run go with the next one.
 - **What stays behind:** the accounts, `TEST_Clubhouse`, and the coin history of the two. Coins only go from one to the other, so they do not run out.
 
 The accounts count in any statistic that counts all users.
 
 ## Setting it up
 
-1. Apply migration 328 and deploy `process-transfer`, which has to accept preview addresses.
+1. Apply migrations 328 and 357 and deploy `process-transfer`, which has to accept preview addresses.
 2. Make the accounts: `npm run test:league -- setup --tournament 1593 --yes`. It prints the password.
-3. In GitHub, Settings > Secrets and variables > Actions, add `TEST_PEOPLE_PASSWORD`.
-4. If Vercel asks for a login on previews, add `VERCEL_AUTOMATION_BYPASS_SECRET` too (Vercel > Settings > Deployment Protection > Protection Bypass for Automation).
+3. Put `TEST_Clubhouse` in `p2p_bet_circles`: the battery plays the bets in one tap.
+4. In GitHub, Settings > Secrets and variables > Actions, add `TEST_PEOPLE_PASSWORD`.
+5. If Vercel asks for a login on previews, add `VERCEL_AUTOMATION_BYPASS_SECRET` too (Vercel > Settings > Deployment Protection > Protection Bypass for Automation).
 
-Steps 1 and 2 change production and need the owner's approval each time (CLAUDE.md).
+Steps 1 to 3 change production and need the owner's approval each time (CLAUDE.md).
 
 ## When it fails
 
@@ -55,4 +57,4 @@ The job's log names the step. A `500` from a database call usually means the dat
 
 ---
 
-Last Updated: 2026-12-30
+Last Updated: 2027-01-01
