@@ -97,7 +97,7 @@ test('Ana closes the bet and says Blue won; Ben objects; she owns the Clubhouse 
   await act(ana, WHO, 'Declare result');
   await sheet(ana).getByText('Blue', { exact: true }).click();
   await sheet(ana).getByRole('button', { name: 'Declare Outcome' }).click();
-  await says(ana, 'everyone has 24 hours to object');
+  await says(ana, 'it pays when everyone agrees');
   expect(await coins(ana)).toBe(before.ana - 50); // nothing is paid yet
 
   await openBets(ben);
@@ -142,7 +142,7 @@ test('for a typed answer, Ben sees who said what before he names the winner; Cle
   await expect(sheet(ben).getByRole('button', { name: /TEST_Cleo.*Three/ })).toBeVisible();
   await sheet(ben).getByRole('button', { name: /TEST_Ben.*Seven/ }).click();
   await sheet(ben).getByRole('button', { name: 'Declare Outcome' }).click();
-  await says(ben, 'everyone has 24 hours to object');
+  await says(ben, 'it pays when everyone agrees');
   await call('dispute_bet_outcome');
 
   await openBets(ana);
