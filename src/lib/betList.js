@@ -1,6 +1,7 @@
 // Puts every bet in one of the four lists of the Bets screen: waiting on me, live, waiting for a
 // result, settled. An entry's actions say what they do by name (`does`); useBetActions carries it out.
 import { gwLabel, roundKey, timeUntil } from './betText';
+import { hasEnding } from './resultCard';
 
 const NONE = () => false;
 
@@ -139,18 +140,19 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
 
   for (const it of [...bets.history].sort((a, b) => settledAt(b) - settledAt(a))) {
     const again = { label: 'Rematch', kind: 'ghost', does: 'rematch' };
+    const ending = hasEnding(it) ? [{ label: 'Share', kind: 'ghost', does: 'shareResult' }] : [];
     if (it.kind === 'bet' && it.matchday_id) {
-      settled.push({ ...group(it), sub: [it.declared_at && standing(it), day(settledAt(it))].filter(Boolean).join(' · '),
+      settled.push({ ...group(it), actions: ending, sub: [it.declared_at && standing(it), day(settledAt(it))].filter(Boolean).join(' · '),
         tag: it.i_was_right ? { tone: 'won', label: 'You scored most' } : { tone: 'returned', label: it.declared_at ? 'Settled' : it.stake_coins ? 'Returned' : 'Cancelled' } });
       continue;
     }
     if (it.kind === 'bet') {
-      settled.push({ ...group(it), actions: [again], sub: day(settledAt(it)), tag: oneTap(it.circle_id) && it.i_was_right ? { tone: 'won', label: 'You were right' } : { tone: 'returned', label: it.status === 'cancelled' ? (it.stake_coins ? 'Returned' : 'Cancelled') : 'Settled' } });
+      settled.push({ ...group(it), actions: [again, ...ending], sub: day(settledAt(it)), tag: oneTap(it.circle_id) && it.i_was_right ? { tone: 'won', label: 'You were right' } : { tone: 'returned', label: it.status === 'cancelled' ? (it.stake_coins ? 'Returned' : 'Cancelled') : 'Settled' } });
       continue;
     }
     const won = it.winner_id === userId;
     const lost = it.status === 'resolved' && !!it.winner_id && !won;
-    settled.push({ ...duel(it), actions: it.opponent_id ? [again] : [], sub: `vs ${other(it)} · ${day(settledAt(it))}`,
+    settled.push({ ...duel(it), actions: it.opponent_id ? [again, ...ending] : [], sub: `vs ${other(it)} · ${day(settledAt(it))}`,
       tag: won ? { tone: 'won', label: 'Won' } : lost ? { tone: 'lost', label: 'Lost' } : { tone: 'returned', label: it.status === 'declined' ? 'Passed' : 'Returned' },
       amount: won ? it.stake_coins : lost ? -it.stake_coins : null,
       totals: it.bet_type === 'gw_total' ? totals.get(it.id) ?? null : null });

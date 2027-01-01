@@ -17,7 +17,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
 | [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 8 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
-| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 207 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
+| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 213 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
 | [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 26 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 11 | **none** |
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 37 | platform |
@@ -25,7 +25,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
 | [SettingsScreen](#settingsscreen) | `/settings` | 10 | platform, settings-screen |
 | [WalletScreen](#walletscreen) | `/wallet` | 7 | platform, wallet-screen |
-| [BetsScreen](#betsscreen) | `/bets` | 56 | platform |
+| [BetsScreen](#betsscreen) | `/bets` | 60 | platform |
 | [MyBetsScreen](#mybetsscreen) | `/my-bets` | 14 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 24 | f1-screens, platform |
 | [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 30 | f1-screens, platform |

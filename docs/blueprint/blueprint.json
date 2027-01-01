@@ -1866,6 +1866,13 @@
           ]
         },
         {
+          "text": "A round that is over can be sent to a chat as a picture, with everybody's points and who took it.",
+          "tests": [
+            "resultCard: says what the bet was",
+            "resultCard: level at the top share"
+          ]
+        },
+        {
           "text": "The recap shows who came where in every round, with the same totals as the table and the points won on bets.",
           "tests": [
             "round: the recap tells the same totals",
@@ -3259,6 +3266,9 @@
         "lib/oneTapBet",
         "lib/betList",
         "lib/linkPreview",
+        "lib/resultCard",
+        "lib/drawResult",
+        "components/ShareResult",
         "lib/betText",
         "hooks/useChallenges",
         "hooks/useChallengeLiveTotals",
@@ -3296,6 +3306,7 @@
       ],
       "tests": [
         "linkPreview",
+        "resultCard",
         "clubhousePeople",
         "betFormCoins",
         "betInvite",
@@ -3406,6 +3417,14 @@
           "tests": [
             "linkPreview: falls back",
             "linkPreview: gives people the app"
+          ]
+        },
+        {
+          "text": "How a bet ended can be sent to a chat as a picture: who was right, never the coins. The app offers it the moment a bet pays, and sends nothing by itself.",
+          "tests": [
+            "resultCard: never shows coins",
+            "resultCard: is only there for a bet that ended",
+            "wagersOneTap: when it is over Ana says"
           ]
         },
         {

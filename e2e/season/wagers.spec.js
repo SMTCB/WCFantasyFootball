@@ -185,6 +185,9 @@ test('everyone agrees with the result, so it pays at once; what the others answe
   await expect(card(ben, RED).getByText('The result: TEST_Ben had it right')).toBeVisible();
   await act(ben, RED, "That's right");
   await says(ben, 'Everyone agrees');
+  const tell = ben.page.getByRole('dialog', { name: 'It is settled. Tell the group?' });
+  await expect(tell.getByRole('img')).toHaveAttribute('alt', new RegExp(`^${RED}\\. .+\\. TEST_Ben called it$`));
+  await tell.getByRole('button', { name: 'Not now' }).click();
   await expect.poll(() => coins(ben)).toBe(before.ben + 20);
 });
 

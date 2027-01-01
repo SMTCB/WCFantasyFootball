@@ -656,6 +656,16 @@ test.describe('Round report — who scored what', () => {
     await expect(page.getByText('Manchester City', { exact: true })).toBeVisible();
   });
 
+  test('a round that is over can be sent to a chat as a picture, one being played cannot', async ({ page }) => {
+    await openReport(page);
+    await settledIn(page);
+    await page.getByRole('button', { name: 'Share', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Share this round' });
+    await expect(sheet.getByRole('img')).toHaveAttribute('alt', /, round 5\. Tom takes it\. Tom 48, Priya 45, Demo Manager 41$/);
+    await sheet.getByRole('button', { name: 'Not now' }).click();
+    await expect(sheet).toHaveCount(0);
+  });
+
   test('another round shows that round', async ({ page }) => {
     await openReport(page);
     await settledIn(page);
@@ -722,6 +732,7 @@ test.describe('Round report — who scored what', () => {
   test('while a round is played it shows the team that counts, with the armband of a captain who is not in it', async ({ page }) => {
     await openReport(page, { live: true, squad: { players: ['m1'], starting_xi: ['m1'] } }); // already changed for the next round
     await expect(manager(page, 'Demo Manager')).toContainText('~14');
+    await expect(page.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0);
     await manager(page, 'Demo Manager').click();
     await expect(player(page, 'Saka')).toContainText('10'); // 5.4 is 5, twice
     await expect(player(page, 'Mykolenko')).toContainText('4');
@@ -1506,14 +1517,58 @@ test.describe('Bets — what is waiting, in play and settled', () => {
     });
   }
 
+  const TWO = [{ user_id: 'u2', username: 'Priya' }, { user_id: 'u3', username: 'Tom' }];
+  const RIGHT = { p2p_bet_participants: [{ bet_id: 'g5', user_id: 'u3', answer_text: '12 minutes', is_winner: true }, { bet_id: 'g5', user_id: 'u2', answer_text: 'never', is_winner: false }] };
+  const over = group('g5', 'Is Tom late?', { status: 'resolved', is_participant: true, answer_mode: 'multiple_choice', declared: 'Yes', declared_at: '2026-12-20T12:00:00Z', resolved_at: '2026-12-20T12:00:00Z' });
+  test('a settled bet can be sent to a chat as a picture, without coins on it', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.canShare = what => !!what.files;
+      navigator.share = async what => { window.shared = [what.files[0].type, what.files[0].size > 5000, Object.keys(what).join()]; };
+    });
+    await open(page, { duels: [duel('d6', 'Priya sings', 'u2', ME, { status: 'expired' })], groups: { [CLUB]: [over] }, answers: { p2p_bet_people: TWO }, rows: RIGHT });
+    await expect(part(page, 'Settled').getByRole('button', { name: 'Share', exact: true })).toHaveCount(1); // nothing to show of a bet nobody took
+    await act(page, 'Settled', 'Share');
+    const sheet = page.getByRole('dialog', { name: 'Share the result' });
+    const picture = sheet.getByRole('img');
+    await expect(picture).toHaveAttribute('alt', 'Is Tom late? Yes. Tom called it');
+    await expect(picture).toHaveAttribute('src', /^data:image\/png/); // the live site refuses other addresses
+    expect(await picture.evaluate(i => i.decode().then(() => [i.naturalWidth, i.naturalHeight]))).toEqual([1080, 1080]);
+    await sheet.getByRole('button', { name: 'Send to a chat' }).click();
+    await expect(sheet).toHaveCount(0);
+    expect(await page.evaluate(() => window.shared)).toEqual(['image/png', true, 'files']);
+  });
+
+  test('where nothing can be sent from the page, the picture can be saved', async ({ page }) => {
+    await page.addInitScript(() => { navigator.canShare = undefined; window.ClipboardItem = undefined; });
+    await open(page, { duels: [], groups: { [CLUB]: [over] }, answers: { p2p_bet_people: TWO }, rows: RIGHT });
+    await act(page, 'Settled', 'Share');
+    const saved = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save picture' }).click();
+    expect((await saved).suggestedFilename()).toBe('clubhouse-result.png');
+    await toast(page, 'Picture saved.');
+  });
+
+  test('when who was right cannot be read, no picture says something else', async ({ page }) => {
+    await open(page, { duels: [], groups: { [CLUB]: [over] }, answers: { p2p_bet_people: TWO }, refuse: name => name === 'p2p_bet_participants' && 'no' });
+    await act(page, 'Settled', 'Share');
+    await expect(page.getByRole('alert').filter({ hasText: 'Could not make the picture' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   for (const [paid, said] of [[true, 'coins settled'], [false, 'as soon as everyone agrees']]) {
     test(`the result of a group bet is on the card, and "That's right" says ${paid ? 'that it is paid' : 'that it waits for the others'}`, async ({ page }) => {
       const given = group('g5', 'First red card', { status: 'closed', is_participant: true, declared_at: new Date().toISOString(), answer_mode: 'freeform_text', declared: 'Tom' });
-      const { sent } = await open(page, { duels: [], groups: { [CLUB]: [given] }, answers: { confirm_p2p_bet: { paid, waiting_for: paid ? 0 : 1 } } });
+      const { sent } = await open(page, { duels: [], groups: { [CLUB]: [given] }, answers: { confirm_p2p_bet: { paid, waiting_for: paid ? 0 : 1 }, p2p_bet_people: TWO }, rows: RIGHT });
       await expect(part(page, 'Waiting on you')).toContainText(/The result: Tom had it right.*First red card/s);
       await act(page, 'Waiting on you', "That's right");
       await toast(page, said);
       expect(sent('confirm_p2p_bet')).toEqual([{ p_bet_id: 'g5' }]);
+      // Paid: then is the moment to tell the group.
+      const tell = page.getByRole('dialog', { name: 'It is settled. Tell the group?' });
+      if (!paid) return expect(tell).toHaveCount(0);
+      await expect(tell.getByRole('img')).toHaveAttribute('alt', 'First red card. 12 minutes. Tom called it');
+      await tell.getByRole('button', { name: 'Not now' }).click();
+      await expect(tell).toHaveCount(0);
     });
   }
 

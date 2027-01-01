@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useRoundReport } from '../../hooks/useRoundReport';
+import { roundCard } from '../../lib/resultCard';
 import { roundNo } from '../../lib/roundReport';
 import { Icon, IconHourglass } from '../UiIcons';
 import { LoadingRows } from '../Skeleton';
+import ShareResult from '../ShareResult';
+import { Btn } from '../bets/pieces';
 import ErrorState from '../ui/ErrorState';
 import { mgrHue, mgrMono } from './HubConstants';
 import { HubSectionLabel, MgrTag } from './HubShared';
@@ -22,10 +25,13 @@ function Nothing({ icon, title, children }) {
 }
 
 // The Recap tab of a league: every round that has started, who came where, and which players did it.
-export default function RecapView({ leagueId, tournamentId, members, currentUser, h2hEnabled = false }) {
+export default function RecapView({ leagueId, leagueName, tournamentId, members, currentUser, h2hEnabled = false }) {
   const { rounds, round, pick, lines, fixtures, running, duelPoints, failed, retry } = useRoundReport({ leagueId, tournamentId, h2h: h2hEnabled });
   const [open, setOpen] = useState(null); // `${round} ${user}`: another round starts with every team closed
   const member = id => members?.find(m => m.user_id === id);
+  const nameOf = line => member(line.squad.user_id)?.users?.username || 'Unknown';
+  const [card, setCard] = useState(null); // the round as a picture, while I look at it
+  const over = !running && !failed && lines?.some(l => l.points !== null);
 
   if (failed && !round) return <ErrorState title="Could not load the rounds" onRetry={retry} />;
   if (!rounds) return <div style={{ padding: 24 }}><LoadingRows rows={5} /></div>;
@@ -34,7 +40,9 @@ export default function RecapView({ leagueId, tournamentId, members, currentUser
   return (
     <div className="lg:grid lg:grid-cols-[1fr_380px]" style={{ flex: 1, minHeight: 0 }}>
       <section style={{ minWidth: 0, borderRight: '1px solid var(--rule)' }}>
-        <HubSectionLabel label={`Round ${roundNo(round)}${running ? ' · in progress' : ''}`} tone="var(--gold)" />
+        <HubSectionLabel label={`Round ${roundNo(round)}${running ? ' · in progress' : ''}`} tone="var(--gold)"
+          right={over && <Btn kind="gold" small onClick={() => setCard(roundCard({ league: leagueName, round: roundNo(round), people: lines.map(l => ({ name: nameOf(l), points: l.points === null ? null : Math.round(l.points) })) }))}>Share</Btn>} />
+        {card && <ShareResult card={card} title="Share this round" onClose={() => setCard(null)} />}
         <RoundPicker rounds={rounds} round={round} running={running} onPick={pick} />
         {failed && <ErrorState title="Could not load this round" onRetry={retry} />}
         {!failed && !lines && <div style={{ padding: 16 }}><LoadingRows /></div>}
@@ -44,7 +52,7 @@ export default function RecapView({ leagueId, tournamentId, members, currentUser
             <Columns h2h={h2hEnabled} />
             {lines.map((line, i) => {
               const id = line.squad.user_id, key = `${round} ${id}`;
-              const name = member(id)?.users?.username || 'Unknown';
+              const name = nameOf(line);
               return (
                 <div key={key}>
                   <ManagerLine

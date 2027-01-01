@@ -145,7 +145,7 @@ function League({ leagueId, user, showToast }) {
         </div>
       )}
       {ready && tab === 'h2h' && <H2HView leagueId={leagueId} currentUser={user} members={members} />}
-      {ready && tab === 'recap' && <RecapView leagueId={leagueId} tournamentId={league.tournament_id} members={members} currentUser={user} h2hEnabled={h2h} />}
+      {ready && tab === 'recap' && <RecapView leagueId={leagueId} leagueName={league.name} tournamentId={league.tournament_id} members={members} currentUser={user} h2hEnabled={h2h} />}
       {ready && tab === 'market_report' && <MarketReportView leagueId={leagueId} members={members} currentUser={user} />}
       {ready && tab === 'bets' && <BetsTabHub leagueId={leagueId} squadId={mySquad?.id ?? null} currentGW={round} />}
       {ready && tab === 'betting' && <BettingTab leagueId={leagueId} user={user} />}

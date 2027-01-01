@@ -162,6 +162,15 @@ export function useGroupBets(userId, circleId = null) {
 
   const fetchParticipants = betId => supabase.rpc('p2p_bet_people', { p_bet_id: betId });
 
+  /** Who had it right in a settled bet, and what they typed. */
+  async function fetchRight(betId) {
+    const [people, marks] = await Promise.all([fetchParticipants(betId),
+      supabase.from('p2p_bet_participants').select('user_id, answer_text, is_winner').eq('bet_id', betId).eq('is_winner', true)]);
+    if (people.error || marks.error) throw new Error('not read');
+    const mark = new Map((marks.data ?? []).map(m => [m.user_id, m]));
+    return (people.data ?? []).filter(p => mark.has(p.user_id)).map(p => ({ name: p.username, typed: mark.get(p.user_id).answer_text }));
+  }
+
   // While a bet is open this gives my own answer only.
   async function fetchAnswers(betId) {
     // A typed answer is kept with the person, picked options in a table of their own.
@@ -196,6 +205,7 @@ export function useGroupBets(userId, circleId = null) {
     disputeOutcome,
     arbitrateOutcome,
     fetchParticipants,
+    fetchRight,
     fetchAnswers,
   };
 }

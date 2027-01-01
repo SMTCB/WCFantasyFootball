@@ -95,6 +95,9 @@ test('when it is over Ana says how it ended, Ben agrees, and she is paid and was
   await openBets(ben);
   await act(ben, LATE, "That's right");
   await says(ben, 'Everyone agrees');
+  const tell = ben.page.getByRole('dialog', { name: 'It is settled. Tell the group?' });
+  await expect(tell.getByRole('img')).toHaveAttribute('alt', `${LATE} Yes. TEST_Ana called it`);
+  await tell.getByRole('button', { name: 'Not now' }).click();
   await openBets(ana);
   await expect.poll(() => coins(ana)).toBe(before.ana + 50);
   await expect(card(ana, LATE)).toContainText('You were right');
