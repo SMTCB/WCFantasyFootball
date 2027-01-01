@@ -9,7 +9,7 @@ There is one database, and it is the live one. Nothing here happens without the 
 3. Rehearse: `bash scripts/rehearse-schema.sh <file>`. The **Schema Rehearsal** check does the same.
 4. Write the way back (the old function, the old rows), keep it in `supabase/way-back/` under the same name, and try it on the test database.
 5. Ask the owner: what it does, which rows it touches, how to undo it.
-6. After the yes, make a backup: `npx supabase db dump --linked > backups/pre_migration_$(date +%Y%m%d_%H%M%S).sql`. If that cannot run, stop and tell the owner. They may accept, for that migration, today's automatic backup plus a saved copy of the rows it touches plus the tried way back.
+6. After the yes, make a backup: `npx supabase db dump --linked > backups/pre_migration_$(date +%Y%m%d_%H%M%S).sql`. If that cannot run, stop and tell the owner. They may accept, for that migration, today's automatic backup plus a saved copy of the rows it touches plus the tried way back. From Claude's cloud environment the dump does not run (seen on 2027-01-01), so there ask for that replacement in the same question as the yes of step 5.
 7. Apply it, then read back that it did what it should.
 8. Add it to [MIGRATION_LOG.md](../architecture/MIGRATION_LOG.md) with the date. If it is on an open pull request, merge that soon: the live database is now ahead of `main`.
 
@@ -25,7 +25,7 @@ Until the Champions League season is over, work on the bets between friends chan
 
 1. Not on a day with matches.
 2. Right before it: `node scripts/league-guard.mjs save`. It only reads. It keeps a fingerprint of every function, trigger, access rule, table and timed job, and of the points, budgets, teams and league bets.
-3. Right after it: `node scripts/league-guard.mjs compare`. It must end with **CHANGED OUTSIDE THE BETS BETWEEN FRIENDS: none**. Anything else: take the step back, then look.
+3. Right after it: `node scripts/league-guard.mjs compare`. It must end with **CHANGED OUTSIDE THE BETS BETWEEN FRIENDS: none**, or name only what you told the owner beforehand that the step would change. Anything else: take the step back, then look.
 4. Data of people may differ because somebody made a transfer in those minutes. Check that it was that.
 
 It needs `SUPABASE_ACCESS_TOKEN`, like every `supabase` command.

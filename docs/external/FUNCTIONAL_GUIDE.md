@@ -83,17 +83,21 @@ Picks of others stay hidden until picks are closed. Each season has a league of 
 
 Members of a Clubhouse can bet virtual coins against each other on anything.
 
-![Making a new bet, and the bets waiting for an answer](images/bets.png)
+![Making a new bet, and a bet waiting for an answer](images/bets.png)
 
-1. Somebody asks a question or challenges one person, and puts in 10 to 500 coins.
-2. The others take the bet. Their coins are set aside.
-3. When it closes, everybody sees the answers. Who joined but gave none gets the coins back.
-4. When it is over, the person who made the bet gives the result. The others agree or object.
-5. The winners share the whole pot, as soon as everybody agrees or after a day without objections.
+1. Somebody writes one sentence, such as "Is Dan late on Sunday?", and puts it on the table with one button. Filled in already: for everybody, yes or no, 50 coins, open for 24 hours.
+2. The others tap an answer and are in. Their coins are set aside.
+3. When it closes, everybody sees the answers.
+4. When it is over, the person who made the bet says how it ended. The others agree or object.
+5. Whoever was right shares the whole pot, as soon as everybody agrees or after a day without objections.
 
-**In one tap.** A new bet is one sentence and one button: everybody, yes or no, 50 coins, open for 24 hours. Each of these can be changed, and the coins can be left out, just to be right. Friends join by tapping an answer. Whoever made the bet can change it until the first friend is in.
+**What can be changed.** A bet can be for some friends or only one, with answers of your own or answers that everybody types, for 10 to 500 coins, and until the next kick-off or any other time. It can also be for no coins at all, just to be right. Whoever made the bet can change it until the first friend is in. An answer can be changed until the bet closes.
+
+**By link.** A bet can be sent as a link, in WhatsApp for example. Somebody new taps an answer, makes an account, and is in the Clubhouse and in the bet.
 
 **Who scores most.** One tap puts it on the table for the next round of a football league, one tap joins it. Everybody plays with the team they have in that league. It closes when the round starts. While the round is played the card shows who is ahead, and when the round is settled the app pays the highest score by itself. Level at the top: they share. Nobody gives the result. The league admin's limits for duels count here too, and nothing in the league changes.
+
+**One against one.** Two friends can also bet on who of them scores more in a round. That pays by itself too.
 
 If people disagree, the owner of the Clubhouse decides, but never about a bet they are in themselves. If nobody decides or no result comes, everybody gets their coins back.
 
@@ -127,4 +131,4 @@ Everybody can download the data the app holds about them, and delete their accou
 
 ---
 
-Last Updated: 2026-12-30
+Last Updated: 2027-01-01

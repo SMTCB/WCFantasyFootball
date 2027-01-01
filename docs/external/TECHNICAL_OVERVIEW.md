@@ -25,7 +25,7 @@ Forza Football · OpenF1 · a tennis results feed              Groq (AI, the new
 
 | Part | Built with |
 |---|---|
-| App | React 19, Vite 8, Tailwind CSS 4, React Router 7; about 43,000 lines |
+| App | React 19, Vite 8, Tailwind CSS 4, React Router 7; about 46,000 lines |
 | Hosting | Vercel |
 | Backend | Supabase: PostgreSQL, Auth, Realtime, Edge Functions (Deno) |
 | Phone apps | Capacitor 8 projects for iOS and Android, from the same code; not in the stores yet |
@@ -37,7 +37,7 @@ Rules that must never be broken are in the database or in a server program, not 
 
 ## Data
 
-The database has 100 tables. The structure follows the way people use the app: a Clubhouse has members and competitions; a competition has members, teams or picks, and points.
+The database has about 100 tables. The structure follows the way people use the app: a Clubhouse has members and competitions; a competition has members, teams or picks, and points.
 
 **Where the sports data comes from**
 
@@ -74,7 +74,7 @@ A person can download everything stored about them and delete their account from
 
 ## Testing and releases
 
-The app makes about 300 written promises to its users, such as "The captain's points count twice". Each one is linked to at least one automated test.
+The app makes more than 300 written promises to its users, such as "The captain's points count twice". Each one is linked to at least one automated test.
 
 | When | What runs |
 |---|---|
@@ -99,4 +99,4 @@ Timed jobs and server programs report their own failures. The app admin sees on 
 
 ---
 
-Last Updated: 2026-12-30
+Last Updated: 2027-01-01

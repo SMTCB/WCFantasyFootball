@@ -53,7 +53,8 @@ What a smaller test proves already is not checked again in a bigger one.
 4. **Names are sentences** about what a person can count on. The blueprint links to the beginning of the name, so changing a name means changing the link.
 5. **The live database is for the live battery only.** The other tests refuse to run without an address you name (`e2e/supabase-target.js`), and must never be pointed at it.
 6. **Test people and leagues start with `TEST_`**, everywhere.
-7. **Players in test data have a price.** A player without one skips the budget rule, and the test would pass for the wrong reason.
+7. **When a new way replaces an old one, test the new one in full.** What people do with it goes in the new tests before the old ones are taken out.
+8. **Players in test data have a price.** A player without one skips the budget rule, and the test would pass for the wrong reason.
 
 ---
 
@@ -89,4 +90,4 @@ It needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, an
 - [../deployment/DOCKER_LOCAL_DEV.md](../deployment/DOCKER_LOCAL_DEV.md): Docker and the local Supabase
 - [TENNIS_MODULE_TEST_PLAN.md](TENNIS_MODULE_TEST_PLAN.md), [F1_MODULE_TEST_PLAN.md](F1_MODULE_TEST_PLAN.md): lists for testing by hand
 
-Last Updated: 2026-12-27
+Last Updated: 2027-01-01

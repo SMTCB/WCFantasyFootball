@@ -530,4 +530,4 @@ Always create a new file — never modify existing migrations.
 
 ---
 
-Last Updated: 2026-12-30
+Last Updated: 2027-01-01

@@ -1,5 +1,5 @@
 // A bet in one tap, in a Clubhouse that has it: one sentence puts it on the table, an answer is how a friend joins.
-// Ana and Ben play it from start to payout, in the Room, and with somebody new who comes in through the link.
+// Ana and Ben play it from start to payout, in the Room, with Cleo who objects, and with somebody new who comes in through the link.
 import { test, expect, devices } from '@playwright/test';
 import { coins, openBrowserFor, requireSettings, signIn } from '../live/people.js';
 import { aNewBettingDay, coinsOf, signedIn, stored } from './football.js';
@@ -16,9 +16,9 @@ const screen = (device, info) => {
 test.beforeAll(async ({ browser }, info) => {
   requireSettings();
   await aNewBettingDay();
-  const [owner, member] = await Promise.all(['TEST_Ana', 'TEST_Ben'].map(signedIn));
+  const [owner, ...members] = await Promise.all(['TEST_Ana', 'TEST_Ben', 'TEST_Cleo'].map(signedIn));
   const { data } = await owner.client.rpc('create_circle', { p_name: CLUB });
-  await member.client.rpc('join_circle_by_code', { p_code: data.invite_code });
+  for (const m of members) await m.client.rpc('join_circle_by_code', { p_code: data.invite_code });
   club = data.circle_id;
   ana = await openBrowserFor(browser, 'TEST_Ana', screen('Desktop Chrome', info));
   ben = await openBrowserFor(browser, 'TEST_Ben', screen('Pixel 7', info));
@@ -100,6 +100,39 @@ test('when it is over Ana says how it ended, Ben agrees, and she is paid and was
   await expect(card(ana, LATE)).toContainText('You were right');
 });
 
+test('with typed answers Ben sees who said what before he names the winner; Cleo objects, and Ana, who is not in it, decides', async () => {
+  const GOALS = 'TEST_How many crisps?';
+  const had = (await coinsOf('TEST_Ben')).balance;
+  await openBets(ben);
+  const form = ben.page.getByRole('region', { name: 'New bet' });
+  await write(form, GOALS);
+  await form.getByRole('button', { name: /^Everyone/ }).click();
+  await form.getByRole('button', { name: 'Everyone types', exact: true }).click();
+  await form.getByLabel('Your answer').fill('Seven');
+  await form.getByRole('button', { name: 'Put it on the table' }).click();
+  await expect(card(ben, GOALS)).toContainText('you said Seven');
+
+  const cleo = await signedIn('TEST_Cleo');
+  const call = async (fn, args) => expect((await cleo.client.rpc(fn, args)).error).toBeNull();
+  const { id: p_bet_id } = await stored('bet', 'p2p_bets', 'question', GOALS);
+  await call('answer_p2p_bet', { p_bet_id, p_answer_text: 'Three' });
+  await openBets(ben);
+  await act(ben, GOALS, 'Close');
+  await act(ben, GOALS, 'Declare result');
+  await expect(sheet(ben).getByRole('button', { name: /TEST_Cleo.*Three/ })).toBeVisible();
+  await sheet(ben).getByRole('button', { name: /TEST_Ben.*Seven/ }).click();
+  await sheet(ben).getByRole('button', { name: 'Declare Outcome' }).click();
+  await says(ben, 'it pays when everyone agrees');
+  await call('dispute_bet_outcome', { p_bet_id });
+
+  await openBets(ana);
+  await act(ana, GOALS, 'Decide');
+  await sheet(ana).getByRole('button', { name: /TEST_Ben.*Seven/ }).click();
+  await sheet(ana).getByRole('button', { name: 'Arbitrate & Pay Out' }).click();
+  await says(ana, 'Decided');
+  expect((await coinsOf('TEST_Ben')).balance).toBe(had + 50);
+});
+
 test('in the Room, a bet just to be right takes no coins from anybody', async () => {
   const CRISPS = 'TEST_Does Cleo bring crisps?';
   const had = { ana: (await coinsOf('TEST_Ana')).balance, ben: (await coinsOf('TEST_Ben')).balance };
@@ -144,6 +177,24 @@ test('somebody new opens the link, taps an answer, makes an account and is in th
   expect(await coinsOf('TEST_Eve')).toMatchObject({ balance: 450 });
   expect(eve.problems).toEqual([]);
   await eve.context.close();
+});
+
+test('someone alone in a new Clubhouse starts with a bet and shares its link, with the answers on it', async ({ browser }) => {
+  const FIRST = 'TEST_Is anybody coming?';
+  const { client } = await signedIn('TEST_Ben');
+  const { data } = await client.rpc('create_circle', { p_name: 'TEST_One tap alone' });
+  await ben.page.goto(`/clubhouse/${data.circle_id}`);
+  await ben.page.getByRole('button', { name: 'Invite with a bet' }).click();
+  await write(sheet(ben), FIRST);
+  await sheet(ben).getByRole('button', { name: 'Put it on the table' }).click();
+  await expect(sheet(ben)).toHaveCount(0);
+  await ben.page.evaluate(() => { navigator.share = async what => { window.shared = what.url; }; });
+  await act(ben, FIRST, 'Share link');
+  const visitor = await browser.newPage();
+  await visitor.goto(await ben.page.evaluate(() => window.shared));
+  await expect(visitor.getByText(FIRST)).toBeVisible();
+  await expect(visitor.getByRole('button', { name: 'Yes', exact: true })).toBeVisible();
+  await visitor.close();
 });
 
 test('nothing crashed and no database call was refused', () => {
