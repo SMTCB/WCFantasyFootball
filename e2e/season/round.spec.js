@@ -6,7 +6,7 @@
 //   two saves 1, yellow card -1, red card -3, for a defender half a point off per goal let in after the first. The captain counts double.
 import { test, expect } from '@playwright/test';
 import { openAnaAndBen, requireSettings, signIn } from '../live/people.js';
-import { coinsOf, deadlinePasses, fullTime, injured, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, oneTapInTestLeague, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, settleRoundBets, signedIn, stored } from './football.js';
+import { aNewBettingDay, coinsOf, deadlinePasses, fullTime, injured, kickOff, leaguePath, lineUp, makeDuelLeague, nextRoundOpens, oneTapInTestLeague, putRoundOnTheCalendar, report, sameTeam, setMatch, settleRound, settleRoundBets, signedIn, stored } from './football.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -252,6 +252,7 @@ const mostPoints = 'Who scores most in GW2? TEST_League';
 const roundBet = p => p.page.getByRole('group', { name: mostPoints, exact: true });
 test('Ana puts who scores most on the table, and Ben is in with one tap', async () => {
   await oneTapInTestLeague(true);
+  await aNewBettingDay(); // other tests made bets too
   const had = { ana: (await coinsOf('TEST_Ana')).balance, ben: (await coinsOf('TEST_Ben')).balance };
   await ana.page.goto('/bets');
   const form = ana.page.getByRole('region', { name: 'New bet' });
