@@ -241,7 +241,7 @@ test('a bet is made with one sentence, answered with one tap and settled, and th
   await form.getByRole('button', { name: 'Yes', exact: true }).click();
   await form.getByRole('button', { name: /Change$/ }).click();
   await form.getByRole('button', { name: String(STAKE), exact: true }).click();
-  const made = ana.page.waitForResponse(r => r.url().endsWith('/rpc/create_p2p_bet') && r.request().method() === 'POST');
+  const made = ana.page.waitForResponse(r => r.url().endsWith('/rpc/put_p2p_bet') && r.request().method() === 'POST');
   await form.getByRole('button', { name: 'Put it on the table' }).click();
   await expect(betCard(ana, bet)).toContainText('you said Yes');
   const link = `/bet/${await (await made).json()}`;

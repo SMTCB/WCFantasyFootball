@@ -11,8 +11,9 @@ const APP = readFileSync('index.html', 'utf8');
 const WHATSAPP = 'WhatsApp/2.23.20.0';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 WhatsApp/2.23.20.0';
 
-let bet, asked;
+let bet, asked, login;
 beforeEach(() => {
+  login = false;
   bet = { bet_id: ID, question: 'Is Dan late on Sunday?', stake_coins: 50, sender: 'Ana', clubhouse: 'The Pub', options: [{ label: 'Yes' }, { label: 'No' }] };
   asked = [];
   vi.stubEnv('VITE_SUPABASE_URL', 'https://db.test');
@@ -20,7 +21,7 @@ beforeEach(() => {
   vi.stubEnv('MAINTENANCE_MODE', '');
   vi.stubGlobal('fetch', vi.fn(async (to, sent) => {
     asked.push(String(to));
-    if (String(to) === 'https://app.test/index.html') return new Response(APP);
+    if (String(to) === 'https://app.test/index.html') return new Response(login && !new Headers(sent.headers).get('cookie')?.includes('in=1') ? 'Please sign in' : APP);
     if (bet === 'down') throw new Error('no connection');
     expect(JSON.parse(sent.body)).toEqual({ p_bet_id: ID });
     return Response.json(bet);
@@ -61,6 +62,12 @@ describe('a bet link in a chat', () => {
     const html = await (await visit()).text();
     expect(html).not.toContain('<script>alert');
     expect(said(html, 'og:title')).toBe('&#34;&#62;&#60;script&#62;alert(1)&#60;/script&#62; $&#38; it&#39;s');
+  });
+
+  it('also works on a preview of the site, which asks for a login', async () => {
+    login = true;
+    const answer = await middleware(new Request(`https://app.test/bet/${ID}`, { headers: { 'user-agent': WHATSAPP, cookie: 'in=1' } }));
+    expect(said(await answer.text(), 'og:title')).toBe('Is Dan late on Sunday?');
   });
 
   it('stays closed with the rest of the site while that is under maintenance', async () => {
