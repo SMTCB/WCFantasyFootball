@@ -1,9 +1,10 @@
 import { Icon, IconCheckCircle } from '../../UiIcons';
+import { stakeWords } from '../../../lib/betText';
 
 const BODY = { fontFamily: 'Archivo, sans-serif' };
 
 // Bet activity card: system message for bet/challenge create + resolve
-export default function BetActivityCard({ msg, actionable, onTake, onPass, busy, onOpen }) {
+export default function BetActivityCard({ msg, actionable, onTake, onPass, busy, onOpen, takeLabel }) {
   const ref = msg.betRef ?? {};
   const isResolved = ref.event === 'resolved';
 
@@ -26,7 +27,7 @@ export default function BetActivityCard({ msg, actionable, onTake, onPass, busy,
         </span>
         {ref.stake_coins != null && (
           <span style={{ ...BODY, fontSize: 'var(--fs-micro)', color: 'var(--mute)' }}>
-            {ref.stake_coins} coins · {isResolved ? 'resolved' : ref.event === 'taken' ? `${msg.username} took it` : 'new bet'}
+            {stakeWords(ref.stake_coins)} · {isResolved ? 'resolved' : ref.event === 'taken' ? `${msg.username} took it` : 'new bet'}
           </span>
         )}
       </span>
@@ -37,7 +38,7 @@ export default function BetActivityCard({ msg, actionable, onTake, onPass, busy,
         <button
           onClick={onTake} disabled={busy}
           style={{ flex: 1, minHeight: 'var(--tap)', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 6, ...BODY, fontSize: 'var(--fs-label)', fontWeight: 700, cursor: 'pointer', opacity: busy ? 0.6 : 1 }}
-        >Take it · {ref.stake_coins} coins</button>
+        >{takeLabel ?? `Take it · ${stakeWords(ref.stake_coins)}`}</button>
         <button
           onClick={onPass} disabled={busy}
           style={{ minHeight: 'var(--tap)', padding: '0 16px', background: 'transparent', color: 'var(--mute)', border: '1px solid var(--rule)', borderRadius: 6, ...BODY, fontSize: 'var(--fs-label)', cursor: 'pointer' }}

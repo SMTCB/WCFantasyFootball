@@ -60,6 +60,31 @@ export function useGroupBets(userId, circleId = null) {
     return data;
   }
 
+  // A bet from one sentence (lib/oneTapBet), or a change to mine while no friend is in it.
+  const asSent = bet => ({
+    p_question: bet.question, p_my_answer: bet.myAnswer, p_options: bet.options, p_typed: bet.typed,
+    p_stake_coins: bet.coins, p_target_user_ids: bet.people, p_ends_at: bet.endsAt,
+  });
+  async function putBet(cid, bet) {
+    const { data, error: err } = await supabase.rpc('put_p2p_bet', { p_circle_id: cid, ...asSent(bet) });
+    if (err) throw new Error(err.message);
+    await fetchBets(true);
+    return data;
+  }
+
+  async function changeBet(betId, bet) {
+    const { error: err } = await supabase.rpc('change_p2p_bet', { p_bet_id: betId, ...asSent(bet) });
+    if (err) throw new Error(err.message);
+    await fetchBets(true);
+  }
+
+  // My answer, which also puts me in the bet.
+  async function answerBet(betId, { optionId = null, text = null }) {
+    const { error: err } = await supabase.rpc('answer_p2p_bet', { p_bet_id: betId, p_option_id: optionId, p_answer_text: text });
+    if (err) throw new Error(err.message);
+    await fetchBets(true);
+  }
+
   async function joinBet(betId) {
     const { error: err } = await supabase.rpc('join_p2p_bet', { p_bet_id: betId });
     if (err) throw new Error(err.message);
@@ -149,6 +174,9 @@ export function useGroupBets(userId, circleId = null) {
     error,
     refetch: fetchBets,
     createBet,
+    putBet,
+    changeBet,
+    answerBet,
     joinBet,
     declineBet,
     submitAnswer,

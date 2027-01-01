@@ -2,14 +2,23 @@
 // result, settled. An entry's actions say what they do by name (`does`); useBetActions carries it out.
 import { gwLabel, timeUntil } from './betText';
 
+const NONE = () => false;
+
 const day = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const settledAt = x => new Date(x.resolved_at ?? x.updated_at ?? x.created_at).getTime();
 const TAKE = { label: 'Take it', kind: 'gold' };
 const PASS = { label: 'Pass', kind: 'ghost' };
+const PASS_GROUP = { ...PASS, does: 'passGroup' };
+/** What the maker of an open bet can do with it: change it until a friend is in, close it after that. */
+const creatorActions = it => [
+  { label: 'Share link', kind: 'ghost', does: 'share' },
+  it.can_change ? { label: 'Change bet', kind: 'ghost', does: 'change' } : { label: 'Close', kind: 'ghost', does: 'close' },
+  { label: 'Cancel', kind: 'danger', does: 'cancelGroup' },
+];
 const DISPUTED = { tone: 'disputed', label: 'Disputed' };
 
-/** `bets` comes from useAllBets, `totals` from useChallengeLiveTotals. */
-export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwnerOf }) {
+/** `bets` comes from useAllBets, `totals` from useChallengeLiveTotals. `oneTap` says which Clubhouses answer with one tap. */
+export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwnerOf, oneTap = NONE }) {
   const waiting = [];
   const live = [];
   const result = [];
@@ -37,14 +46,23 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
     } else if (it.kind === 'open_challenge') {
       waiting.push({ ...duel(it), ...offer, kind: 'open_challenge', faces: [it.challenger_username ?? '?'],
         lead: `${it.challenger_username ?? 'Someone'} opened it to anyone`, actions: [{ ...TAKE, does: 'claim' }] });
+    } else if (oneTap(it.circle_id)) {
+      const mine = it.creator_id === userId;
+      const answers = it.options?.map(o => ({ label: o.label, kind: 'gold', does: 'tap', chosen: o.id })) ?? [{ label: 'Answer', kind: 'gold', does: 'answer' }];
+      waiting.push({ ...group(it), from: it.created_at, deadline: it.ends_at,
+        lead: mine ? 'Your bet. What do you say?' : `${it.participant_count || 'Nobody'} in so far`,
+        actions: [...answers, ...(mine ? creatorActions(it) : [PASS_GROUP])] });
     } else {
       waiting.push({ ...group(it), lead: `${it.participant_count ?? 0} in · whole clubhouse`, from: it.created_at, deadline: it.ends_at,
-        actions: [{ label: 'Join', kind: 'gold', does: 'join' }, { ...PASS, does: 'passGroup' }] });
+        actions: [{ label: 'Join', kind: 'gold', does: 'join' }, PASS_GROUP] });
     }
   }
 
   for (const it of bets.live) {
-    if (it.kind === 'bet') {
+    if (it.kind === 'bet' && oneTap(it.circle_id)) {
+      live.push({ ...group(it), sub: [it.my_answer ? `you said ${it.my_answer}` : 'no answer from you yet', `${it.participant_count ?? 0} in`, it.ends_at && timeUntil(it.ends_at)].filter(Boolean).join(' · '),
+        actions: [{ label: it.my_answer ? 'Change answer' : 'Answer', kind: 'ghost', does: 'answer' }, ...(it.creator_id === userId ? creatorActions(it) : [])] });
+    } else if (it.kind === 'bet') {
       live.push({ ...group(it), sub: `${it.participant_count ?? 0} in${it.ends_at ? ` · ${timeUntil(it.ends_at)}` : ''}`,
         actions: [
           { label: 'Answer', kind: 'ghost', does: 'answer' },
@@ -104,7 +122,7 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
   for (const it of [...bets.history].sort((a, b) => settledAt(b) - settledAt(a))) {
     const again = { label: 'Rematch', kind: 'ghost', does: 'rematch' };
     if (it.kind === 'bet') {
-      settled.push({ ...group(it), actions: [again], sub: day(settledAt(it)), tag: { tone: 'returned', label: it.status === 'cancelled' ? 'Returned' : 'Settled' } });
+      settled.push({ ...group(it), actions: [again], sub: day(settledAt(it)), tag: oneTap(it.circle_id) && it.i_was_right ? { tone: 'won', label: 'You were right' } : { tone: 'returned', label: it.status === 'cancelled' ? (it.stake_coins ? 'Returned' : 'Cancelled') : 'Settled' } });
       continue;
     }
     const won = it.winner_id === userId;

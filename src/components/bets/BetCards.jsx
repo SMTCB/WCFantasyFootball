@@ -1,12 +1,12 @@
 // One bet: as a card when it waits on me, as a row in the other lists. Entries come from lib/betList.
 import Card from '../ui/Card';
 import { HEAD } from './look';
-import { CoinAmt } from './parts';
+import { Stake } from './parts';
 import { Btn, DeadlineBar, Empty, Faces, ScoreLine, Tag } from './pieces';
 
 function BetRow({ entry, circleName, showCircle, selected, busy, onOpen, onAct }) {
   return (
-    <div style={{
+    <div role="group" aria-label={entry.sentence} style={{
       display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 14px',
       borderTop: '1px solid var(--rule)', background: selected ? 'var(--gbg)' : 'transparent',
     }}>
@@ -15,7 +15,7 @@ function BetRow({ entry, circleName, showCircle, selected, busy, onOpen, onAct }
         style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}>
         <div style={{ fontSize: 'var(--fs-body)', fontWeight: 600, color: 'var(--text)', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{entry.sentence}</div>
         <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginTop: 2, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          <CoinAmt amount={entry.stake} size="sm" color="var(--gold-text)" />
+          <Stake coins={entry.stake} />
           <span>· {entry.sub}</span>
           {showCircle && circleName && <span>· {circleName}</span>}
         </div>
@@ -28,7 +28,7 @@ function BetRow({ entry, circleName, showCircle, selected, busy, onOpen, onAct }
             {entry.amount > 0 ? '+' : ''}{entry.amount}
           </span>
         )}
-        {entry.actions?.map(a => <Btn key={a.label} kind={a.kind} small onClick={() => onAct(a.does, entry.item)} disabled={busy}>{a.label}</Btn>)}
+        {entry.actions?.map(a => <Btn key={a.label} kind={a.kind} small onClick={() => onAct(a.does, entry.item, a.chosen)} disabled={busy}>{a.label}</Btn>)}
       </div>
     </div>
   );
@@ -36,7 +36,7 @@ function BetRow({ entry, circleName, showCircle, selected, busy, onOpen, onAct }
 
 export function MoveCard({ entry, circleName, showCircle, busy, onTalk, onAct }) {
   return (
-    <div style={{
+    <div role="group" aria-label={entry.sentence} style={{
       background: 'var(--card)', border: '1px solid var(--rule)', borderLeft: '3px solid var(--gold)',
       borderRadius: 'var(--radius)', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10,
       minWidth: 0, scrollSnapAlign: 'start',
@@ -46,13 +46,13 @@ export function MoveCard({ entry, circleName, showCircle, busy, onTalk, onAct })
         <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>
           {entry.lead}{showCircle && circleName ? ` · ${circleName}` : ''}
         </div>
-        <CoinAmt amount={entry.stake} size="sm" color="var(--gold-text)" />
+        <Stake coins={entry.stake} />
       </div>
       <div style={{ fontSize: 'var(--fs-body)', fontWeight: 600, color: 'var(--text)', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{entry.sentence}</div>
       {entry.note && <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text2)' }}>{entry.note}</div>}
       <DeadlineBar from={entry.from} to={entry.deadline} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {entry.actions.map(a => <Btn key={a.label} kind={a.kind} onClick={() => onAct(a.does, entry.item)} disabled={busy}>{a.label}</Btn>)}
+        {entry.actions.map(a => <Btn key={a.label} kind={a.kind} onClick={() => onAct(a.does, entry.item, a.chosen)} disabled={busy}>{a.label}</Btn>)}
         <Btn kind="link" onClick={onTalk}>Talk</Btn>
       </div>
     </div>

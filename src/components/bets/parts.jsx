@@ -39,6 +39,11 @@ export function CoinAmt({ amount, size = 'md', color }) {
   );
 }
 
+/** What a bet is for, small: coins, or nothing but being right. */
+export function Stake({ coins }) {
+  return coins ? <CoinAmt amount={coins} size="sm" color="var(--gold-text)" /> : <span style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)' }}>just to be right</span>;
+}
+
 export function CheckDot({ selected }) {
   return (
     <span style={{

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useClubhousePeople } from '../../hooks/useClubhousePeople';
+import OneTapForm from './OneTapForm';
 import { Ci } from './parts';
-import { Btn } from './pieces';
+import { Btn, Chip } from './pieces';
 
 const MIN_STAKE = 10;
 const MAX_STAKE = 500;
@@ -12,8 +13,9 @@ const TEMPLATES = [
   { key: 'group', label: 'Ask the whole clubhouse' },
 ];
 
-// A new duel, written as a sentence: I bet … coins that …
-export default function BetComposer({ circles, defaultCircleId, defaultOpponentId, userId, balance, onPut, onTemplate, busy, inputRef }) {
+// A new bet, written as a sentence. `oneTap` says which Clubhouses ask everyone with one button; in the others it is a
+// duel: I bet … coins that …
+export default function BetComposer({ circles, defaultCircleId, defaultOpponentId, userId, balance, onPut, onTable, onTemplate, oneTap, busy, inputRef }) {
   // Worked out on every render, not once: on a direct visit the clubhouses arrive after this mounts.
   const [pickedCircleId, setCircleId] = useState(null);
   const circleId = [pickedCircleId, defaultCircleId].find(id => id && circles.some(c => c.id === id)) ?? circles[0]?.id ?? null;
@@ -53,6 +55,12 @@ export default function BetComposer({ circles, defaultCircleId, defaultOpponentI
     background: 'var(--elev)', color: 'var(--text)', fontSize: 'var(--fs-body)', fontWeight: 600, maxWidth: '100%',
   };
 
+  const unread = failed && (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 'var(--fs-label)', color: 'var(--neg)' }}>
+      Could not load who is in this Clubhouse. <Btn small onClick={retry}>Try again</Btn>
+    </div>
+  );
+
   return (
     <section aria-label="New bet" style={{ background: 'var(--card)', border: '1px solid var(--rule)', borderRadius: 'var(--radius)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -66,6 +74,16 @@ export default function BetComposer({ circles, defaultCircleId, defaultOpponentI
         )}
       </div>
 
+      {oneTap(circleId) ? (
+        <>
+          {unread}
+          {/* Never start again once the people are read: somebody may be typing. Only a friend to pick is worth waiting for. */}
+          {(!defaultOpponentId || people.length > 0 || failed) && <OneTapForm key={`${circleId}:${defaultOpponentId}`} circleId={circleId} people={people} userId={userId} balance={balance} inputRef={inputRef}
+            startWith={members.some(m => m.user_id === defaultOpponentId) ? [defaultOpponentId] : null} onPut={bet => onTable(circleId, bet)}>
+            <Chip onClick={() => onTemplate('gw', { circleId, opponentId, stakeCoins: stakeNum })}>I outscore a friend this round</Chip>
+          </OneTapForm>}
+        </>
+      ) : (<>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 'var(--fs-body)', color: 'var(--text)' }}>
         <span>I bet</span>
         <select aria-label="Who you are betting" value={opponentId} onChange={e => setOpponentId(e.target.value)} className="ffl-input ffl-input--sm" style={{ width: 'auto', maxWidth: '100%' }}>
@@ -80,11 +98,7 @@ export default function BetComposer({ circles, defaultCircleId, defaultOpponentI
         </span>
         <span>that</span>
       </div>
-      {failed && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 'var(--fs-label)', color: 'var(--neg)' }}>
-          Could not load who is in this Clubhouse. <Btn small onClick={retry}>Try again</Btn>
-        </div>
-      )}
+      {unread}
       <textarea ref={inputRef} aria-label="What the bet is" value={text} maxLength={MAX_QUESTION} rows={2}
         onChange={e => setText(e.target.value)} placeholder="Spurs drop points at home on Saturday"
         className="ffl-input" />
@@ -95,11 +109,10 @@ export default function BetComposer({ circles, defaultCircleId, defaultOpponentI
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {TEMPLATES.filter(t => t.key !== 'group' || circle?.p2p_betting_enabled).map(t => (
-          <button key={t.key} type="button"
-            onClick={() => (t.key === 'round' ? setText(prev => (prev ? prev : 'the loser buys the round')) : onTemplate(t.key, { circleId, opponentId, stakeCoins: stakeNum }))}
-            style={{ minHeight: 32, padding: '0 11px', borderRadius: 100, border: '1px solid var(--rule)', background: 'var(--elev)', color: 'var(--text2)', fontSize: 'var(--fs-micro)', fontWeight: 600, cursor: 'pointer' }}>
+          <Chip key={t.key}
+            onClick={() => (t.key === 'round' ? setText(prev => (prev ? prev : 'the loser buys the round')) : onTemplate(t.key, { circleId, opponentId, stakeCoins: stakeNum }))}>
             {t.label}
-          </button>
+          </Chip>
         ))}
       </div>
 
@@ -108,6 +121,7 @@ export default function BetComposer({ circles, defaultCircleId, defaultOpponentI
         <Btn kind="gold" onClick={() => put(false)} disabled={busy}>Put it to {opponent?.username ?? '…'}</Btn>
         <Btn kind="ghost" onClick={() => put(true)} disabled={busy}>Open it to anyone</Btn>
       </div>
+      </>)}
     </section>
   );
 }

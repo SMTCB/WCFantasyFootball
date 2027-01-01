@@ -141,6 +141,19 @@ describe('bets between friends leave the leagues alone', () => {
     await call(OWNER, 'cancel_p2p_bet', { p_bet_id: refused.bet });
     assert.equal(await status('p2p_bets', refused.bet), 'cancelled');
 
+    // In one tap: for coins and for nothing, changed before anybody is in, and answered to join.
+    for (const coins of [10, 0]) {
+      const bet = await call(ANA, 'put_p2p_bet', { p_circle_id: CIRCLE, p_question: 'TEST_Is Dan on time?', p_my_answer: 'Yes', p_stake_coins: 50 });
+      await past('p2p_bets', bet, 'created_at');
+      await call(ANA, 'change_p2p_bet', { p_bet_id: bet, p_question: 'TEST_Is Dan late?', p_my_answer: 'No', p_stake_coins: coins, p_target_user_ids: [BEN] });
+      const yes = await queryOne(`SELECT id FROM p2p_bet_options WHERE bet_id = $1 AND label = 'Yes'`, [bet]);
+      await call(BEN, 'answer_p2p_bet', { p_bet_id: bet, p_option_id: yes.id });
+      await call(ANA, 'close_p2p_bet', { p_bet_id: bet });
+      await call(ANA, 'declare_bet_outcome', { p_bet_id: bet, p_winning_option_ids: [yes.id] });
+      await call(BEN, 'confirm_p2p_bet', { p_bet_id: bet });
+      assert.equal(await status('p2p_bets', bet), 'resolved');
+    }
+
     // One friend, settled by the two of them: agreed, decided by the owner, never decided, and all the ways it does not start.
     const agreed = await duel();
     await call(ANA, 'declare_freeform_result', { p_challenge_id: agreed, p_winner_id: ANA });

@@ -6,7 +6,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 const answers = vi.hoisted(() => ({}));
 const club = vi.hoisted(() => ({}));
 const me = vi.hoisted(() => ({}));
-vi.mock('../../src/lib/supabase', () => ({ supabase: { rpc: name => Promise.resolve(answers[name]) } }));
+const sent = vi.hoisted(() => []);
+vi.mock('../../src/lib/supabase', () => ({ supabase: { rpc: (name, args) => { sent.push([name, args]); return Promise.resolve(answers[name]); } } }));
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => me }));
 vi.mock('../../src/context/ClubhouseContext', () => ({ useClubhouseContext: () => club }));
 
@@ -23,12 +24,14 @@ const open = (address = '/bet/b1') => render(
 const take = async () => fireEvent.click(await screen.findByRole('button', { name: 'Take the bet' }));
 
 beforeEach(() => {
+  sent.length = 0;
   Object.assign(me, { user: { id: 'me' }, loading: false });
   Object.assign(club, { refresh: vi.fn(async () => {}), setActiveCircleId: vi.fn() });
   Object.assign(answers, {
     get_bet_invite_preview: { data: { question: 'Who wins?', stake_coins: 50, sender: 'Ben', clubhouse: 'The Pub' } },
     accept_bet_invite: { data: { circle_id: 'c1' } },
     join_p2p_bet: { data: null, error: null },
+    answer_p2p_bet: { data: null, error: null },
   });
 });
 afterEach(cleanup);
@@ -73,5 +76,33 @@ describe('a bet link', () => {
     me.user = { id: 'me' };
     open();
     expect(await screen.findByText('the bets screen')).toBeTruthy();
+  });
+
+  describe('with the answers on it', () => {
+    const calls = name => sent.filter(c => c[0] === name).map(c => c[1]);
+    beforeEach(() => { answers.get_bet_invite_preview.data.options = [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }]; });
+
+    it('one tap on an answer and I am in', async () => {
+      open();
+      fireEvent.click(await screen.findByRole('button', { name: 'No' }));
+      expect(await screen.findByText('the bets screen')).toBeTruthy();
+      expect(calls('answer_p2p_bet')).toEqual([{ p_bet_id: 'b1', p_option_id: 'n' }]);
+      expect(calls('join_p2p_bet')).toEqual([]);
+    });
+
+    it('somebody new taps an answer first, and it is still theirs after signing in', async () => {
+      me.user = null;
+      open();
+      const yes = await screen.findByRole('button', { name: 'Yes' });
+      expect(screen.queryByRole('button', { name: 'I have an account' })).toBeNull();
+      fireEvent.click(yes);
+      fireEvent.click(screen.getByRole('button', { name: 'I have an account' }));
+      expect(calls('answer_p2p_bet')).toEqual([]);
+      cleanup();
+      me.user = { id: 'me' };
+      open();
+      expect(await screen.findByText('the bets screen')).toBeTruthy();
+      expect(calls('answer_p2p_bet')).toEqual([{ p_bet_id: 'b1', p_option_id: 'y' }]);
+    });
   });
 });

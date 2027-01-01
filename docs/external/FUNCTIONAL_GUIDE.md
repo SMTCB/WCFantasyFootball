@@ -91,6 +91,8 @@ Members of a Clubhouse can bet virtual coins against each other on anything.
 4. When it is over, the person who made the bet gives the result. The others agree or object.
 5. The winners share the whole pot, as soon as everybody agrees or after a day without objections.
 
+**In one tap (being tried out, one Clubhouse at a time).** A new bet is one sentence and one button: everybody, yes or no, 50 coins, open for 24 hours. Each of these can be changed, and the coins can be left out, just to be right. Friends join by tapping an answer. Whoever made the bet can change it until the first friend is in.
+
 If people disagree, the owner of the Clubhouse decides, but never about a bet they are in themselves. If nobody decides or no result comes, everybody gets their coins back.
 
 **Coins are not money.** They cannot be bought, sold or paid out. Buying coins has been prepared in the code, but it is switched off and no payment company is connected.

@@ -102,7 +102,7 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...BODY, fontSize: 'var(--fs-body)', fontWeight: 600, color: 'var(--paper)' }}>{betRef.question}</div>
           <div style={{ ...BODY, fontSize: 'var(--fs-label)', color: 'var(--mute)', marginTop: 2 }}>
-            {betRef.stake_coins} coins on the table{players.length ? ` · ${players.join(', ')}` : ''}
+            {betRef.stake_coins ? `${betRef.stake_coins} coins on the table` : 'Just to be right'}{players.length ? ` · ${players.join(', ')}` : ''}
           </div>
           {header}
         </div>

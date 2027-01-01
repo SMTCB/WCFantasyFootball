@@ -102,7 +102,7 @@ export default function BetsScreen() {
       </>
     ),
     actions: selected.actions?.length
-      ? selected.actions.map(a => <Btn key={a.label} kind={a.kind} onClick={() => act(a.does, selected.item)} disabled={busy}>{a.label}</Btn>)
+      ? selected.actions.map(a => <Btn key={a.label} kind={a.kind} onClick={() => act(a.does, selected.item, a.chosen)} disabled={busy}>{a.label}</Btn>)
       : null,
   };
 
@@ -118,11 +118,11 @@ export default function BetsScreen() {
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) 340px', gap: 20, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <BetComposer circles={circles} defaultCircleId={filter !== 'all' ? filter : bets.activeCircleId} defaultOpponentId={asked.opponent} userId={userId}
-            balance={wallet?.balance} busy={busy} inputRef={composerRef} onPut={actions.put}
+          {!bets.oneTapReady ? <LoadingRows rows={2} /> : <BetComposer circles={circles} defaultCircleId={filter !== 'all' ? filter : bets.activeCircleId} defaultOpponentId={asked.opponent} userId={userId}
+            balance={wallet?.balance} busy={busy} inputRef={composerRef} onPut={actions.put} oneTap={bets.oneTap} onTable={actions.putOnTable}
             onTemplate={(key, { circleId, opponentId, stakeCoins }) => (key === 'gw'
               ? openNew('duel', { betType: 'gw_total', circleId, opponentId, stakeCoins })
-              : openNew('group', { circleId }))} />
+              : openNew('group', { circleId }))} />}
 
           {bets.failed && !bets.loading && <ErrorState title="Could not load all your bets" onRetry={bets.retry} />}
           {bets.loading ? <LoadingRows rows={4} /> : (
@@ -185,7 +185,7 @@ export default function BetsScreen() {
       )}
       {isMobile && threadOpen && thread && <BetThread key={selected.key} {...thread} onClose={() => setThreadOpen(false)} />}
 
-      <BetForms actions={actions} duels={bets.duels} groups={bets.groups} userId={userId} wallet={wallet} clubName={clubName} />
+      <BetForms actions={actions} duels={bets.duels} groups={bets.groups} userId={userId} wallet={wallet} clubName={clubName} oneTap={bets.oneTap} />
     </div>
   );
 }

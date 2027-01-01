@@ -44,6 +44,39 @@ describe('where a bet is listed, and what I can do with it', () => {
   });
 });
 
+describe('a Clubhouse where an answer is how you join', () => {
+  const YN = [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }];
+  const tap = (bets, more) => lists(bets, { oneTap: id => id === 'C', ...more });
+  const open = more => group({ status: 'open', options: YN, answer_mode: 'multiple_choice', participant_count: 0, ...more });
+
+  it('the answers are on the card; I can pass on somebody else\'s bet, and change my own', () => {
+    const { waiting } = tap({ incoming: [open(), open({ creator_id: 'me', can_change: true })] });
+    expect(waiting.map(e => [e.lead, e.actions.map(a => a.label)])).toEqual([
+      ['Nobody in so far', ['Yes', 'No', 'Pass']],
+      ['Your bet. What do you say?', ['Yes', 'No', 'Share link', 'Change bet', 'Cancel']],
+    ]);
+    expect(waiting[0].actions.slice(0, 2).map(a => [a.does, a.chosen])).toEqual([['tap', 'y'], ['tap', 'n']]);
+    expect(does(tap({ incoming: [open({ options: null })] }).waiting[0])).toEqual(['answer', 'passGroup']);
+  });
+
+  it('says what I said, and the bet is fixed once a friend is in', () => {
+    const { live } = tap({ live: [open({ creator_id: 'me', my_answer: 'Yes', participant_count: 2, can_change: false })] });
+    expect(live[0].sub).toMatch(/^you said Yes · 2 in/);
+    expect(live[0].actions.map(a => a.label)).toEqual(['Change answer', 'Share link', 'Close', 'Cancel']);
+  });
+
+  it('tells me when I was right', () => {
+    const over = more => open({ status: 'resolved', ...more });
+    expect(tap({ history: [over({ i_was_right: true }), over({ i_was_right: false }), open({ status: 'cancelled', stake_coins: 0 })] }).settled.map(e => e.tag.label)).toEqual(['You were right', 'Settled', 'Cancelled']);
+  });
+
+  it('nothing changes in the other Clubhouses', () => {
+    const other = more => open({ circle_id: 'D', ...more });
+    const { waiting, live } = tap({ incoming: [other()], live: [other({ creator_id: 'me' })] });
+    expect([does(waiting[0]), does(live[0])]).toEqual([['join', 'passGroup'], ['answer', 'share', 'close', 'cancelGroup']]);
+  });
+});
+
 describe('why a bet was refused', () => {
   it('a number after the code does not matter, and something unknown is not shown as it is', () => {
     expect(betError('DAILY_LIMIT_REACHED (limit=5)')).toBe("You've made the most bets allowed today");

@@ -16,6 +16,9 @@ export function timeUntil(dateStr) {
   return `${Math.floor(diff / 86400)}d left`;
 }
 
+/** What is at stake. A bet can be for nothing but being right. */
+export const stakeWords = n => (n ? `${n} coins` : 'just to be right');
+
 export function gwLabel(matchdayId) {
   if (!matchdayId) return '—';
   const parts = matchdayId.split('-r');
@@ -73,6 +76,7 @@ const REFUSALS = {
   INVALID_OPTION:              'Pick one of the answers',
   SINGLE_ANSWER_ONLY:          'Pick one answer only',
   // the result
+  SOMEBODY_IS_IN:              'A friend is in already, so the bet is fixed',
   NOT_BET_CREATOR:             'Only the person who made the bet can do that',
   BET_NOT_CLOSED:              'Close the betting first',
   BET_NOT_DECLARED:            'There is no result yet',

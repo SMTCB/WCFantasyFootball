@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useMyBets } from '../hooks/useMyBets';
+import { stakeWords } from '../lib/betText';
 import { HubSectionLabel, MobSection } from '../components/league/HubShared';
 import { DISPLAY } from '../components/league/HubConstants';
 import TabStrip from '../components/shared/TabStrip';
@@ -54,7 +55,7 @@ function MyBetCard({ bet, onOpen }) {
         {bet.question}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 'var(--fs-label)', color: 'var(--mute)' }} className="num">
-        <span style={{ color: 'var(--gold-text)' }}>{bet.stake_coins} coins</span>
+        <span style={{ color: 'var(--gold-text)' }}>{stakeWords(bet.stake_coins)}</span>
         <span>{bet.participant_count} joined</span>
         {bet.status === 'open' && bet.ends_at && <span>{timeLeft(bet.ends_at)}</span>}
       </div>
