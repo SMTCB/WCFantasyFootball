@@ -7,7 +7,8 @@ const answers = vi.hoisted(() => ({}));
 const club = vi.hoisted(() => ({}));
 const me = vi.hoisted(() => ({}));
 const sent = vi.hoisted(() => []);
-vi.mock('../../src/lib/supabase', () => ({ supabase: { rpc: (name, args) => { sent.push([name, args]); return Promise.resolve(answers[name]); } } }));
+const counted = vi.hoisted(() => []);
+vi.mock('../../src/lib/supabase', () => ({ supabase: { rpc: (name, args) => { sent.push([name, args]); return Promise.resolve(answers[name]); }, from: () => ({ insert: row => { counted.push(row); return Promise.resolve({ error: null }); } }) } }));
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: () => me }));
 vi.mock('../../src/context/ClubhouseContext', () => ({ useClubhouseContext: () => club }));
 
@@ -24,7 +25,7 @@ const open = (address = '/bet/b1') => render(
 const take = async () => fireEvent.click(await screen.findByRole('button', { name: 'Take the bet' }));
 
 beforeEach(() => {
-  sent.length = 0;
+  sent.length = counted.length = 0;
   Object.assign(me, { user: { id: 'me' }, loading: false });
   Object.assign(club, { refresh: vi.fn(async () => {}), setActiveCircleId: vi.fn() });
   Object.assign(answers, {
@@ -103,6 +104,7 @@ describe('a bet link', () => {
       open();
       expect(await screen.findByText('the bets screen')).toBeTruthy();
       expect(calls('answer_p2p_bet')).toEqual([{ p_bet_id: 'b1', p_option_id: 'y' }]);
+      expect(counted).toEqual([{ event: 'bet_link_taken', props: { signed_in_first: true } }]);
     });
   });
 });

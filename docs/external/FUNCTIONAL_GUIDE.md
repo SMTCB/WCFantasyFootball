@@ -93,7 +93,9 @@ Members of a Clubhouse can bet virtual coins against each other on anything.
 
 **What can be changed.** A bet can be for some friends or only one, with answers of your own or answers that everybody types, for 10 to 500 coins, and until the next kick-off or any other time. It can also be for no coins at all, just to be right. Whoever made the bet can change it until the first friend is in. An answer can be changed until the bet closes.
 
-**By link.** A bet can be sent as a link, in WhatsApp for example. Somebody new taps an answer, makes an account, and is in the Clubhouse and in the bet.
+**By link.** A bet can be sent as a link, in WhatsApp for example. The chat shows the question and its answers as a picture, with the coins and the closing time in the message. Somebody new taps an answer, makes an account, and is in the Clubhouse and in the bet.
+
+**The ending as a picture.** When a bet has paid, the app asks whether to tell the group. It makes a picture with what the bet was, how it ended and who was right, and the phone's own menu sends it to a chat. There are never coins on it, and nothing is sent by itself. The settled bets have the same button, and so does every finished round of a football league, with everybody's points.
 
 **Who scores most.** One tap puts it on the table for the next round of a football league, one tap joins it. Everybody plays with the team they have in that league. It closes when the round starts. While the round is played the card shows who is ahead, and when the round is settled the app pays the highest score by itself. Level at the top: they share. Nobody gives the result. The league admin's limits for duels count here too, and nothing in the league changes.
 

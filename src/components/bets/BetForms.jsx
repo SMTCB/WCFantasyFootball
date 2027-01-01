@@ -1,4 +1,5 @@
 import ConfirmModal from '../ConfirmModal';
+import ShareResult from '../ShareResult';
 import { ArbitrationModal, DeclareResultModal } from './DuelResultModals';
 import { ArbitrateOutcomeModal, DeclareOutcomeModal } from './BetOutcomeModal';
 import { CreateChallengeModal } from './CreateChallengeModal';
@@ -55,6 +56,8 @@ export default function BetForms({ actions, duels, groups, userId, wallet, clubN
     case 'disputeGroup':
       return <ConfirmModal title="Dispute this result?" body="The Clubhouse owner makes the final call, unless they are in the bet themselves. If nobody decides within 7 days, everyone gets their coins back."
         confirmLabel="Dispute" cancelLabel="Never mind" danger onConfirm={() => sure(actions.disputeGroup)} onCancel={onClose} />;
+    case 'result':
+      return <ShareResult card={item.card} title={item.title} onClose={onClose} />;
     default:
       return null;
   }

@@ -402,6 +402,8 @@ test('the app pays who scored most, and tells the Clubhouse', async () => {
   await ben.page.goto('/bets');
   await expect(roundBet(ben)).toContainText('You scored most');
   await expect(roundBet(ben)).toContainText('you 48 · TEST_Ana 33');
+  await roundBet(ben).getByRole('button', { name: 'Share', exact: true }).click();
+  await expect(ben.page.getByRole('dialog', { name: 'Share the result' }).getByRole('img')).toHaveAttribute('alt', /TEST_Ben takes it\. TEST_Ben 48, TEST_Ana 33$/);
 });
 
 test('the better team wins the duel and gets the five points', async () => {

@@ -95,6 +95,9 @@ test('when it is over Ana says how it ended, Ben agrees, and she is paid and was
   await openBets(ben);
   await act(ben, LATE, "That's right");
   await says(ben, 'Everyone agrees');
+  const tell = ben.page.getByRole('dialog', { name: 'It is settled. Tell the group?' });
+  await expect(tell.getByRole('img')).toHaveAttribute('alt', `${LATE} Yes. TEST_Ana called it`);
+  await tell.getByRole('button', { name: 'Not now' }).click();
   await openBets(ana);
   await expect.poll(() => coins(ana)).toBe(before.ana + 50);
   await expect(card(ana, LATE)).toContainText('You were right');
@@ -188,10 +191,12 @@ test('someone alone in a new Clubhouse starts with a bet and shares its link, wi
   await write(sheet(ben), FIRST);
   await sheet(ben).getByRole('button', { name: 'Put it on the table' }).click();
   await expect(sheet(ben)).toHaveCount(0);
-  await ben.page.evaluate(() => { navigator.share = async what => { window.shared = what.url; }; });
+  await ben.page.evaluate(() => { navigator.share = async what => { window.shared = what; }; });
   await act(ben, FIRST, 'Share link');
+  const shared = await ben.page.evaluate(() => window.shared);
+  expect(shared.text).toMatch(/^TEST_Is anybody coming\?\nYes or No · 50 coins · closes /);
   const visitor = await browser.newPage();
-  await visitor.goto(await ben.page.evaluate(() => window.shared));
+  await visitor.goto(shared.url);
   await expect(visitor.getByText(FIRST)).toBeVisible();
   await expect(visitor.getByRole('button', { name: 'Yes', exact: true })).toBeVisible();
   await visitor.close();

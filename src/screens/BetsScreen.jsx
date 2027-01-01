@@ -32,7 +32,7 @@ export default function BetsScreen() {
   const { circles, bettingIds, lists, clubName, totals } = bets;
   const { wallet, refetch: refetchWallet } = useWallet(userId);
   const { streak } = useP2PStreak(userId);
-  const actions = useBetActions({ duels: bets.duels, groups: bets.groups, userId, refetchWallet: () => refetchWallet(true) });
+  const actions = useBetActions({ duels: bets.duels, groups: bets.groups, userId, clubName, refetchWallet: () => refetchWallet(true) });
   const { busy, act, openNew } = actions;
 
   // Other pages can ask for one clubhouse (?circle=), one person (?opponent=), a new bet for everyone (?new=1)

@@ -40,6 +40,7 @@ describe('where a bet is listed, and what I can do with it', () => {
     const on = resolved_at => ({ status: 'resolved', resolved_at });
     const history = [duel({ ...on('2026-12-01'), winner_id: 'me' }), duel({ ...on('2026-12-03'), winner_id: 'you' }), duel({ ...on('2026-12-02'), winner_id: null }), duel({ status: 'declined', updated_at: '2026-11-30' })];
     expect(lists({ history }).settled.map(e => [e.tag.label, e.amount])).toEqual([['Lost', -50], ['Returned', null], ['Won', 50], ['Passed', null]]);
+    expect(lists({ history }).settled.map(does)).toEqual([['rematch', 'shareResult'], ['rematch'], ['rematch', 'shareResult'], ['rematch']]); // only an ending can be shown
     expect(duelRecord([...history, group({ status: 'resolved' })], 'me')).toEqual({ played: 2, won: 1, net: 0 });
   });
 });

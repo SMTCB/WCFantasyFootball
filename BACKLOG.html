@@ -157,7 +157,7 @@
   </div>
   <div class="header-right">
     <div class="totals">
-      <div class="total-pill"><strong>94</strong><span>open</span></div>
+      <div class="total-pill"><strong>96</strong><span>open</span></div>
       <div class="total-pill"><strong>2</strong><span>closed</span></div>
     </div>
   </div>
@@ -172,7 +172,7 @@
     <span class="chip active" data-filter-priority="all">All priorities</span>
     <span class="chip" data-filter-priority="p1">P1 — HIGH (14)</span>
 <span class="chip" data-filter-priority="p2">P2 — MEDIUM (46)</span>
-<span class="chip" data-filter-priority="p3">P3 — LOW (34)</span>
+<span class="chip" data-filter-priority="p3">P3 — LOW (36)</span>
   </div>
   <div class="filter-chips" id="closed-chips" style="display:none">
     <span class="chip active" data-filter-kind="all">All closed</span>
@@ -185,14 +185,14 @@
 <div class="layout">
   <nav class="sidebar">
     <div class="status-toggle">
-      <button class="status-btn active" data-status="open">Open <span class="status-count">94</span></button>
+      <button class="status-btn active" data-status="open">Open <span class="status-count">96</span></button>
       <button class="status-btn" data-status="closed">Closed <span class="status-count">2</span></button>
     </div>
     <div class="sidebar-group" id="sidebar-open">
       <h3>Jump to priority</h3>
       <div class="sidebar-item" data-jump-priority="p1"><span class="swatch" style="--tab-color:#b23b3b"></span>P1 — HIGH<span class="sidebar-count">14</span></div>
 <div class="sidebar-item" data-jump-priority="p2"><span class="swatch" style="--tab-color:#b8720e"></span>P2 — MEDIUM<span class="sidebar-count">46</span></div>
-<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">34</span></div>
+<div class="sidebar-item" data-jump-priority="p3"><span class="swatch" style="--tab-color:#5b7285"></span>P3 — LOW<span class="sidebar-count">36</span></div>
     </div>
     <div class="sidebar-group" id="sidebar-closed" style="display:none">
       <h3>Jump to category</h3>
@@ -232,7 +232,7 @@
 <div class="md-table-wrap"><table class="md-table"><thead><tr><th>Session</th><th>Theme and why these belong together</th><th>Rows</th><th>Needs your yes</th><th>Test afterwards</th></tr></thead><tbody><tr><td><strong>S37: One way to bet</strong></td><td>What only the old forms use can go.</td><td>BETS-6</td><td>Yes, if something in the database goes.</td><td><code>wagers</code>, <code>platform</code>.</td></tr><tr><td><strong>S38: Who scores most, the other sports</strong></td><td>The same bet with other points.</td><td>BETS-5</td><td>Yes, per step.</td><td>A race and a tennis round in the season tests.</td></tr></tbody></table></div>
 <p><strong>Wave 5 — Ideas for later</strong></p>
 <p>All of these build on the Room and on working bets. Do not start before S13.</p>
-<div class="md-table-wrap"><table class="md-table"><thead><tr><th>Session</th><th>Theme and why these belong together</th><th>Rows</th><th>Needs your yes</th><th>Test afterwards</th></tr></thead><tbody><tr><td><strong>S25: Growth ideas</strong></td><td>Rivalries, awards, the weekly paper, match-day prompts, free picks, share cards, ready-made bets and the public front page all stack on the Room and on bets.</td><td>C-13, C-14, C-15, C-16, C-17, C-18, J-17, J-19</td><td>Yes for most (new tables or jobs).</td><td>Decide per item when it is picked up.</td></tr></tbody></table></div>
+<div class="md-table-wrap"><table class="md-table"><thead><tr><th>Session</th><th>Theme and why these belong together</th><th>Rows</th><th>Needs your yes</th><th>Test afterwards</th></tr></thead><tbody><tr><td><strong>S25: Growth ideas</strong></td><td>Rivalries, awards, the weekly paper, match-day prompts, free picks, share cards, ready-made bets and the public front page all stack on the Room and on bets.</td><td>C-13, C-14, C-15, C-16, C-17, C-18, J-17, J-19, WA-3, WA-4</td><td>Yes for most (new tables or jobs).</td><td>Decide per item when it is picked up.</td></tr></tbody></table></div>
 <p><strong>Parked: no session until the owner asks</strong></p>
 <ul>
 <li>B-08: Multi-competition leagues, 3 to 4 weeks, needs a design decision first.</li>
@@ -1283,7 +1283,7 @@
     </section>
 
     <section class="item-group" id="group-p3" data-group="p3">
-      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">34</span></h2>
+      <h2 class="group-title" style="--tab-color:#5b7285">P3 — LOW <span class="group-count">36</span></h2>
       <div class="card-grid">
       <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="code-2 typescript migration **still makes sense, but not as stated — recommend rescoping or closing.** `src/` is ~100% plain jsx today, so a wholesale migration is a multi-week rewrite touching every file, with real rolldown/tdz regression risk (see claude.md&#x27;s tdz rule — three past production crashes) and near-zero user-visible benefit. **the honest cost/benefit**: the bugs this codebase actually ships are data-shape and ordering bugs at the db/rpc boundary (`bug-rb1`, the `uuid = text` drift in `dd-p2-2`, `null is not an object` in the historic error logs) — and those are precisely the ones ts *would* catch, but only if the supabase types are generated. **recommendation**: replace this item with a much smaller one — run `supabase gen types typescript` into a checked-in `database.types.ts`, type the `src/lib/` and `src/hooks/` boundary layer only (~15 files), and leave screens/components as jsx (`allowjs: true`, no `strict`). that captures most of the defect-prevention value for ~1 week. if that slice isn&#x27;t wanted, close this item rather than carrying a 4–6 week &quot;typescript migration&quot; line that will never be scheduled. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-techdebt">TECH DEBT</span></div>
@@ -1744,17 +1744,17 @@
       </dl></template>
       </article>
 
-      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="c-18 share cards for settled bets, rivalries and front pages (pairs with j-10) clubhouse. same door as the bet invite (j-10): the content is the invitation. assessment: docs/product/frontrow_assessment_2026-11-12.html. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="c-18 share cards for rivalries and front pages (pairs with j-10) clubhouse. settled bets and rounds have theirs since 2027-01-01 (`src/lib/resultcard.js`). same door as the bet invite (j-10): the content is the invitation. assessment: docs/product/frontrow_assessment_2026-11-12.html. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
         <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-feature">FEATURE</span></div>
-        <h3 class="card-title">Share cards for settled bets, rivalries and front pages (pairs with J-10)</h3>
-        <p class="card-summary">Clubhouse. Same door as the bet invite (J-10): the content is the invitation. Assessment: docs/product/FRONTROW_ASSESSMENT_2026-11-12.html.</p>
-        <div class="card-foot"><span class="foot-id">C-18</span><span class="foot-effort">M</span></div>
+        <h3 class="card-title">Share cards for rivalries and front pages (pairs with J-10)</h3>
+        <p class="card-summary">Clubhouse. Settled bets and rounds have theirs since 2027-01-01 (<code>src/lib/resultCard.js</code>). Same door as the bet invite (J-10): the content is the invitation. Assessment: docs/product/FRONTROW_ASSESSMENT_2026-11-12.html.</p>
+        <div class="card-foot"><span class="foot-id">C-18</span><span class="foot-effort">S</span></div>
         <template>
       <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-feature">FEATURE</span></div>
-      <h2 class="drawer-title">Share cards for settled bets, rivalries and front pages (pairs with J-10)</h2>
+      <h2 class="drawer-title">Share cards for rivalries and front pages (pairs with J-10)</h2>
       <dl class="drawer-fields">
-        <div class="field"><dt>Description</dt><dd><p>Share cards for settled bets, rivalries and front pages (pairs with J-10)</p></dd></div>
-        <div class="field"><dt>Why it's necessary</dt><dd><p>Clubhouse. Same door as the bet invite (J-10): the content is the invitation. Assessment: docs/product/FRONTROW_ASSESSMENT_2026-11-12.html.</p></dd></div>
+        <div class="field"><dt>Description</dt><dd><p>Share cards for rivalries and front pages (pairs with J-10)</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Clubhouse. Settled bets and rounds have theirs since 2027-01-01 (<code>src/lib/resultCard.js</code>). Same door as the bet invite (J-10): the content is the invitation. Assessment: docs/product/FRONTROW_ASSESSMENT_2026-11-12.html.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
@@ -1823,6 +1823,40 @@
       <dl class="drawer-fields">
         <div class="field"><dt>Description</dt><dd><p>Remove the server part of the second draft before the knockout rounds</p></dd></div>
         <div class="field"><dt>Why it's necessary</dt><dd><p>The feature was dropped in June 2026 (B-03). The app no longer has it (2026-12-26). Left on the server: <code>submit_knockout_keeps</code>, the empty table <code>knockout_keep_submissions</code>, and the <code>knockout</code> phase in <code>run-draft-lottery</code> and <code>run-reverse-standings-draft</code>.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="wa-3 a ready-made reminder for the group chat: when the round starts and who has no team yet step 3 of the whatsapp plan of 2027-01-01. the app sends no notices to a phone, so the group&#x27;s own chat is the bell: one person taps and sends it. ask the owner first. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-feature">FEATURE</span></div>
+        <h3 class="card-title">A ready-made reminder for the group chat: when the round starts and who has no team yet</h3>
+        <p class="card-summary">Step 3 of the WhatsApp plan of 2027-01-01. The app sends no notices to a phone, so the group's own chat is the bell: one person taps and sends it. Ask the owner first.</p>
+        <div class="card-foot"><span class="foot-id">WA-3</span><span class="foot-effort">M</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-feature">FEATURE</span></div>
+      <h2 class="drawer-title">A ready-made reminder for the group chat: when the round starts and who has no team yet</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>A ready-made reminder for the group chat: when the round starts and who has no team yet</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Step 3 of the WhatsApp plan of 2027-01-01. The app sends no notices to a phone, so the group's own chat is the bell: one person taps and sends it. Ask the owner first.</p></dd></div>
+        <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
+        <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
+        <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>
+      </dl></template>
+      </article>
+
+      <article class="card" data-status="open" data-priority="p3" data-kind="none" data-search="wa-4 a clubhouse remembers its whatsapp group: &quot;talk about it&quot; opens it step 4 of the same plan. our own chat can then move to the background: one person typed in a clubhouse chat since it exists. needs a new column with access for members only. ask the owner first. open backlog — prioritised p3 — low" style="--tab-color:#5b7285" tabindex="0">
+        <div class="card-top"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-feature">FEATURE</span></div>
+        <h3 class="card-title">A Clubhouse remembers its WhatsApp group: "Talk about it" opens it</h3>
+        <p class="card-summary">Step 4 of the same plan. Our own chat can then move to the background: one person typed in a Clubhouse chat since it exists. Needs a new column with access for members only. Ask the owner first.</p>
+        <div class="card-foot"><span class="foot-id">WA-4</span><span class="foot-effort">S</span></div>
+        <template>
+      <div class="drawer-badges"><span class="badge-mini pr-p3">P3 — LOW</span><span class="type-tag t-feature">FEATURE</span></div>
+      <h2 class="drawer-title">A Clubhouse remembers its WhatsApp group: "Talk about it" opens it</h2>
+      <dl class="drawer-fields">
+        <div class="field"><dt>Description</dt><dd><p>A Clubhouse remembers its WhatsApp group: "Talk about it" opens it</p></dd></div>
+        <div class="field"><dt>Why it's necessary</dt><dd><p>Step 4 of the same plan. Our own chat can then move to the background: one person typed in a Clubhouse chat since it exists. Needs a new column with access for members only. Ask the owner first.</p></dd></div>
         <div class="field"><dt>Where it came from</dt><dd><p>Open Backlog — Prioritised · P3 — LOW</p></dd></div>
         <div class="field"><dt>Date</dt><dd><p class="muted">Not dated.</p></dd></div>
         <div class="field"><dt>Technical solution</dt><dd><p class="muted">No implementation write-up recorded.</p></dd></div>

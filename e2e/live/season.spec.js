@@ -261,6 +261,9 @@ test('a bet is made with one sentence, answered with one tap and settled, and th
 
   await openBets(ben);
   await act(ben, bet, "That's right");
+  const tell = ben.page.getByRole('dialog', { name: 'It is settled. Tell the group?' });
+  await expect(tell.getByRole('img')).toHaveAttribute('alt', `${bet}. ${anaWins ? 'Yes' : 'No'}. ${anaWins ? ana.name : ben.name} called it`);
+  await tell.getByRole('button', { name: 'Not now' }).click();
   await expect(betCard(ben, bet)).toContainText(anaWins ? 'Settled' : 'You were right');
   await openBets(ana);
   await expect.poll(() => coins(ana)).toBe(before.ana + (anaWins ? WINNINGS : -STAKE));

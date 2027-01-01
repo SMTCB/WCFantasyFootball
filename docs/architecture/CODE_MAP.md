@@ -15,9 +15,9 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | Screen | Address | Parts | Tests |
 |---|---|---|---|
 | [AuthScreen](#authscreen) | `/auth` | 8 | auth-screen |
-| [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 7 | **none** |
+| [BetInviteScreen](#betinvitescreen) | `/bet/:betId` | 8 | **none** |
 | [DesignKitScreen](#designkitscreen) | `/dev/kit` | 29 | **none** |
-| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 207 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
+| [LeagueScreen](#leaguescreen) | `/league`, `/league/:leagueId` | 213 | autofill-draft-classic, bet-lifecycle, draft-allocation-e2e, platform, platform-trading |
 | [DraftScreen](#draftscreen) | `/league/:leagueId/draft` | 26 | draft-allocation-e2e, draft-list, draft-mode-complete, platform |
 | [DraftRecoveryScreen](#draftrecoveryscreen) | `/league/:leagueId/draft/recover` | 11 | **none** |
 | [WishlistDraftScreen](#wishlistdraftscreen) | `/league/:leagueId/wishlist` | 37 | platform |
@@ -25,7 +25,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | [BracketScreen](#bracketscreen) | `/predictions` | 3 | **none** |
 | [SettingsScreen](#settingsscreen) | `/settings` | 10 | platform, settings-screen |
 | [WalletScreen](#walletscreen) | `/wallet` | 7 | platform, wallet-screen |
-| [BetsScreen](#betsscreen) | `/bets` | 55 | platform |
+| [BetsScreen](#betsscreen) | `/bets` | 60 | platform |
 | [MyBetsScreen](#mybetsscreen) | `/my-bets` | 14 | platform |
 | [PaddockLobbyScreen](#paddocklobbyscreen) | `/f1` | 24 | f1-screens, platform |
 | [F1HomeScreen](#f1homescreen) | `/f1/:paddockId` | 30 | f1-screens, platform |
@@ -63,7 +63,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 [src/screens/BetInviteScreen.jsx](../../src/screens/BetInviteScreen.jsx)
 
 - **Hooks:** `useAuth`
-- **Tables:** none
+- **Tables:** `product_events`
 - **Database functions:** `accept_bet_invite`, `answer_p2p_bet`, `get_bet_invite_preview`, `join_p2p_bet`
 - **Edge Functions:** none
 
@@ -153,7 +153,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 [src/screens/BetsScreen.jsx](../../src/screens/BetsScreen.jsx)
 
 - **Hooks:** `useAllBets`, `useAuth`, `useBetActions`, `useBetRounds`, `useBetsScreen`, `useChallengeLiveTotals`, `useChallenges`, `useClubhousePeople`, `useGroupBets`, `useLiveUpdates`, `useNextKickOff`, `useOneTap`, `useP2PStreak`, `useRoundPoints`, `useToast`, `useViewport`, `useWallet`
-- **Tables:** `circle_members`, `clubhouse_channels`, `clubhouse_messages`, `fixtures`, `leagues`, `matchday_deadlines`, `p2p_bet_circles`, `p2p_bet_participants`, `p2p_bet_targets`, `users`
+- **Tables:** `circle_members`, `clubhouse_channels`, `clubhouse_messages`, `fixtures`, `leagues`, `matchday_deadlines`, `p2p_bet_circles`, `p2p_bet_participants`, `p2p_bet_targets`, `product_events`, `users`
 - **Database functions:** `accept_p2p_challenge`, `answer_p2p_bet`, `arbitrate_bet_outcome`, `arbitrate_freeform_result`, `cancel_p2p_bet`, `cancel_p2p_challenge`, `change_p2p_bet`, `claim_p2p_challenge`, `close_p2p_bet`, `confirm_freeform_result`, `confirm_p2p_bet`, `create_p2p_bet`, `create_p2p_challenge`, `declare_bet_outcome`, `declare_freeform_result`, `decline_p2p_bet`, `decline_p2p_challenge`, `dispute_bet_outcome`, `dispute_freeform_result`, `get_clubhouse_bets`, `get_clubhouse_competitions`, `get_live_league_table`, `get_my_challenges`, `get_my_p2p_streak`, `get_my_wallet`, `get_open_challenges`, `get_p2p_rounds`, `join_p2p_bet`, `p2p_bet_people`, `put_p2p_bet`, `put_round_p2p_bet`, `submit_bet_answer`
 - **Edge Functions:** none
 
@@ -349,7 +349,7 @@ Limits: it reads text, so names built at run time and data loaded by the shared 
 | `player_match_stats` | League, WishlistDraft, Recap, HomeDashboard |
 | `player_status` | League, WishlistDraft |
 | `players` | League, WishlistDraft, Recap, HomeDashboard |
-| `product_events` | League, Settings |
+| `product_events` | BetInvite, League, Settings, Bets |
 | `squads` | League, WishlistDraft, Recap, Clubhouse, HomeDashboard |
 | `tennis_atp_finals_matches` | TennisAtpFinals |
 | `tennis_atp_finals_picks` | TennisAtpFinals |

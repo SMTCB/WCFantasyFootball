@@ -14,6 +14,10 @@
 // This blocks page loads only — it does not and cannot block direct calls to the
 // Supabase REST/Realtime API from a browser that already has the anon key.
 
+// It also gives a chat such as WhatsApp what it shows of a bet link. People always get the app itself.
+
+import { betIn, readOpenBet, readsLinks, withBet } from './src/lib/linkPreview.js';
+
 const COOKIE_NAME = 'ffl_bypass';
 
 const MAINTENANCE_HTML = `<!doctype html>
@@ -132,9 +136,26 @@ function maintenanceResponse() {
   });
 }
 
+// The app's own page with this bet in its preview. Anything that goes wrong: the page as it is.
+async function betPage(request) {
+  const bet = readsLinks(request.headers.get('user-agent')) && betIn(new URL(request.url).pathname);
+  if (!bet) return undefined;
+  const signal = AbortSignal.timeout(3000); // a chat does not wait long
+  try {
+    const [open, page] = await Promise.all([
+      readOpenBet(bet, { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_ANON_KEY, signal }),
+      fetch(new URL('/index.html', request.url), { signal }),
+    ]);
+    if (!open || !page.ok) return undefined;
+    return new Response(withBet(await page.text(), open, request.url), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  } catch {
+    return undefined;
+  }
+}
+
 export default function middleware(request) {
   if (process.env.MAINTENANCE_MODE !== 'true') {
-    return; // gate is off — pass through untouched
+    return betPage(request); // gate is off — pass through untouched
   }
 
   const url = new URL(request.url);

@@ -19,6 +19,17 @@ export function timeUntil(dateStr) {
 /** What is at stake. A bet can be for nothing but being right. */
 export const stakeWords = n => (n ? `${n} coins` : 'just to be right');
 
+/** The message that goes along with a bet link: the bet in words, with the time of whoever sends it. */
+export function betMessage({ question, options, stake_coins, ends_at }) {
+  const answers = options?.map(o => o.label) ?? [];
+  const days = (new Date(ends_at) - Date.now()) / 864e5;
+  const closes = ends_at && new Date(ends_at).toLocaleString(undefined, { ...(days < 6 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit' });
+  return [question, [
+    answers.length > 1 ? `${answers.slice(0, -1).join(', ')} or ${answers.at(-1)}` : 'Say what you think',
+    stakeWords(stake_coins), closes && `closes ${closes}`,
+  ].filter(Boolean).join(' · ')].join('\n');
+}
+
 export function gwLabel(matchdayId) {
   if (!matchdayId) return '—';
   const parts = matchdayId.split('-r');
