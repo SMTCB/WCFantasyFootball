@@ -12,11 +12,12 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(null); // { name, item }
 
+  // `done` is what to say afterwards, or makes that from what the work gave back.
   const run = async (work, done) => {
     setBusy(true);
     try {
-      await work();
-      show(done, 'success');
+      const gave = await work();
+      show(typeof done === 'function' ? done(gave) : done, 'success');
       refetchWallet();
       return true;
     } catch (e) {
@@ -77,6 +78,7 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
     join:         it => run(() => groups.joinBet(it.id), 'Joined — your coins are on the table.'),
     passGroup:    it => run(() => groups.declineBet(it.id), 'Passed.'),
     close:        it => run(() => groups.closeBet(it.id), 'Betting closed — now declare the result.'),
+    confirmGroup: it => run(() => groups.confirmOutcome(it.id), gave => (gave.paid ? 'Everyone agrees — coins settled.' : 'Thanks. It pays as soon as everyone agrees.')),
     answer:       ask('answer'),
     declareGroup: ask('declareGroup'),
     decideGroup:  ask('decideGroup'),

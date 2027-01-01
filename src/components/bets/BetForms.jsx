@@ -33,7 +33,7 @@ export default function BetForms({ actions, duels, groups, userId, wallet, clubN
         onSubmit={(id, payload) => submit(() => groups.submitAnswer(id, payload), 'Answer in.')} />;
     case 'declareGroup':
       return <DeclareOutcomeModal bet={item} {...reads} onClose={onClose}
-        onSubmit={(id, payload) => submit(() => groups.declareOutcome(id, payload), 'Result declared — everyone has 24 hours to object.')} />;
+        onSubmit={(id, payload) => submit(() => groups.declareOutcome(id, payload), 'Result declared — it pays when everyone agrees, or in 24 hours.')} />;
     case 'decideGroup':
       return <ArbitrateOutcomeModal bet={item} {...reads} onClose={onClose}
         onSubmit={(id, payload) => submit(() => groups.arbitrateOutcome(id, payload), 'Decided — coins settled.')} />;

@@ -16,7 +16,6 @@ import BetsHeader from '../components/bets/BetsHeader';
 import CoinsCard from '../components/bets/CoinsCard';
 import { HEAD } from '../components/bets/look';
 import { Btn, Empty, ScoreLine, SectionHead } from '../components/bets/pieces';
-import { winnerTakes } from '../lib/betText';
 
 const NEWEST = 6; // settled bets shown at first
 
@@ -98,7 +97,7 @@ export default function BetsScreen() {
       <>
         {duel.item.bet_type === 'gw_total' && <ScoreLine totals={duel.totals ?? totals.get(duel.item.id)} theirName={duel.other} />}
         <div style={{ fontSize: 'var(--fs-micro)', color: 'var(--mute)', marginTop: 6 }}>
-          {duel.stake} from {duel.other} · {duel.stake} from you · winner gets {winnerTakes(duel.stake)}
+          {duel.stake} from {duel.other} · {duel.stake} from you · winner gets {duel.stake * 2}
         </div>
       </>
     ),

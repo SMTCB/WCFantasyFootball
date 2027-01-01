@@ -7,7 +7,7 @@ import { CLUBHOUSE, HELLO, LEAGUE_PREFIX, coins, openBrowserFor, openSite, remov
 test.describe.configure({ mode: 'serial' });
 
 const STAKE = 10;
-const WINNINGS = 9; // the other person's 10, less the 5% fee on the 20 staked
+const WINNINGS = 10; // what the other person staked: nothing is removed from the pot
 let ana, ben, league, stamp, leagueUrl;
 let matchesOn = false; // while matches are played, a player who has started is locked
 

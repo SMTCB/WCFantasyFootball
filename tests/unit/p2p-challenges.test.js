@@ -324,6 +324,44 @@ describe('create_p2p_challenge', () => {
   });
 });
 
+describe('a duel on the points of a round, once that round has started', () => {
+  before(async () => { await getClient(); });
+  after(async () => { await closeClient(); });
+  beforeEach(async () => { await beginTx(); });
+  afterEach(async () => { await rollbackTx(); });
+
+  const ROUND = 'TEST_429-r8';
+  const deadline = async (when) => {
+    await query('DELETE FROM matchday_deadlines WHERE matchday_id = $1', [ROUND]);
+    await query(`INSERT INTO matchday_deadlines (tournament_id, matchday_id, deadline_at)
+      SELECT tournament_id, $2, now() + $3::interval FROM leagues WHERE id = $1`, [LEAGUE_CLS, ROUND, when]);
+  };
+  const statusOf = async (id) => (await queryOne('SELECT status FROM p2p_challenges WHERE id = $1', [id])).status;
+
+  it('cannot be offered, taken or claimed any more', async () => {
+    await deadline('1 hour');
+    const offered = await createGwTotalChallenge(USER_A, USER_B, { matchday: ROUND });
+    const open = await createGwTotalChallenge(USER_A, null, { matchday: ROUND });
+    await deadline('-1 minute');
+    await expectThrows(() => createGwTotalChallenge(USER_B, USER_A, { matchday: ROUND }), 'ROUND_STARTED');
+    await expectThrows(() => acceptChallenge(offered, USER_B), 'ROUND_STARTED');
+    await expectThrows(() => callRpc('claim_p2p_challenge', { p_challenge_id: open }, { actingUserId: USER_B }), 'ROUND_STARTED');
+  });
+
+  it('ends when nobody took it, with the coins back; one that was taken plays on, and so does a question', async () => {
+    await deadline('1 hour');
+    const had = await wallet(USER_A);
+    const taken = await createGwTotalChallenge(USER_A, USER_B, { matchday: ROUND, stake: 10 });
+    await acceptChallenge(taken, USER_B);
+    const waiting = await createGwTotalChallenge(USER_A, null, { matchday: ROUND, stake: 20 });
+    const question = await createFreeformChallenge(USER_A, USER_B, 'TEST_Will it rain?', 30);
+    await deadline('-1 minute');
+    await callRpc('expire_stale_challenges', {}, { actingUserId: null });
+    assert.deepEqual(await Promise.all([taken, waiting, question].map(statusOf)), ['accepted', 'expired', 'pending']);
+    assert.deepEqual(await wallet(USER_A), { ...had, balance: had.balance - 40, escrow: had.escrow + 40 });
+  });
+});
+
 describe('accept_p2p_challenge', () => {
   before(async () => { await getClient(); });
   after(async () => { await closeClient(); });
@@ -455,7 +493,7 @@ describe('resolve_p2p_challenge', () => {
   // Regression test for migration 205: the non-tie path used to always throw
   // (credit_coins with a zero-amount loss entry), leaving every non-tie
   // challenge stuck 'accepted' forever with both stakes locked in escrow.
-  it('win/loss: winner nets (prize - stake), loser forfeits the full stake, 5% rake applied', async () => {
+  it('win/loss: winner nets the stake of the loser, who forfeits it in full, and nothing is removed', async () => {
     const matchday = 'TEST_429-r6';
     const stake = 50;
     const beforeA = await wallet(USER_A);
@@ -470,9 +508,7 @@ describe('resolve_p2p_challenge', () => {
 
     const result = await callRpc('resolve_p2p_challenge', { p_challenge_id: challengeId }, { actingUserId: null });
 
-    const totalPot = stake * 2;      // 100
-    const rake = Math.floor(totalPot * 0.05); // 5
-    const prize = totalPot - rake;   // 95
+    const prize = stake * 2; // the whole pot
 
     assert.equal(result.status, 'resolved');
     assert.equal(result.is_tie, false);
@@ -480,7 +516,6 @@ describe('resolve_p2p_challenge', () => {
     assert.equal(result.challenger_pts, 60);
     assert.equal(result.opponent_pts, 40);
     assert.equal(result.prize, prize);
-    assert.equal(result.rake, rake);
 
     const afterA = await wallet(USER_A);
     const afterB = await wallet(USER_B);
@@ -492,6 +527,22 @@ describe('resolve_p2p_challenge', () => {
     const row = await queryOne('SELECT status, winner_id FROM p2p_challenges WHERE id=$1', [challengeId]);
     assert.equal(row.status, 'resolved');
     assert.equal(row.winner_id, USER_A);
+  });
+
+  it('the result of a duel is told in the Room, not in the news of the league', async () => {
+    const matchday = 'TEST_429-r6';
+    const challengeId = await createGwTotalChallenge(USER_A, USER_B, { matchday });
+    await acceptChallenge(challengeId, USER_B);
+    await seedFantasyPointsTotal(SQUAD_A, matchday, 60);
+    await seedFantasyPointsTotal(SQUAD_B, matchday, 40);
+    await seedMatchdaySettled(LEAGUE_CLS, matchday);
+    await query('INSERT INTO clubhouse_channels (circle_id, name, is_default, created_by) SELECT $1, $2, true, $3 WHERE NOT EXISTS (SELECT 1 FROM clubhouse_channels WHERE circle_id = $1 AND is_default)', [CIRCLE, 'TEST_Room', COMMISSIONER]);
+    const news = () => queryOne('SELECT count(*)::int AS n FROM gazette_entries WHERE league_id = $1', [LEAGUE_CLS]);
+    const had = await news();
+    await callRpc('resolve_p2p_challenge', { p_challenge_id: challengeId }, { actingUserId: null });
+    assert.deepEqual(await news(), had);
+    const { n } = await queryOne(`SELECT count(*)::int AS n FROM clubhouse_messages WHERE bet_ref->>'ref_id' = $1 AND bet_ref->>'event' = 'resolved'`, [challengeId]);
+    assert.equal(n, 1);
   });
 
   // Regression test for migration 205: the tie path used to call
@@ -592,7 +643,7 @@ describe('freeform result chain: declare / confirm / dispute / arbitrate', () =>
     await callRpc('declare_freeform_result', { p_challenge_id: challengeId, p_winner_id: USER_A }, { actingUserId: USER_A });
 
     const result = await callRpc('confirm_freeform_result', { p_challenge_id: challengeId }, { actingUserId: USER_B });
-    const totalPot = stake * 2, rake = Math.floor(totalPot * 0.05), prize = totalPot - rake;
+    const prize = stake * 2;
 
     assert.equal(result.status, 'resolved');
     assert.equal(result.winner_id, USER_A);
@@ -603,7 +654,7 @@ describe('freeform result chain: declare / confirm / dispute / arbitrate', () =>
     assert.equal(afterB.balance, beforeB.balance - stake);
   });
 
-  it('confirm: a push (NULL winner) refunds both sides in full, no rake', async () => {
+  it('confirm: a push (NULL winner) refunds both sides in full', async () => {
     const stake = 20;
     const beforeA = await wallet(USER_A);
     const beforeB = await wallet(USER_B);
@@ -733,7 +784,7 @@ describe('freeform result chain: declare / confirm / dispute / arbitrate', () =>
 
     const result = await callRpc('arbitrate_freeform_result',
       { p_challenge_id: challengeId, p_winner_id: USER_A }, { actingUserId: COMMISSIONER });
-    const totalPot = stake * 2, rake = Math.floor(totalPot * 0.05), prize = totalPot - rake;
+    const prize = stake * 2;
 
     assert.equal(result.status, 'resolved');
     assert.equal(result.winner_id, USER_A);

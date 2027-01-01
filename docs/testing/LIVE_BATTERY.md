@@ -14,7 +14,7 @@ Automated tests that play a small season the way people do: the real site, the r
 8. Ben brings his other goalkeeper on, and the eleven is still that after a reload. While matches are on, players who have started are locked, and 7 and 8 check that.
 9. Both are in the league table.
 10. A Room message reaches the other person live, then is deleted for both.
-11. A bet is offered, taken, declared and confirmed, and the coins move, fee included.
+11. A bet is offered, taken, declared and confirmed, and the winner gets both stakes.
 12. Nothing crashed and no database call was refused on the way.
 
 Not played on the live site: match scoring, draft leagues, Formula 1, tennis and sign-up. The season tests play those on a throwaway database (`e2e/season/`).
@@ -36,7 +36,7 @@ There is one database, and previews use it too.
 - **It has no admin key.** It holds the password of the TEST_ people and nothing else, so the database's row rules give it the reach of any ordinary player.
 - **It stays in its own corner.** Everything happens in `TEST_Clubhouse`, in leagues named `TEST_auto_*`. Nobody outside that Clubhouse sees them.
 - **It cleans up.** Each run removes its league, its message and its finished bet, also after a failure. `clean_up_my_test_run` (migration 328) does this, and only for a TEST_ account: `TEST_auto_*` leagues it made with no real person in them, and its own finished "Test bet" bets against another TEST_ account. `tests/unit/clean-up-test-run.test.js` guards that. Leagues left by a crashed run go with the next one.
-- **What stays behind:** the accounts, `TEST_Clubhouse`, and the coin history of the two. Each bet costs one coin in fees, so the 1,000 coins they start with last for about 490 full runs.
+- **What stays behind:** the accounts, `TEST_Clubhouse`, and the coin history of the two. Coins only go from one to the other, so they do not run out.
 
 The accounts count in any statistic that counts all users.
 

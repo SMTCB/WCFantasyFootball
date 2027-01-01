@@ -41,20 +41,19 @@ export function useGroupBets(userId, circleId = null) {
   );
 
   async function createBet({
-    circleId: cid, question, answerMode, allowMultipleAnswers, targetMode,
-    targetUserIds, options, stakeCoins, startsAt, endsAt,
+    circleId: cid, question, answerMode, targetMode, targetUserIds, options, stakeCoins, endsAt,
   }) {
     const { data, error: err } = await supabase.rpc('create_p2p_bet', {
       p_circle_id: cid,
       p_question: question,
       p_answer_mode: answerMode,
-      p_allow_multiple_answers: allowMultipleAnswers,
+      p_allow_multiple_answers: false,
       p_target_mode: targetMode,
       p_target_user_ids: targetUserIds ?? null,
       p_options: options ?? null,
       p_stake_coins: stakeCoins,
-      p_starts_at: startsAt,
-      p_ends_at: endsAt ?? null,
+      p_starts_at: null, // at once
+      p_ends_at: endsAt,
     });
     if (err) throw new Error(err.message);
     await fetchBets();
@@ -105,6 +104,13 @@ export function useGroupBets(userId, circleId = null) {
     await fetchBets();
   }
 
+  async function confirmOutcome(betId) {
+    const { data, error: err } = await supabase.rpc('confirm_p2p_bet', { p_bet_id: betId });
+    if (err) throw new Error(err.message);
+    await fetchBets();
+    return data;
+  }
+
   async function disputeOutcome(betId) {
     const { error: err } = await supabase.rpc('dispute_bet_outcome', { p_bet_id: betId });
     if (err) throw new Error(err.message);
@@ -121,16 +127,9 @@ export function useGroupBets(userId, circleId = null) {
     await fetchBets();
   }
 
-  // On-demand detail reads — get_clubhouse_bets doesn't return per-participant
-  // answer data. A future get_bet_detail(p_bet_id) RPC could replace these direct
-  // table reads; not implemented here (UI-only pass, RLS already scopes the rows).
-  async function fetchParticipants(betId) {
-    const { data, error: err } = await supabase.from('p2p_bet_participants').select('user_id').match({ bet_id: betId, status: 'joined' });
-    if (err || !data?.length) return { data, error: err };
-    const { data: people } = await supabase.from('users').select('id, username').in('id', data.map(p => p.user_id));
-    return { data: data.map(p => ({ ...p, username: people?.find(u => u.id === p.user_id)?.username })), error: null };
-  }
+  const fetchParticipants = betId => supabase.rpc('p2p_bet_people', { p_bet_id: betId });
 
+  // While a bet is open this gives my own answer only.
   async function fetchAnswers(betId) {
     // A typed answer is kept with the person, picked options in a table of their own.
     const { data, error: err } = await supabase.from('p2p_bet_participants')
@@ -156,6 +155,7 @@ export function useGroupBets(userId, circleId = null) {
     closeBet,
     cancelBet,
     declareOutcome,
+    confirmOutcome,
     disputeOutcome,
     arbitrateOutcome,
     fetchParticipants,

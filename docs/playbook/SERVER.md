@@ -7,7 +7,7 @@ There is one database, and it is the live one. Nothing here happens without the 
 1. Write a new file `supabase/migrations/<next number>_<what>.sql`. `ls supabase/migrations | sort -n | tail` gives the number. Never edit an applied one.
 2. Add it to `PENDING_MIGRATIONS` in `scripts/e2e-local.mjs`, so every test runs with it, and write its test.
 3. Rehearse: `bash scripts/rehearse-schema.sh <file>`. The **Schema Rehearsal** check does the same.
-4. Write the way back (the old function, the old rows) and try it on the test database.
+4. Write the way back (the old function, the old rows), keep it in `supabase/way-back/` under the same name, and try it on the test database.
 5. Ask the owner: what it does, which rows it touches, how to undo it.
 6. After the yes, make a backup: `npx supabase db dump --linked > backups/pre_migration_$(date +%Y%m%d_%H%M%S).sql`. If that cannot run, stop and tell the owner. They may accept, for that migration, today's automatic backup plus a saved copy of the rows it touches plus the tried way back.
 7. Apply it, then read back that it did what it should.

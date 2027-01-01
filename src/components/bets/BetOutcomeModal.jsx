@@ -36,19 +36,12 @@ export function BetOutcomeModal({ bet, mode, onClose, onSubmit, fetchParticipant
     return () => { cancelled = true; };
   }, [bet.id, isMC, fetchParticipants, fetchAnswers]);
 
-  function toggleOption(id) {
-    if (bet.allow_multiple_answers) {
-      setSelectedOptionIds(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
-    } else {
-      setSelectedOptionIds([id]);
-    }
-  }
   function toggleUser(id) {
     setSelectedUserIds(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
   }
 
   async function handleSubmit() {
-    if (isMC && selectedOptionIds.length === 0) { setError('Select the winning option(s)'); return; }
+    if (isMC && selectedOptionIds.length === 0) { setError('Pick the right answer'); return; }
     if (!isMC && selectedUserIds.length === 0) { setError('Select the winner(s)'); return; }
     setSubmitting(true); setError(null);
     try {
@@ -87,15 +80,15 @@ export function BetOutcomeModal({ bet, mode, onClose, onSubmit, fetchParticipant
         }}>
           {isArbitrate
             ? 'This pays out immediately and cannot be undone.'
-            : 'Participants have 24 hours to object to this outcome.'}
+            : 'It pays as soon as everyone agrees, or after 24 hours if nobody objects.'}
         </div>
 
         {isMC ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
             {(bet.options ?? []).map(opt => (
-              <PickerRow key={opt.id} selected={selectedOptionIds.includes(opt.id)} onClick={() => toggleOption(opt.id)}>
+              <PickerRow key={opt.id} selected={selectedOptionIds.includes(opt.id)} onClick={() => setSelectedOptionIds([opt.id])}>
                 <span style={{ flex: 1, fontSize: 'var(--fs-body)', color: 'var(--text)', fontWeight: 600 }}>{opt.label}</span>
-                {bet.allow_multiple_answers ? <CheckDot selected={selectedOptionIds.includes(opt.id)} /> : <RadioDot selected={selectedOptionIds.includes(opt.id)} />}
+                <RadioDot selected={selectedOptionIds.includes(opt.id)} />
               </PickerRow>
             ))}
           </div>

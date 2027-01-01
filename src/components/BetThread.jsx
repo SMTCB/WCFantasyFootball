@@ -51,9 +51,8 @@ export default function BetThread({ channelId: givenChannelId, circleId, userId,
       if (alive) setMessages(newestLast);
     })();
     if (kind === 'bet') {
-      supabase.from('p2p_bet_participants').select('user_id').eq('bet_id', id).then(async ({ data }) => {
-        await nameFor((data ?? []).map(p => p.user_id));
-        if (alive) setPlayers((data ?? []).map(p => known.current[p.user_id] ?? '?'));
+      supabase.rpc('p2p_bet_people', { p_bet_id: id }).then(({ data }) => {
+        if (alive) setPlayers((data ?? []).map(p => p.username ?? '?'));
       });
     }
     const ch = supabase.channel(`bet-thread-${kind}-${id}:${Math.random().toString(36).slice(2)}`)
