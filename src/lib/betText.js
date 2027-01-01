@@ -25,6 +25,9 @@ export function gwLabel(matchdayId) {
   return parts.length === 2 ? `GW${parts[1]}` : matchdayId;
 }
 
+/** The name of a round of a league, in the lists of rounds to read. */
+export const roundKey = bet => `${bet.league_id}:${bet.matchday_id}`;
+
 // The codes the database functions of the bets answer with.
 const REFUSALS = {
   AUTH_REQUIRED:               'Please sign in again',
@@ -61,6 +64,10 @@ const REFUSALS = {
   CHALLENGE_NOT_PENDING:       'This bet is no longer open',
   CHALLENGE_EXPIRED:           'This bet has expired',
   ROUND_STARTED:               'That round has already started',
+  NO_ROUND_TO_BET_ON:          'There is no round to bet on right now',
+  ROUND_BET_EXISTS:            'Somebody already put this bet on the table. Join that one',
+  STAKE_OUTSIDE_LEAGUE_LIMITS: 'The league allows other amounts of coins',
+  SETTLED_BY_THE_APP:          'The app settles this bet when the round is over',
   BET_NOT_OPEN:                'This bet is no longer open',
   BET_NOT_FOUND_OR_NOT_OPEN:   'This bet is no longer open',
   CANNOT_CANCEL:               'This bet can no longer be cancelled',

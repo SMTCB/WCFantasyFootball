@@ -1,41 +1,28 @@
 // A new bet as one sentence and one button. Everything else has a default, in one line that opens.
 import { useMemo, useState } from 'react';
 import { useNextKickOff } from '../../hooks/useNextKickOff';
-import { betError, stakeWords } from '../../lib/betText';
+import { betError, gwLabel, stakeWords } from '../../lib/betText';
 import { answersOf, COINS, MAX_QUESTION, READY_MADE, startForm, summary, toBet } from '../../lib/oneTapBet';
+import { useBetRounds } from '../../hooks/useBetRounds';
+import { Choice, Group } from './choices';
+import RoundForm from './RoundForm';
 import { CheckDot, MemberAvatar, PickerRow } from './parts';
 import { Btn, Chip } from './pieces';
 
-function Choice({ on, onClick, children }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick}
-      style={{
-        minHeight: 'var(--tap)', padding: '0 14px', borderRadius: 100, cursor: 'pointer', fontSize: 'var(--fs-label)', fontWeight: 600,
-        background: on ? 'var(--gold)' : 'var(--elev)', color: on ? 'var(--on-accent)' : 'var(--text)', border: `1px solid ${on ? 'var(--gold)' : 'var(--rule)'}`,
-      }}>{children}</button>
-  );
-}
-
-function Group({ label, inline, children }) {
-  return (
-    <div role="group" aria-label={label} style={inline && { display: 'flex', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap' }}>
-      <div style={{ fontSize: 'var(--fs-label)', color: 'var(--mute)', marginBottom: inline ? 0 : 6 }}>{label}</div>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{children}</div>
-    </div>
-  );
-}
-
 /**
  * `people` are the members of the Clubhouse, `bet` what to start with. `onPut(bet)` may refuse by throwing; the text then stays.
+ * `onPutRound` puts down who scores most in a round; without it that is not offered.
  * `startWith` are friends to pick at once. `put` are the coins I have in this bet already, `children` the ready-made bets that open another form.
  */
-export default function OneTapForm({ circleId, people, userId, balance, bet, put, label = 'Put it on the table', onPut, inputRef, startWith, children }) {
+export default function OneTapForm({ circleId, people, userId, balance, bet, put, label = 'Put it on the table', onPut, onPutRound, inputRef, startWith, children }) {
   const [form, setForm] = useState(() => startForm(bet ?? { people: startWith }));
   const [open, setOpen] = useState(!!startWith);
   const [other, setOther] = useState(!COINS.includes(form.coins)); // a number of coins of my own
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const kickoff = useNextKickOff(circleId);
+  const { rounds, refresh: refreshRounds } = useBetRounds(onPutRound ? circleId : null);
+  const [round, setRound] = useState(null); // the round to bet on, instead of a sentence
   const friends = useMemo(() => people.filter(p => p.user_id !== userId).sort((a, b) => a.username.localeCompare(b.username)), [people, userId]);
   const nameOf = id => friends.find(f => f.user_id === id)?.username;
   const set = more => { setForm(f => ({ ...f, ...more })); setError(''); };
@@ -57,6 +44,11 @@ export default function OneTapForm({ circleId, people, userId, balance, bet, put
     }
   }
 
+  if (round) {
+    return <RoundForm round={round} balance={balance} onBack={() => setRound(null)}
+      onPut={async made => { try { await onPutRound(made); } finally { refreshRounds(); } }} />;
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <textarea ref={inputRef} aria-label="What the bet is" value={form.question} maxLength={MAX_QUESTION} rows={2}
@@ -64,6 +56,9 @@ export default function OneTapForm({ circleId, people, userId, balance, bet, put
 
       {!bet && !form.question && (
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '6px 0', margin: '-6px 0' }}>
+          {rounds.map(r => (
+            <Chip key={r.league_id} onClick={() => setRound(r)}>Who scores most in {gwLabel(r.matchday_id)}?{rounds.length > 1 && ` ${r.league_name}`}</Chip>
+          ))}
           {READY_MADE.map(r => <Chip key={r.question} onClick={() => set(r)}>{r.question}</Chip>)}
           {children}
         </div>

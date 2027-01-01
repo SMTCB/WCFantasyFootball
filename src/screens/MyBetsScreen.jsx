@@ -96,22 +96,23 @@ function Section({ label, sub, tone, bets, onOpen, defaultOpen = false }) {
 export default function MyBetsScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { loading, error, refetch, circles, myOpenJoined, closedAwaitingDeclare, closedAwaitingResolution, disputed, history } = useMyBets(user?.id);
+  const { loading, error, refetch, circles, myOpenJoined, roundPlayed, closedAwaitingDeclare, closedAwaitingResolution, disputed, history } = useMyBets(user?.id);
   const [circleFilter, setCircleFilter] = useState('all');
 
   const filterBy = (list) => circleFilter === 'all' ? list : list.filter(b => b.circle_id === circleFilter);
 
   const sections = useMemo(() => ([
     { key: 'open',      label: 'Your open bets',   sub: 'Answer or wait', tone: 'var(--accent)',    bets: filterBy(myOpenJoined),             defaultOpen: true },
+    { key: 'round',     label: 'The round is being played', sub: 'The app settles it', tone: 'var(--gold)', bets: filterBy(roundPlayed),   defaultOpen: true },
     { key: 'declare',   label: 'Awaiting outcome',  sub: 'You declare',    tone: 'var(--gold)',    bets: filterBy(closedAwaitingDeclare),     defaultOpen: true },
     { key: 'resolve',   label: 'Awaiting outcome',  sub: 'Creator declares', tone: 'var(--gold)',  bets: filterBy(closedAwaitingResolution),  defaultOpen: false },
     { key: 'disputed',  label: 'Disputed',          sub: 'Under review',   tone: 'var(--danger)',  bets: filterBy(disputed),                  defaultOpen: true },
     { key: 'history',   label: 'History',           sub: 'Resolved and cancelled', tone: 'var(--mute)', bets: filterBy(history),               defaultOpen: false },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ]), [circleFilter, myOpenJoined, closedAwaitingDeclare, closedAwaitingResolution, disputed, history]);
+  ]), [circleFilter, myOpenJoined, roundPlayed, closedAwaitingDeclare, closedAwaitingResolution, disputed, history]);
 
   const totalCoinsStaked = myOpenJoined.reduce((sum, b) => sum + (b.stake_coins || 0), 0);
-  const openCount = myOpenJoined.length + closedAwaitingDeclare.length + closedAwaitingResolution.length;
+  const openCount = myOpenJoined.length + roundPlayed.length + closedAwaitingDeclare.length + closedAwaitingResolution.length;
 
   const openBet = (bet) => navigate(`/bets?circle=${bet.circle_id}`);
 

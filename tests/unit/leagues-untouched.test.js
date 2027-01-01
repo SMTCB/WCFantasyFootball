@@ -186,6 +186,20 @@ describe('bets between friends leave the leagues alone', () => {
     await nightly('auto_resolve_p2p_challenges');
     assert.equal(await status('p2p_challenges', round), 'resolved');
 
+    // Everybody, on the points of a round: the same, and the app settles it.
+    await query('INSERT INTO p2p_bet_circles (circle_id) VALUES ($1)', [CIRCLE]);
+    for (const coins of [10, 0]) {
+      const bet = await call(ANA, 'put_round_p2p_bet', { p_circle_id: CIRCLE, p_league_id: LEAGUE, p_stake_coins: coins });
+      await call(BEN, 'join_p2p_bet', { p_bet_id: bet });
+      const { matchday_id: next } = await queryOne('SELECT matchday_id FROM p2p_bets WHERE id = $1', [bet]);
+      await query(`SELECT set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true)`); // the clock is not a person
+      await past('p2p_bets', bet, 'starts_at');
+      await query(`UPDATE p2p_bets SET ends_at = now() - interval '1 day' WHERE id = $1`, [bet]);
+      if (coins) await query(`INSERT INTO gazette_entries (league_id, entry_type, full_data) VALUES ($1, 'activity', jsonb_build_object('matchday_id', $2::text))`, [LEAGUE, next]);
+      await nightly('settle_round_p2p_bets');
+      assert.equal(await status('p2p_bets', bet), 'resolved');
+    }
+
     // Nothing was left out: every function of these bets that can write has run.
     const notPlayed = await query(`SELECT p.proname FROM pg_proc p LEFT JOIN pg_stat_xact_user_functions s ON s.funcid = p.oid
       WHERE p.pronamespace = 'public'::regnamespace AND ${FRIENDS} AND p.provolatile = 'v' AND p.proname !~ '^get_'

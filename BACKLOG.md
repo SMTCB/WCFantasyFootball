@@ -106,9 +106,8 @@ Bets between friends become simple and fair, for the whole Clubhouse first and f
 
 | Session | Theme and why these belong together | Rows | Needs your yes | Test afterwards |
 |---|---|---|---|---|
-| **S35: A bet in one tap** | The form for a new bet and the card you answer on. | BETS-2 | Yes, per step. | `wagers`, `platform`; try it with TEST_ people. |
-| **S36: Who scores most** | The first group bet that settles by itself. | BETS-3 | Yes, per step. | A round in the season tests. |
 | **S37: One Clubhouse first** | Try it with real people before everybody has it. | BETS-4 | Yes: which Clubhouse. | A bet from start to payout in that Clubhouse. |
+| **S38: Who scores most, the other sports** | The same bet with other points. | BETS-5 | Yes, per step. | A race and a tennis round in the season tests. |
 
 **Wave 5 — Ideas for later**
 
@@ -152,9 +151,8 @@ All of these build on the Room and on working bets. Do not start before S13.
 | SEC-6 | **[SECURITY] Rotate the Forza API token** | ~15 min, yours plus one secret update | Found 2026-11-22 (DOCS-3). The Forza access token was written in plain text in three docs (`API_INTEGRATION_REFERENCE.md`, `FORZA_API_KNOWLEDGE.md`, `DATA_PIPELINE_RUNBOOK.md`). DOCS-3 removed it from the docs, but it stays in git history, and the repo has been shared with other tools. **Steps:** ask Forza for a new token; then set it with `npx supabase secrets set FORZA_ACCESS_TOKEN=…` (**approval needed**, it changes what the live functions use); check one `sync-fixtures` run. Until then the old token works for anyone who has read the history. |
 | J-07 | **[FEATURE] Call it Bets everywhere; retire Challenges, P2P, Group Bets, Wagers as labels** | M | Journey. Evidence: the same thing is called Bets, Coins, Coin challenges, P2P Betting, Challenge, Group bet and Freeform. Decided 2026-11-13: a bet belongs to the clubhouse, not to a league (C-20), but league-level bets stay for now (see C-20), so the renaming covers both places. Assessment: docs/product/FRONTROW_ASSESSMENT_2026-11-12.html. **Mostly done 2026-11-13 (S5): Clubhouse bet screens, My Bets, nav, toggles and badges say Bets. Part 2 2026-11-19: the commissioner panel, wallet and bet screens now say Bets and "on the table" instead of P2P, challenges and escrow. Left as is: the Freeform and Multi choice bet-type names, and the database and code names.** |
 | J-09 | **[FEATURE] Record the funnel: sign-up, Clubhouse joined, first bet, return on day 1/7/30** | M | Journey. Tracking today is a placeholder (see CODE-5). **Approval maybe:** if events are stored in a new table. Success measures to track (today): new people who place or accept a bet within 24h (not measurable; at most 3 of 62 ever); return after 7 days 32% (20 of 62); bets settled per active Clubhouse per week 0. Baseline: 7 of 62 active in last 7 days, 17 in 30 days. Assessment: docs/product/FRONTROW_ASSESSMENT_2026-11-12.html. **Part done 2026-11-14 (S9): welcome-step, Clubhouse created/joined and a daily app_open event are written through src/lib/analytics.js to a product_events table. The table is drafted as migration 305 and Applied 2026-11-14 with backup. Day-1/7/30 return and sign-up/first-bet counts are then read with queries; no extra events needed.** |
-| BETS-2 | **[FEATURE] A bet with one sentence and one button, and joining by tapping an answer** | M | Phase 1, step 2. Defaults: the whole Clubhouse, yes or no, 50 coins, closes at kick-off or after 24 hours. Who, answers, coins (also none) and closing time can be changed until the first friend joins. In today's design. **Approval needed** for each migration. |
-| BETS-3 | **[FEATURE] Who scores most this round, for everybody, settled by the app** | M | Phase 1, step 3. Football first, then Formula 1 and tennis. Reads the round points after the round is settled, and writes nothing in a league. **Approval needed**. |
 | BETS-4 | **[FEATURE] New bets in one real Clubhouse first** | S | Phase 1, step 4. A TEST_ Clubhouse, then one the owner chooses, then everybody. Uses the switch a Clubhouse has for bets. **Approval needed**. |
+| BETS-5 | **[FEATURE] Who scores most, also for Formula 1 and tennis** | M | Football has it since 2027-01-01 (migration 356). After BETS-4: first see whether people use it. Reads the points, and writes nothing in a group. **Approval needed**. |
 
 ### P2 — MEDIUM
 

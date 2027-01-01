@@ -51,7 +51,7 @@ export function useYourMove(circleId = null) {
       if (!inScope(b.circle_id)) continue;
       if (b.can_take) {
         items.push({ key: `bet-${b.id}`, kind: 'accept', circleId: b.circle_id, title: b.question, ...(b.creator_id === me ? { sub: 'Your bet. What do you say?', cta: 'Answer' } : { sub: `Take or pass · ${stakeWords(b.stake_coins)}`, cta: 'Take or pass' }) });
-      } else if (b.status === 'closed' && b.creator_id === me && !b.declared_at) {
+      } else if (b.status === 'closed' && b.creator_id === me && !b.declared_at && !b.matchday_id) {
         items.push({ key: `declare-${b.id}`, kind: 'declare', circleId: b.circle_id, title: b.question, sub: 'Declare the result', cta: 'Declare', to: '/bets' });
       } else if (b.status === 'closed' && b.declared_at && b.creator_id !== me && b.is_participant && !b.i_confirmed) {
         items.push({ key: `agree-${b.id}`, kind: 'confirm', circleId: b.circle_id, title: b.question, sub: 'Is the result right?', cta: 'Look', to: '/bets' });

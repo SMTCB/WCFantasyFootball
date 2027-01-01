@@ -1811,6 +1811,40 @@ test.describe('Bets — in one tap', () => {
     await expect(form.getByRole('button', { name: 'Open it to anyone' })).toBeVisible();
     await expect(form.getByRole('button', { name: 'Put it on the table' })).toHaveCount(0);
   });
+
+  const ROUND = { league_id: 'l1', league_name: 'Friends', matchday_id: '426-r19', closes_at: '2099-01-02T12:30:00Z', bet_id: null };
+  const people = [{ user_id: 'u3', username: 'Tom', points: null }, { user_id: ME, username: 'demo', points: null }];
+  const onRound = (id, more) => group(id, 'Who scores most in GW19? Friends', { matchday_id: '426-r19', league_id: 'l1', stake_coins: 50, participant_count: 2, people, ...more });
+
+  test('who scores most this round: two taps, and a refusal stays in words', async ({ page }) => {
+    let no = 'ROUND_BET_EXISTS';
+    const { sent } = await start(page, { answers: { get_p2p_rounds: [ROUND] }, refuse: name => name === 'put_round_p2p_bet' && no });
+    const form = part(page, 'New bet');
+    await tap(form, 'Who scores most in GW19?');
+    await expect(form).toContainText('Everybody plays with their own team in Friends.');
+    await tap(form, "I'm in");
+    await expect(form.getByRole('alert')).toContainText('Somebody already put this bet on the table');
+    no = false;
+    await tap(form, 'None');
+    await tap(form, "I'm in");
+    await expect(form.getByLabel('What the bet is')).toBeVisible();
+    expect(sent('put_round_p2p_bet').at(-1)).toEqual({ p_circle_id: CLUB, p_league_id: 'l1', p_stake_coins: 0 });
+  });
+
+  test('a round that has its bet already is not offered again, and the bet is one tap to join', async ({ page }) => {
+    const { sent } = await start(page, { groups: { [CLUB]: [onRound('r1', { can_take: true })] }, answers: { get_p2p_rounds: [{ ...ROUND, bet_id: 'r1' }] } });
+    await expect(part(page, 'New bet').getByRole('button', { name: /Who scores most/ })).toHaveCount(0);
+    await tap(part(page, 'Waiting on you'), "I'm in");
+    await expect(page.getByRole('status').filter({ hasText: 'You are in: 50 coins.' })).toBeVisible();
+    expect(sent('join_p2p_bet')).toEqual([{ p_bet_id: 'r1' }]);
+  });
+
+  test('while the round is played everybody sees who is ahead, and nobody has to give a result', async ({ page }) => {
+    await start(page, { groups: { [CLUB]: [onRound('r1', { status: 'closed', creator_id: ME, is_participant: true })] },
+      answers: { get_live_league_table: [{ user_id: 'u3', matchday_points: 12 }, { user_id: ME, matchday_points: 31.5 }] } });
+    await expect(part(page, 'Live now')).toContainText('you 31.5 · Tom 12');
+    await expect(page.getByRole('button', { name: 'Declare result' })).toHaveCount(0);
+  });
 });
 
 test.describe('My bets — the group bets I am in, from every Clubhouse', () => {

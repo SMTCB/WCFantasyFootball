@@ -72,6 +72,14 @@ export function useGroupBets(userId, circleId = null) {
     return data;
   }
 
+  // Who scores most in the next round of a league. Who makes it is in it.
+  async function putRoundBet(cid, { leagueId, coins }) {
+    const { data, error: err } = await supabase.rpc('put_round_p2p_bet', { p_circle_id: cid, p_league_id: leagueId, p_stake_coins: coins });
+    if (err) throw new Error(err.message);
+    await fetchBets(true);
+    return data;
+  }
+
   async function changeBet(betId, bet) {
     const { error: err } = await supabase.rpc('change_p2p_bet', { p_bet_id: betId, ...asSent(bet) });
     if (err) throw new Error(err.message);
@@ -175,6 +183,7 @@ export function useGroupBets(userId, circleId = null) {
     refetch: fetchBets,
     createBet,
     putBet,
+    putRoundBet,
     changeBet,
     answerBet,
     joinBet,

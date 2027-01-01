@@ -1,6 +1,6 @@
 // Puts every bet in one of the four lists of the Bets screen: waiting on me, live, waiting for a
 // result, settled. An entry's actions say what they do by name (`does`); useBetActions carries it out.
-import { gwLabel, timeUntil } from './betText';
+import { gwLabel, roundKey, timeUntil } from './betText';
 
 const NONE = () => false;
 
@@ -9,21 +9,29 @@ const settledAt = x => new Date(x.resolved_at ?? x.updated_at ?? x.created_at).g
 const TAKE = { label: 'Take it', kind: 'gold' };
 const PASS = { label: 'Pass', kind: 'ghost' };
 const PASS_GROUP = { ...PASS, does: 'passGroup' };
+const CANCEL_GROUP = { label: 'Cancel', kind: 'danger', does: 'cancelGroup' };
 /** What the maker of an open bet can do with it: change it until a friend is in, close it after that. */
 const creatorActions = it => [
   { label: 'Share link', kind: 'ghost', does: 'share' },
   it.can_change ? { label: 'Change bet', kind: 'ghost', does: 'change' } : { label: 'Close', kind: 'ghost', does: 'close' },
-  { label: 'Cancel', kind: 'danger', does: 'cancelGroup' },
+  CANCEL_GROUP,
 ];
 const DISPUTED = { tone: 'disputed', label: 'Disputed' };
 
-/** `bets` comes from useAllBets, `totals` from useChallengeLiveTotals. `oneTap` says which Clubhouses answer with one tap. */
-export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwnerOf, oneTap = NONE }) {
+/** `bets` comes from useAllBets, `totals` from useChallengeLiveTotals. `oneTap` says which Clubhouses answer with one tap,
+ *  `points` what everybody has in the rounds being played (useRoundPoints). */
+export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwnerOf, oneTap = NONE, points = {} }) {
   const waiting = [];
   const live = [];
   const result = [];
   const settled = [];
 
+  /** The best three of a round, and me: with the points as they are now, or as they were settled. */
+  const standing = (b, now) => {
+    const people = (b.people ?? []).map(p => ({ ...p, points: Number(now ? now.get(p.user_id) ?? 0 : p.points ?? NaN) })).sort((x, y) => y.points - x.points);
+    if (people.some(p => Number.isNaN(p.points))) return '';
+    return people.filter((p, i) => i < 3 || p.user_id === userId).map(p => `${p.user_id === userId ? 'you' : p.username ?? 'Someone'} ${p.points}`).join(' · ');
+  };
   const other = c => (c.challenger_id === userId ? c.opponent_username : c.challenger_username) ?? 'Someone';
   const duel = c => {
     const sentence = c.bet_type === 'freeform' ? c.question : `Who scores more in ${gwLabel(c.matchday_id)}`;
@@ -46,6 +54,9 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
     } else if (it.kind === 'open_challenge') {
       waiting.push({ ...duel(it), ...offer, kind: 'open_challenge', faces: [it.challenger_username ?? '?'],
         lead: `${it.challenger_username ?? 'Someone'} opened it to anyone`, actions: [{ ...TAKE, does: 'claim' }] });
+    } else if (it.matchday_id) {
+      waiting.push({ ...group(it), from: it.created_at, deadline: it.ends_at, lead: `${it.participant_count || 'Nobody'} in so far · your own team plays`,
+        actions: [{ label: "I'm in", kind: 'gold', does: 'join' }, PASS_GROUP] });
     } else if (oneTap(it.circle_id)) {
       const mine = it.creator_id === userId;
       const answers = it.options?.map(o => ({ label: o.label, kind: 'gold', does: 'tap', chosen: o.id })) ?? [{ label: 'Answer', kind: 'gold', does: 'answer' }];
@@ -59,7 +70,10 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
   }
 
   for (const it of bets.live) {
-    if (it.kind === 'bet' && oneTap(it.circle_id)) {
+    if (it.matchday_id && it.kind === 'bet') {
+      live.push({ ...group(it), sub: ['you are in', `${it.participant_count ?? 0} in`, timeUntil(it.ends_at)].join(' · '),
+        actions: it.creator_id === userId ? [CANCEL_GROUP] : [] });
+    } else if (it.kind === 'bet' && oneTap(it.circle_id)) {
       live.push({ ...group(it), sub: [it.my_answer ? `you said ${it.my_answer}` : 'no answer from you yet', `${it.participant_count ?? 0} in`, it.ends_at && timeUntil(it.ends_at)].filter(Boolean).join(' · '),
         actions: [{ label: it.my_answer ? 'Change answer' : 'Answer', kind: 'ghost', does: 'answer' }, ...(it.creator_id === userId ? creatorActions(it) : [])] });
     } else if (it.kind === 'bet') {
@@ -93,6 +107,10 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
       actions: [{ label: 'Cancel', kind: 'ghost', does: 'cancel' }] });
   }
   for (const it of bets.awaitingOutcome) {
+    if (it.matchday_id) { // the round is being played, and the app settles it
+      live.push({ ...group(it), sub: standing(it, points[roundKey(it)]) || 'the round is being played' });
+      continue;
+    }
     const mine = it.creator_id === userId;
     const said = `The result: ${it.declared ?? 'nobody'}${it.answer_mode === 'multiple_choice' ? '' : ' had it right'}`;
     const object = { label: 'Dispute', kind: 'danger', does: 'disputeGroup' };
@@ -121,6 +139,11 @@ export function betLists(bets, { userId, myName = 'You', totals, clubName, isOwn
 
   for (const it of [...bets.history].sort((a, b) => settledAt(b) - settledAt(a))) {
     const again = { label: 'Rematch', kind: 'ghost', does: 'rematch' };
+    if (it.kind === 'bet' && it.matchday_id) {
+      settled.push({ ...group(it), sub: [it.declared_at && standing(it), day(settledAt(it))].filter(Boolean).join(' · '),
+        tag: it.i_was_right ? { tone: 'won', label: 'You scored most' } : { tone: 'returned', label: it.declared_at ? 'Settled' : it.stake_coins ? 'Returned' : 'Cancelled' } });
+      continue;
+    }
     if (it.kind === 'bet') {
       settled.push({ ...group(it), actions: [again], sub: day(settledAt(it)), tag: oneTap(it.circle_id) && it.i_was_right ? { tone: 'won', label: 'You were right' } : { tone: 'returned', label: it.status === 'cancelled' ? (it.stake_coins ? 'Returned' : 'Cancelled') : 'Settled' } });
       continue;

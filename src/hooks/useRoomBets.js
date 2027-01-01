@@ -7,13 +7,13 @@ import { useOneTap } from './useOneTap';
 // Bets in the Room: take or pass on a card, and the ones that wait for my answer (C-08).
 export function useRoomBets(userId, circleId, setError) {
   const { incoming, acceptChallenge, declineChallenge, createChallenge } = useChallenges(userId, circleId);
-  const { openInvited, joinBet, declineBet, createBet, putBet, answerBet } = useGroupBets(userId, circleId);
+  const { openInvited, joinBet, declineBet, createBet, putBet, putRoundBet, answerBet } = useGroupBets(userId, circleId);
   const byAnswer = useOneTap(userId).has(circleId);
   const [busy, setBusy] = useState(false);
   const [answering, setAnswering] = useState(null); // the bet whose answers are open: an answer is how you take it
 
   const waiting = [
-    ...openInvited.map(b => ({ id: b.id, kind: 'bet', question: b.question, stake: b.stake_coins, byAnswer })),
+    ...openInvited.map(b => ({ id: b.id, kind: 'bet', question: b.question, stake: b.stake_coins, byAnswer: byAnswer && !b.matchday_id })),
     ...incoming.map(c => ({ id: c.id, kind: 'challenge', question: c.question ?? c.message, stake: c.stake_coins })),
   ];
   const run = async (answer, id) => {
@@ -36,5 +36,6 @@ export function useRoomBets(userId, circleId, setError) {
     stopAnswering: () => setAnswering(null),
     answer: (id, { optionIds, answerText }) => answerBet(id, { optionId: optionIds?.[0], text: answerText }),
     putBet: bet => putBet(circleId, bet),
+    putRound: bet => putRoundBet(circleId, bet),
   };
 }

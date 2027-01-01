@@ -91,7 +91,7 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
     dispute:      it => run(() => duels.disputeResult(it.id), DISPUTED),
     declare:      ask('declare'),
     decide:       ask('decide'),
-    join:         it => run(() => groups.joinBet(it.id), 'Joined — your coins are on the table.'),
+    join:         it => run(() => groups.joinBet(it.id), it.matchday_id ? `You are in: ${stakeWords(it.stake_coins)}.` : 'Joined — your coins are on the table.'),
     tap:          (it, optionId) => run(() => groups.answerBet(it.id, { optionId }), it.is_participant ? 'Answer changed.' : `You are in: ${stakeWords(it.stake_coins)}.`),
     passGroup:    it => run(() => groups.declineBet(it.id), 'Passed.'),
     close:        it => run(() => groups.closeBet(it.id), 'Betting closed — now declare the result.'),
@@ -119,5 +119,6 @@ export function useBetActions({ duels, groups, userId, refetchWallet }) {
     disputeGroup: it => run(() => groups.disputeOutcome(it.id), DISPUTED),
     submit,
     putOnTable: (circleId, bet) => submit(() => groups.putBet(circleId, bet), 'On the table.'),
+    putRound: (circleId, bet) => submit(() => groups.putRoundBet(circleId, bet), `You are in: ${stakeWords(bet.coins)}.`),
   };
 }

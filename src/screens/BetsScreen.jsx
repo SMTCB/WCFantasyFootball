@@ -119,7 +119,7 @@ export default function BetsScreen() {
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) 340px', gap: 20, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           {!bets.oneTapReady ? <LoadingRows rows={2} /> : <BetComposer circles={circles} defaultCircleId={filter !== 'all' ? filter : bets.activeCircleId} defaultOpponentId={asked.opponent} userId={userId}
-            balance={wallet?.balance} busy={busy} inputRef={composerRef} onPut={actions.put} oneTap={bets.oneTap} onTable={actions.putOnTable}
+            balance={wallet?.balance} busy={busy} inputRef={composerRef} onPut={actions.put} oneTap={bets.oneTap} onTable={actions.putOnTable} onRound={actions.putRound}
             onTemplate={(key, { circleId, opponentId, stakeCoins }) => (key === 'gw'
               ? openNew('duel', { betType: 'gw_total', circleId, opponentId, stakeCoins })
               : openNew('group', { circleId }))} />}

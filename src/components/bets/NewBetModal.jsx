@@ -74,7 +74,7 @@ export function NoClubhousePrompt({ onClose }) {
 
 // Exported so the Room can open it in place (lazy-loaded there).
 export function NewBetModal({
-  onClose, onCreateChallenge, onCreateBet, onPutBet, wallet, circleId, circleName,
+  onClose, onCreateChallenge, onCreateBet, onPutBet, onPutRound, wallet, circleId, circleName,
   currentUserId, members, footballLeagues, betsEnabled,
 }) {
   const hasCompetitions = (footballLeagues ?? []).length > 0;
@@ -114,7 +114,7 @@ export function NewBetModal({
   }
 
   if (onPutBet) {
-    return <OneTapSheet onClose={onClose} onPut={onPutBet} circleId={circleId} people={members ?? []} userId={currentUserId} balance={wallet?.balance} />;
+    return <OneTapSheet onClose={onClose} onPut={onPutBet} onPutRound={onPutRound} circleId={circleId} people={members ?? []} userId={currentUserId} balance={wallet?.balance} />;
   }
 
   return (

@@ -682,12 +682,12 @@
       "importance": "high",
       "what": "A question or duel with coins at stake, from the offer to the payout.",
       "ifBreaks": "Coins are locked or paid to the wrong person. This hurts trust the most.",
-      "code": ["screens/BetsScreen", "screens/BetInviteScreen", "screens/MyBetsScreen", "components/bets/*", "components/BetThread", "components/league/BetsTabHub", "hooks/useAllBets", "hooks/useBetsScreen", "hooks/useBetActions", "hooks/useClubhousePeople", "hooks/useOneTap", "hooks/useNextKickOff", "lib/oneTapBet", "lib/betList", "lib/betText", "hooks/useChallenges", "hooks/useChallengeLiveTotals", "hooks/useGroupBets", "hooks/useMyBets", "hooks/useP2PStreak"],
+      "code": ["screens/BetsScreen", "screens/BetInviteScreen", "screens/MyBetsScreen", "components/bets/*", "components/BetThread", "components/league/BetsTabHub", "hooks/useAllBets", "hooks/useBetsScreen", "hooks/useBetActions", "hooks/useClubhousePeople", "hooks/useOneTap", "hooks/useNextKickOff", "hooks/useBetRounds", "hooks/useRoundPoints", "lib/oneTapBet", "lib/betList", "lib/betText", "hooks/useChallenges", "hooks/useChallengeLiveTotals", "hooks/useGroupBets", "hooks/useMyBets", "hooks/useP2PStreak"],
       "programs": [],
       "db": ["*p2p*", "*challenges", "*bet_invite*", "get_clubhouse_bets", "declare_*", "confirm_freeform_result", "dispute_*", "arbitrate_*", "settle_*", "auto_close_expired_bets", "auto_void_*", "finalize_declared_bets", "submit_bet_answer", "trg_room_bet_taken"],
       "tables": ["p2p_*"],
-      "jobs": ["auto-close-expired-p2p-bets", "auto-void-*", "expire-p2p-challenges", "finalize-declared-p2p-bets", "resolve-p2p-challenges"],
-      "tests": ["clubhousePeople", "betFormCoins", "betInvite", "wagers", "wagersOneTap", "oneTapBet", "bet-in-one-tap", "betList", "group-bets", "p2p-challenges", "p2p-challenge-lifecycle"],
+      "jobs": ["settle-round-p2p-bets", "auto-close-expired-p2p-bets", "auto-void-*", "expire-p2p-challenges", "finalize-declared-p2p-bets", "resolve-p2p-challenges"],
+      "tests": ["clubhousePeople", "betFormCoins", "betInvite", "wagers", "wagersOneTap", "oneTapBet", "bet-in-one-tap", "who-scores-most", "betList", "group-bets", "p2p-challenges", "p2p-challenge-lifecycle"],
       "promises": [
         {"text": "I can offer a bet, a friend can take it, and the winner is paid.", "tests": ["season: a bet is offered", "p2p-challenges: confirm: non-proposer confirms"]},
         {"text": "A tie gives both people their coins back.", "tests": ["p2p-challenges: tie: both stakes", "p2p-challenge-lifecycle: 4.1 create"]},
@@ -724,6 +724,10 @@
         {"text": "A bet can be for no coins, just to be right. Then nobody's coins move.", "tests": ["wagersOneTap: in the Room", "leagues-untouched: every kind of bet"]},
         {"text": "Somebody new who taps an answer on a bet link is in the bet with that answer after making an account.", "tests": ["betInvite: somebody new taps an answer", "wagersOneTap: somebody new opens"]},
         {"text": "What I typed in a new bet stays while the rest of the page loads.", "tests": ["platform: what I typed stays"]},
+        {"text": "Everybody in a league can bet on who scores most this round, each with their own team. One tap, and it closes when the round starts.", "tests": ["who-scores-most: one tap makes it", "who-scores-most: nobody comes in once", "round: Ana puts who scores most", "platform: who scores most this round"]},
+        {"text": "The app settles who scored most: the highest score gets the pot, level at the top share it. Nobody can give, change or hurry the result.", "tests": ["who-scores-most: the highest score gets", "who-scores-most: level at the top", "who-scores-most: nobody can close it early", "round: the app pays who scored most"]},
+        {"text": "While the round is played I see who is ahead.", "tests": ["betList: while the round is played", "platform: while the round is played"]},
+        {"text": "When nobody else is in, the round never ends or the league is gone, the coins of a bet on a round come back.", "tests": ["who-scores-most: with nobody else in it", "who-scores-most: when the league is gone"]},
         {"text": "Round-total duels are paid by themselves after the round.", "tests": ["p2p-challenges: win/loss: winner nets"]}
       ],
       "rules": [

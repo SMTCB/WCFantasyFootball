@@ -32,13 +32,14 @@ export function useMyBets(userId) {
   // is_participant is TRUE — there's no "invited but not joined" bucket here (that
   // discovery flow stays on the per-clubhouse Group Bets tab, backed by get_clubhouse_bets).
   const myOpenJoined         = bets.filter(b => b.status === 'open');
-  const closedAwaitingDeclare = bets.filter(b => b.status === 'closed' && b.creator_id === userId);
-  const closedAwaitingResolution = bets.filter(b => b.status === 'closed' && b.creator_id !== userId);
+  const roundPlayed           = bets.filter(b => b.status === 'closed' && b.matchday_id); // the app settles these
+  const closedAwaitingDeclare = bets.filter(b => b.status === 'closed' && !b.matchday_id && b.creator_id === userId);
+  const closedAwaitingResolution = bets.filter(b => b.status === 'closed' && !b.matchday_id && b.creator_id !== userId);
   const disputed              = bets.filter(b => b.status === 'disputed');
   const history                = bets.filter(b => b.status === 'resolved' || b.status === 'cancelled');
 
   return {
     bets, circles, loading, error, refetch: fetchBets,
-    myOpenJoined, closedAwaitingDeclare, closedAwaitingResolution, disputed, history,
+    myOpenJoined, roundPlayed, closedAwaitingDeclare, closedAwaitingResolution, disputed, history,
   };
 }

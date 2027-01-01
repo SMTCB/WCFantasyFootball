@@ -15,7 +15,7 @@ const TEMPLATES = [
 
 // A new bet, written as a sentence. `oneTap` says which Clubhouses ask everyone with one button; in the others it is a
 // duel: I bet … coins that …
-export default function BetComposer({ circles, defaultCircleId, defaultOpponentId, userId, balance, onPut, onTable, onTemplate, oneTap, busy, inputRef }) {
+export default function BetComposer({ circles, defaultCircleId, defaultOpponentId, userId, balance, onPut, onTable, onRound, onTemplate, oneTap, busy, inputRef }) {
   // Worked out on every render, not once: on a direct visit the clubhouses arrive after this mounts.
   const [pickedCircleId, setCircleId] = useState(null);
   const circleId = [pickedCircleId, defaultCircleId].find(id => id && circles.some(c => c.id === id)) ?? circles[0]?.id ?? null;
@@ -79,7 +79,8 @@ export default function BetComposer({ circles, defaultCircleId, defaultOpponentI
           {unread}
           {/* Never start again once the people are read: somebody may be typing. Only a friend to pick is worth waiting for. */}
           {(!defaultOpponentId || people.length > 0 || failed) && <OneTapForm key={`${circleId}:${defaultOpponentId}`} circleId={circleId} people={people} userId={userId} balance={balance} inputRef={inputRef}
-            startWith={members.some(m => m.user_id === defaultOpponentId) ? [defaultOpponentId] : null} onPut={bet => onTable(circleId, bet)}>
+            startWith={members.some(m => m.user_id === defaultOpponentId) ? [defaultOpponentId] : null} onPut={bet => onTable(circleId, bet)}
+            onPutRound={bet => onRound(circleId, bet)}>
             <Chip onClick={() => onTemplate('gw', { circleId, opponentId, stakeCoins: stakeNum })}>I outscore a friend this round</Chip>
           </OneTapForm>}
         </>
