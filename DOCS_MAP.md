@@ -27,6 +27,7 @@ The GitHub project was recreated on 2026-11-29. Pull request numbers and change 
 | Folder | Purpose |
 |---|---|
 | `src/` | React app: screens, components (`components/f1/` and `components/tennis/` hold the shared F1 and tennis parts, with their data helpers in `lib/f1/` and `lib/tennis/`), hooks, lib |
+| `api/`, `middleware.js` | Programs on Vercel, live with every merge: what a chat shows of a bet link (`api/bet-picture.js` draws the picture), and the maintenance page |
 | `supabase/migrations/` | SQL migrations (append-only, numbered; `ls` is the source of truth for the next number) |
 | [supabase/policies.md](supabase/policies.md) | Who may read and change what in the database, and what a new table needs |
 | `supabase/functions/` | Deno Edge Functions (not auto-deployed; `_shared/` is helper code) |

@@ -1743,6 +1743,10 @@ test.describe('Bets — what is waiting, in play and settled', () => {
     await expect(part(page, 'Live now')).toContainText(/Who scores more in GW7.*You 31.*vs.*28 Priya.*live/s);
     await expect(part(page, 'Settled')).toContainText(/Who scores more in GW6.*Won.*|You 61.*vs.*48 Tom.*final/s);
     await expect(part(page, 'Settled')).toContainText(/You 61.*48 Tom.*final/s);
+    // On a phone the two buttons leave the score its own line.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(part(page, 'Settled').getByRole('button', { name: 'Share', exact: true })).toBeVisible();
+    expect((await part(page, 'Settled').getByText('You 61').boundingBox()).height).toBeLessThan(25);
   });
 
   test('phone — tapping a bet opens its conversation over the whole screen', async ({ page }) => {

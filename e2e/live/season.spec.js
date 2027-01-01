@@ -241,14 +241,24 @@ test('a bet is made with one sentence, answered with one tap and settled, and th
   await form.getByRole('button', { name: 'Yes', exact: true }).click();
   await form.getByRole('button', { name: /Change$/ }).click();
   await form.getByRole('button', { name: String(STAKE), exact: true }).click();
+  const made = ana.page.waitForResponse(r => r.url().endsWith('/rpc/create_p2p_bet') && r.request().method() === 'POST');
   await form.getByRole('button', { name: 'Put it on the table' }).click();
   await expect(betCard(ana, bet)).toContainText('you said Yes');
+  const link = `/bet/${await (await made).json()}`;
   await expect.poll(() => coins(ana)).toBe(before.ana - STAKE);
 
   await openBets(ben);
   await act(ben, bet, 'No');
   await expect(betCard(ben, bet)).toContainText('you said No');
   await expect.poll(() => coins(ben)).toBe(before.ben - STAKE);
+
+  // What a chat such as WhatsApp shows of the link, and that a person still gets the app.
+  const seenBy = async userAgent => (await ana.context.request.get(link, { headers: { 'user-agent': userAgent } })).text();
+  const inChat = await seenBy('WhatsApp/2.23.20.0');
+  expect(inChat).toContain(`<meta property="og:title" content="${bet}" />`);
+  const picture = await ana.context.request.get(inChat.match(/og:image" content="([^"]+)"/)[1]);
+  expect(picture.headers()['content-type'], 'the picture of the bet').toBe('image/png');
+  expect(await seenBy('Mozilla/5.0 (iPhone) Safari/604.1')).toContain('<meta property="og:title" content="Clubhouse" />');
 
   // Whoever has fewer coins wins, so the two never run out however often this is played.
   const anaWins = before.ana <= before.ben;

@@ -38,6 +38,7 @@ src/screens      one file per page of the app
 src/components   the parts of a page, in a folder per feature
 src/hooks        reading and saving data
 src/lib          rules and calculations, without a database
+api, middleware.js    what a chat such as WhatsApp shows of a bet link, and the maintenance page (on Vercel)
 supabase/functions    server programs, such as the points count
 supabase/migrations   every change to the database, numbered
 e2e, tests            the automated tests
@@ -50,4 +51,4 @@ Look and colours come from the variables at the top of `src/index.css`; the name
 
 A pull request to `main` runs every check. Once merged, Vercel puts the app live by itself. Two things do not go live by themselves, and both need the owner's approval: programs in `supabase/functions/` and changes in `supabase/migrations/`. See [CLAUDE.md](CLAUDE.md).
 
-Last Updated: 2026-12-27
+Last Updated: 2027-01-01

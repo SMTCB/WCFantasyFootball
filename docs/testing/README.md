@@ -46,6 +46,6 @@ One file per subject, named after it: `transfer`, `auction`, `trades`, `scoring-
 
 ## Small parts (`tests/components/`)
 
-One file per part or rule: `mySquad`, `leagueBets`, `transferBasket`, `autoFill` and so on. Two look at all the code: `deadButtons` (a button without an action) and `oldIphones` (nothing that iOS 15 lacks).
+One file per part or rule: `mySquad`, `leagueBets`, `transferBasket`, `autoFill`, `linkPreview` (what a chat shows of a bet link), `resultCard` (what is on the picture of a result) and so on. Two look at all the code: `deadButtons` (a button without an action) and `oldIphones` (nothing that iOS 15 lacks).
 
 Last Updated: 2027-01-01
