@@ -1697,6 +1697,22 @@ test.describe('Bets — what is waiting, in play and settled', () => {
     await expect(page.getByText(/50 from Tom · 50 from you · winner gets 100/)).toBeVisible();
   });
 
+  test('phone — far down the page, a conversation still fills the screen and can be closed, and the New bet button floats', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await open(page);
+    await page.locator('#main-content').evaluate(async el => {
+      await Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished));
+      el.scrollTop = el.scrollHeight;
+    });
+    const newBet = page.getByRole('button', { name: '+ New bet' });
+    await expect.poll(async () => { const b = await newBet.boundingBox(); return b.y > 600 && b.y + b.height < 812; }).toBe(true);
+    await part(page, 'Settled').getByRole('button', { name: /^Open the conversation/ }).first().click();
+    const talk = page.getByRole('dialog', { name: 'Bet conversation' });
+    await expect.poll(() => talk.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 812 });
+    await talk.getByRole('button', { name: 'Close' }).click();
+    await expect(talk).toHaveCount(0);
+  });
+
   test('desktop — the first open bet has its conversation next to the lists, until I pick another', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page);

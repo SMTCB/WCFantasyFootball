@@ -718,6 +718,7 @@
         {"text": "With more Clubhouses I can look at the bets of one, and a new bet goes there.", "tests": ["platform: with more Clubhouses I can look"]},
         {"text": "My bets lists the group bets I am in from every Clubhouse, and a tap opens the bet's Clubhouse.", "tests": ["platform: each is listed by where it stands"]},
         {"text": "Tapping a bet opens the conversation about it.", "tests": ["platform: phone — tapping a bet", "platform: desktop — the first open bet"]},
+        {"text": "On a phone that conversation fills the screen and can be closed, however far down the page I am.", "tests": ["platform: phone — far down the page"]},
         {"text": "A new bet is one sentence and one button. Everybody, yes or no, 50 coins and 24 hours are filled in, and I can change each of them.", "tests": ["oneTapBet: needs nothing but the sentence", "platform: one sentence and one button", "platform: everything can be changed", "wagersOneTap: Ana writes one sentence"]},
         {"text": "A new Clubhouse has these bets from the start.", "tests": ["bet-in-one-tap: a new Clubhouse"]},
         {"text": "A tap on an answer is how I join. I can change my answer until the bet closes.", "tests": ["platform: a tap on an answer is how I join", "wagersOneTap: Ben taps an answer"]},
