@@ -1,5 +1,5 @@
 /**
- * clean_up_my_test_run (migration 328) — it must never reach a real league
+ * clean_up_my_test_run (migrations 328 and 357) — it must never reach a real league
  *
  * The live battery uses it on the production database, so what it refuses matters more than what
  * it does.
@@ -82,6 +82,43 @@ describe('clean_up_my_test_run', () => {
     const left = (await query('SELECT id FROM p2p_challenges WHERE id = ANY ($1)', [[finished, ...kept]])).map(r => r.id);
     assert.deepEqual(left.sort(), kept.sort());
     assert.ok(await queryOne('SELECT 1 FROM coin_transactions WHERE id = $1', [coin.id]));
+  });
+
+  it('removes her own group bets in a test, gives the coins of an open one back, and leaves all others', async () => {
+    const addBet = async (question, { by = ANA, others = [BEN], status = 'resolved', round = null } = {}) => {
+      const { id } = await queryOne(
+        `INSERT INTO p2p_bets (circle_id, creator_id, question, answer_mode, target_mode, stake_coins, status, ends_at, matchday_id)
+         VALUES ('${CIRCLE}', $1, $2, 'freeform_text', 'whole_clubhouse', 10, $3, now() + interval '1 day', $4) RETURNING id`, [by, question, status, round]);
+      await query('ALTER TABLE p2p_bet_participants DISABLE TRIGGER round_p2p_participant');
+      for (const who of [by, ...others]) await query(`INSERT INTO p2p_bet_participants (bet_id, user_id, stake_coins) VALUES ($1, $2, 10)`, [id, who]);
+      await query('ALTER TABLE p2p_bet_participants ENABLE TRIGGER round_p2p_participant');
+      return id;
+    };
+    const coinsOf = id => queryOne('SELECT balance, escrow FROM coin_wallets WHERE user_id = $1', [id]);
+    for (const id of [ANA, BEN]) {
+      await query('INSERT INTO coin_wallets (user_id, balance) VALUES ($1, 100) ON CONFLICT (user_id) DO NOTHING', [id]);
+      await query('SELECT debit_coins_to_escrow($1, 10)', [id]);
+    }
+    const had = { [ANA]: await coinsOf(ANA), [BEN]: await coinsOf(BEN) };
+    const gone = [
+      await addBet('Test bet 1'),
+      await addBet('Test bet 2', { status: 'open' }),
+      await addBet('Who scores most in GW7? TEST_auto_x', { status: 'cancelled', round: 't-r7' }),
+    ];
+    const kept = [
+      await addBet('Who wins on Sunday?'),
+      await addBet('Test bet 3', { by: BEN, others: [ANA] }),
+      await addBet('Test bet 4', { others: [REAL_PERSON] }),
+      await addBet('Test bet 5', { others: [REAL_PERSON], status: 'open' }),
+      await addBet('Test bet 6', { status: 'closed' }),
+      await addBet('Who scores most in GW7? Sunday League', { round: 't-r7' }),
+      await addBet('Who scores most in GW7? TEST_auto_x'), // somebody typed it: not about a round
+    ];
+    await removeAs(ANA, null);
+    const left = (await query('SELECT id FROM p2p_bets WHERE id = ANY ($1)', [[...gone, ...kept]])).map(r => r.id);
+    assert.deepEqual(left.sort(), [...kept].sort());
+    for (const id of [ANA, BEN]) assert.deepEqual(await coinsOf(id), { balance: had[id].balance + 10, escrow: had[id].escrow - 10 });
+    assert.equal((await queryOne('SELECT status FROM p2p_bets WHERE id = $1', [kept[3]])).status, 'open');
   });
 
   it('sweeps up after a crashed run, but not one that is still playing', async () => {
